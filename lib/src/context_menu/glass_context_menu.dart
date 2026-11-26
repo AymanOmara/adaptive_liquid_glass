@@ -1,16 +1,16 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
-import 'package:flutter/material.dart'
+import 'package:flutter/physics.dart' show SpringSimulation;
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart'
     show
         PopupMenuDivider,
         PopupMenuEntry,
         PopupMenuItem,
         RelativeRect,
         showMenu;
-import 'package:flutter/physics.dart' show SpringSimulation;
-import 'package:flutter/scheduler.dart' show Ticker;
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../core/cupertino_l10n.dart';
 import '../core/effective_glass_mode.dart';
@@ -90,9 +90,8 @@ class _GlassContextMenuState extends State<GlassContextMenu>
     requested: widget.mode ?? LiquidGlassTheme.of(context).defaultMode,
     environment: GlassPlatform.instance.environment.value,
     highContrast: MediaQuery.highContrastOf(context),
-    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-      context,
-    ).supportLiquidGlassOnAndroid,
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
   );
 
   void _tick(Duration elapsed) {

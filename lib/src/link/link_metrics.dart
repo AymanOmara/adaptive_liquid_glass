@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// Defaults shared by `GlassLink` and `GlassShareLink`. Both are glass
 /// buttons, so their geometry comes from `GlassButtonMetrics`; only the

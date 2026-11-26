@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// Clips everything above [top] (the status bar).
 class ClipBelow extends CustomClipper<Rect> {

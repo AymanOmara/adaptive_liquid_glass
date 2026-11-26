@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show SliverAppBar;
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show SliverAppBar;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_mode_builder.dart';
@@ -99,9 +99,8 @@ class SliverGlassNavigationBar extends StatelessWidget {
         return materialBuilder?.call(bar) ?? bar;
       }
       final scale =
-          MediaQuery.textScalerOf(
-            context,
-          ).scale(NavBarMetrics.largeTitleFontSize) /
+          MediaQuery.textScalerOf(context)
+              .scale(NavBarMetrics.largeTitleFontSize) /
           NavBarMetrics.largeTitleFontSize;
       return SliverPersistentHeader(
         pinned: true,

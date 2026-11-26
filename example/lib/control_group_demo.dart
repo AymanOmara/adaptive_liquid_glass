@@ -1,6 +1,6 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// `GlassControlGroup` showcase. Run with
 /// `flutter run -t lib/control_group_demo.dart`.

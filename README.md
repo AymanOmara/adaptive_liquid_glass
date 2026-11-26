@@ -80,12 +80,18 @@ documented there), then score with
 
 ```yaml
 dependencies:
-  adaptive_liquid_glass: ^0.7.3
+  adaptive_liquid_glass: ^0.8.0
+  material_ui: ^1.11.1
 ```
+
+Requires Flutter 3.47 or later. The package builds on `material_ui` and
+`cupertino_ui`, so import those, not the deprecated
+`package:flutter/material.dart` / `cupertino.dart` (`dart fix --apply`
+migrates an app).
 
 ```dart
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
   await AdaptiveLiquidGlass.initialize(); // optional: preloads the shaders
@@ -1257,6 +1263,29 @@ adds a gap. Top and bottom bars get iOS 26's scroll edge effect once
 content is beneath them. The bar paints only what it is given, so give it
 glass. Placement measured on iOS 26.4 (bar at the safe edge, inset equal
 to its height).
+
+### Bottom action bar
+
+```dart
+GlassBottomActionBar(
+  leading: const Text('Total  \$42'),
+  actions: [
+    GlassButton(
+      style: GlassButtonStyle.glassProminent,
+      onPressed: checkout,
+      child: const Text('Checkout'),
+    ),
+  ],
+  child: ListView(children: rows),
+)
+```
+
+The page's main actions pinned above the home indicator while the content
+scrolls under them, built on `GlassSafeAreaBar` (same inset and scroll
+edge effect). Actions share the width after `leading` equally, 16 pt in
+from the sides; glass buttons in the bar default to `GlassControlSize.large`
+(`size` changes it). The vertical insets are a design default, not yet
+measured against SwiftUI.
 
 ### Sheet
 

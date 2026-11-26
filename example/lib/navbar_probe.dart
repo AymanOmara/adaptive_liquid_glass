@@ -1,6 +1,6 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The `-controls navbar` SwiftUI screen (ControlScenes.swift) in Flutter,
 /// scrolled to `--dart-define=SCROLL_Y=<pt>`, for side-by-side comparison:

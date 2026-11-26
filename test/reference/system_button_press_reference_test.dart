@@ -10,11 +10,9 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final reference =
-      jsonDecode(
-            File('tool/reference/system_button_press.json').readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final reference = jsonDecode(
+    File('tool/reference/system_button_press.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   Color rgb(List<dynamic> values) =>
       Color.fromARGB(255, values[0] as int, values[1] as int, values[2] as int);
   void matches(Color actual, List<dynamic> expected) {

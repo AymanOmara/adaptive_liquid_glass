@@ -1,6 +1,6 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shader glass on pages pushed with the Zoom page transition, which
 /// snapshots both pages. Pushes after 6 s with the animation slowed 40x;

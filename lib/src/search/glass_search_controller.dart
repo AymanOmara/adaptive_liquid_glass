@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show SearchController;
 import 'package:flutter/services.dart' show TextEditingValue, TextSelection;
+import 'package:material_ui/material_ui.dart' show SearchController;
 
 /// Drives a [GlassSearchable]: the text, whether search is active and the
 /// selected scope.

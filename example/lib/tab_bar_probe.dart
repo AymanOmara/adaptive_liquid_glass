@@ -1,6 +1,6 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The tab bar laid out like Kept's (iOS 26.4, iPhone 17 Pro) for motion
 /// comparison against it: `flutter run -t lib/tab_bar_probe.dart`.

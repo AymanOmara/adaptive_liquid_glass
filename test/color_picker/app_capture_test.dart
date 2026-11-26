@@ -19,9 +19,8 @@ void main() {
     final picture = recorder.endRecording();
     final image = await picture.toImage(2, 2);
     try {
-      return (await image.toByteData(
-        format: ui.ImageByteFormat.png,
-      ))!.buffer.asUint8List();
+      return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
+          .asUint8List();
     } finally {
       image.dispose();
       picture.dispose();

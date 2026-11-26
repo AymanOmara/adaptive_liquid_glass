@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// iOS 26's badge. The capsule (height, padding, text) is measured from
 /// SwiftUI `TabView`'s `.badge(3)`, `.badge(42)` and `.badge("New")`

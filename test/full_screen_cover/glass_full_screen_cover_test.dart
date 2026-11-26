@@ -6,11 +6,11 @@ import 'package:adaptive_liquid_glass/src/full_screen_cover/glass_full_screen_co
 import 'package:adaptive_liquid_glass/src/full_screen_cover/show_glass_full_screen_cover.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
-    show Dialog, IconButton, Icons, MaterialApp, TextButton;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    show Dialog, IconButton, Icons, MaterialApp, TextButton;
 
 import '../api/hosts.dart';
 
@@ -43,9 +43,8 @@ Widget _glassApp(
   builder: (context, child) => Directionality(
     textDirection: direction,
     child: MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(disableAnimations: disableAnimations),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: disableAnimations),
       child: child!,
     ),
   ),

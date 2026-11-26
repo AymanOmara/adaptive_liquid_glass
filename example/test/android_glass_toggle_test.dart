@@ -2,8 +2,8 @@ import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/glass_testing.dart';
 import 'package:adaptive_liquid_glass_example/android_glass_toggle.dart';
 import 'package:adaptive_liquid_glass_example/demo.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   tearDown(() {

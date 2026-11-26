@@ -12,11 +12,11 @@ import 'package:adaptive_liquid_glass/src/tab_bar/glass_search_tab_button.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/search_glyph.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/tab_bar_fill_scope.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/tab_bar_metrics.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
-    show Badge, NavigationBar, NavigationDestination;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    show Badge, NavigationBar, NavigationDestination;
 
 import '../api/hosts.dart';
 
@@ -712,9 +712,8 @@ void main() {
       plainHost(
         Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(platformBrightness: Brightness.dark),
+            data: MediaQuery.of(context)
+                .copyWith(platformBrightness: Brightness.dark),
             child: _Harness(_picks()),
           ),
         ),
@@ -1312,9 +1311,8 @@ void main() {
       ),
     );
     double labelScale(WidgetTester t) =>
-        MediaQuery.textScalerOf(
-          t.element(find.text('History').first),
-        ).scale(10) /
+        MediaQuery.textScalerOf(t.element(find.text('History').first))
+            .scale(10) /
         10;
 
     testWidgets('glass: pinned to 1 by default, capped when given', (t) async {

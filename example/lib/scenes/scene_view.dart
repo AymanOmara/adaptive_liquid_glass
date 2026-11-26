@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'scene.dart';
 

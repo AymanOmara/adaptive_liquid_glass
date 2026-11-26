@@ -14,10 +14,10 @@ import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_texture_space.dart';
 import 'package:adaptive_liquid_glass/src/shader/render_glass_backdrop.dart';
 import 'package:adaptive_liquid_glass/testing.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 

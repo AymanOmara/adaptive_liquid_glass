@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
 import 'render_content_fade.dart';
 
 /// Fades member content during morphs. Fixed tree depth (no remount when a

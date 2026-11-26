@@ -1,6 +1,6 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/material.dart' show Scrollbar;
+import 'package:material_ui/material_ui.dart' show Scrollbar;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_mode_builder.dart';

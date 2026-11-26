@@ -4,11 +4,11 @@ import 'dart:ui' as ui;
 import 'package:adaptive_liquid_glass/src/color_picker/app_capture.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/native_system_tab_bar.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const items = <NativeTabItem>[
   NativeTabItem(

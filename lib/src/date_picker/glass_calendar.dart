@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart'
     show DateUtils, DefaultMaterialLocalizations, MaterialLocalizations;
 
 import '../core/glass_colors.dart';
@@ -121,8 +121,10 @@ class GlassCalendar extends StatefulWidget {
 
 /// Receives a [GlassCalendar.range]'s new [start] and [end]; [end] is
 /// null until the range's last day is picked.
-typedef GlassCalendarRangeChanged =
-    void Function(DateTime start, DateTime? end);
+typedef GlassCalendarRangeChanged = void Function(
+  DateTime start,
+  DateTime? end,
+);
 
 class _GlassCalendarState extends State<GlassCalendar> {
   late DateTime _month = _initialMonth();

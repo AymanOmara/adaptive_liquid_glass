@@ -5,10 +5,10 @@ import 'package:adaptive_liquid_glass/src/core/swiftui_spring.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/refresh/refresh_metrics.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api/hosts.dart';
 
@@ -310,9 +310,8 @@ void main() {
         plainHost(
           Builder(
             builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(padding: EdgeInsets.only(top: inset)),
+              data: MediaQuery.of(context)
+                  .copyWith(padding: EdgeInsets.only(top: inset)),
               child: SizedBox(width: 300, height: 400, child: refresh),
             ),
           ),

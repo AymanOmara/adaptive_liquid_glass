@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/testing.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('JSON round-trips', () {
@@ -227,11 +227,9 @@ void main() {
     // keys ship for regular/regularDark only; clear/clearDark stay off
     // (identity knots, sizes 0), so the file is completed with those
     // defaults here.
-    final file =
-        jsonDecode(
-              File('tool/fidelity/standard_constants.json').readAsStringSync(),
-            )
-            as Map<String, Object?>;
+    final file = jsonDecode(
+      File('tool/fidelity/standard_constants.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     for (final k in ['clear', 'clearDark']) {
       final set = file[k]! as Map<String, Object?>;
       set['smallToneKnots'] = GlassVariantConstants.identityToneKnots;

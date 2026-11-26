@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart' show RefreshIndicator;
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show RefreshIndicator;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_mode_builder.dart';

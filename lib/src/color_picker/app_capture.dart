@@ -33,9 +33,8 @@ Future<AppCapture?> captureAppView(ui.FlutterView view) async {
     return null;
   }
   try {
-    final response = await const MethodChannel(
-      'adaptive_liquid_glass',
-    ).invokeMapMethod<String, Object?>('captureApp');
+    final response = await const MethodChannel('adaptive_liquid_glass')
+        .invokeMapMethod<String, Object?>('captureApp');
     final png = response?['png'];
     final scale = response?['scale'];
     final dx = response?['flutterOffsetX'] ?? 0;

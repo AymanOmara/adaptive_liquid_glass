@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show CircularProgressIndicator;
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show CircularProgressIndicator;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_mode_builder.dart';

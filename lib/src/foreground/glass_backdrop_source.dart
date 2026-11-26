@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
 import 'glass_backdrop_sources.dart';
 
 /// Marks content that glass floats over, enabling `GlassForeground`.

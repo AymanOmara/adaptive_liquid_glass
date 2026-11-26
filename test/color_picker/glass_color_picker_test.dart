@@ -9,8 +9,8 @@ import 'package:adaptive_liquid_glass/src/color_picker/glass_color_picker_panel.
 import 'package:adaptive_liquid_glass/src/color_picker/spectrum_map.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api/hosts.dart';
 

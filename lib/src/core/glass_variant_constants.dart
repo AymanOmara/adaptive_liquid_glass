@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+
 import 'glass_json.dart';
 
 /// Per-variant rendering constants (lengths in logical px).

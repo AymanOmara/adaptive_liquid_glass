@@ -2,9 +2,9 @@ import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_colors.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api/hosts.dart';
 
@@ -338,12 +338,12 @@ void main() {
         body: const SizedBox(),
       ),
     );
-    final accessory = LiquidGlassTheme.of(
-      t.element(find.text('Playing')),
-    ).constants.regular;
-    final bar = LiquidGlassTheme.of(
-      t.element(find.text('History').first),
-    ).constants.regular;
+    final accessory = LiquidGlassTheme.of(t.element(find.text('Playing')))
+        .constants
+        .regular;
+    final bar = LiquidGlassTheme.of(t.element(find.text('History').first))
+        .constants
+        .regular;
     expect(accessory.fillOpacity, bar.fillOpacity);
     expect(accessory.blurSigma, bar.blurSigma);
     expect(accessory.toneKnots, bar.toneKnots);

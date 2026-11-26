@@ -70,9 +70,9 @@ class UIKitPullAdapter {
       if (_hits(event.position)) {
         final context = _scrollable!.context;
         _fingers[event.pointer] =
-            ScrollConfiguration.of(context).velocityTrackerBuilder(context)(
-              event,
-            )..addPosition(event.timeStamp, event.position);
+            ScrollConfiguration.of(context)
+                  .velocityTrackerBuilder(context)(event)
+              ..addPosition(event.timeStamp, event.position);
       }
     } else if (event is PointerMoveEvent) {
       _fingers[event.pointer]?.addPosition(event.timeStamp, event.position);

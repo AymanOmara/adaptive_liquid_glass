@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/testing.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'android_glass_toggle.dart';
 import 'demo.dart';

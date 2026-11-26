@@ -15,7 +15,7 @@ library;
 
 // GlassRangeSlider.values is a RangeValues; re-exported so callers need
 // no material import.
-export 'package:flutter/material.dart' show RangeValues;
+export 'package:material_ui/material_ui.dart' show RangeValues;
 
 export 'src/action_sheet/show_glass_action_sheet.dart';
 export 'src/activity_indicator/glass_activity_indicator.dart';
@@ -119,6 +119,7 @@ export 'src/refresh/glass_refresh.dart';
 export 'src/refresh/glass_refresh_indicator.dart';
 export 'src/refresh/glass_refresh_scroll_physics.dart';
 export 'src/refresh/sliver_glass_refresh.dart';
+export 'src/safe_area_bar/glass_bottom_action_bar.dart';
 export 'src/safe_area_bar/glass_safe_area_bar.dart';
 export 'src/scaffold/glass_bottom_accessory.dart';
 export 'src/scaffold/glass_scaffold.dart';

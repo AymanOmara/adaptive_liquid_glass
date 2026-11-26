@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/cupertino_l10n.dart';
 import '../core/effective_glass_mode.dart';
@@ -79,9 +79,8 @@ Future<T?> showGlassSheet<T>({
     requested: mode ?? LiquidGlassTheme.of(context).defaultMode,
     environment: GlassPlatform.instance.environment.value,
     highContrast: MediaQuery.highContrastOf(context),
-    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-      context,
-    ).supportLiquidGlassOnAndroid,
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
   );
   if (effective == EffectiveGlassMode.material) {
     return showModalBottomSheet<T>(

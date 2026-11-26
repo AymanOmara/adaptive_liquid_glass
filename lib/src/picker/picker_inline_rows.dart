@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart'
     show Divider, Icons, ListTile, MaterialBasedCupertinoThemeData, Theme;
 
 import '../core/effective_glass_mode.dart';

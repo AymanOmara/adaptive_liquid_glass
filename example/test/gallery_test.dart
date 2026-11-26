@@ -1,7 +1,7 @@
 import 'package:adaptive_liquid_glass_example/demo.dart';
 import 'package:adaptive_liquid_glass_example/gallery.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('the demo opens the gallery, and every recipe builds', (t) async {

@@ -1,4 +1,5 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import '../core/glass_colors.dart';
 
 /// Fades [child] out over the [rim] at its leading and trailing ends.

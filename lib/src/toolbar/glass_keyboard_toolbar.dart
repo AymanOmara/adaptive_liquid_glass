@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../adaptive/glass_adaptive.dart';
 import '../core/glass_render_mode.dart';

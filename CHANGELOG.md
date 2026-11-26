@@ -1,3 +1,10 @@
+## 0.8.0
+
+- **Breaking:** the package now imports `package:material_ui` and `package:cupertino_ui` in place of the deprecated `package:flutter/material.dart` and `cupertino.dart`. It needs Flutter 3.47+ and Dart 3.13+. The new packages carry their own copies of `Theme`, `MaterialApp` and the rest, so an app still on `flutter/material.dart` sees none of its theme in the glass widgets: migrate the app with `dart fix --apply` and add `material_ui` (and `cupertino_ui` if used) to its dependencies.
+- With `material_ui`'s default Android page transition (FadeForwards, which snapshots the pages), glass draws in place during the transition and returns to the shared layer once it settles.
+- New `GlassBottomActionBar`: a sticky bottom bar for a page's main actions (checkout, save), built on `GlassSafeAreaBar`. Actions share the width after an optional `leading`, and glass buttons in it default to the large control size.
+- Example app: Dart SDK constraint raised to `^3.14.0` (Flutter 3.50.1), lockfile refreshed.
+
 ## 0.7.3 (2026-11-19)
 
 - Shader glass (a `GlassTabBar`) next to native glass (a floating `LiquidGlass` button) no longer turns grey on iOS 26. The native view's 24-pt overhang overlapped the bar. iOS then moved that part of the bar into an overlay with no backdrop. Native glass now trims its overhang on any side that would cover shader glass.

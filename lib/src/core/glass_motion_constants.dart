@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'glass_json.dart';
 
 /// Motion constants for `.interactive()` and `glassId` morphs.

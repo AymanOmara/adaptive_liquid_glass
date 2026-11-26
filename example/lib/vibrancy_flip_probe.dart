@@ -1,6 +1,6 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Checks the backdrop orientation of the shader tab bar's vibrant labels:
 /// `flutter run -t lib/vibrancy_flip_probe.dart`. The page is red but for

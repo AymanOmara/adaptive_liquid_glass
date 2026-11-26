@@ -1,7 +1,7 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/zoom_transition/zoom_transition_metrics.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,9 +27,8 @@ Widget _app({
   builder: (context, child) => Directionality(
     textDirection: direction,
     child: MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(disableAnimations: disableAnimations),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: disableAnimations),
       child: child!,
     ),
   ),

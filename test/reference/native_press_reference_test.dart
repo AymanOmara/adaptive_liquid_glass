@@ -7,9 +7,9 @@ import 'package:adaptive_liquid_glass/src/native/native_glass_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final reference =
-      jsonDecode(File('tool/reference/native_press.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final reference = jsonDecode(
+    File('tool/reference/native_press.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final coefficients = reference['coefficients'] as Map<String, dynamic>;
   final chroma = reference['chroma_gain'] as Map<String, dynamic>;
 

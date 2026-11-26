@@ -1,6 +1,7 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart' show CupertinoColors, CupertinoIcons;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoColors, CupertinoIcons;
+import 'package:material_ui/material_ui.dart';
 
 /// Twins of `InspectorReference`, `SafeAreaBarReference` and
 /// `PageStyleReference` (`ios/Runner/NewComponentScenes.swift`). Null when
@@ -35,10 +36,45 @@ class InspectorSafeAreaPageLinks extends StatelessWidget {
         child: const Text('Safe-area bar'),
       ),
       GlassButton(
+        onPressed: () => _open(context, const BottomActionBarDemo()),
+        child: const Text('Bottom action bar'),
+      ),
+      GlassButton(
         onPressed: () => _open(context, const PageViewDemo()),
         child: const Text('Page view'),
       ),
     ],
+  );
+}
+
+/// A checkout list with a total and a "Checkout" action pinned to the
+/// bottom.
+class BottomActionBarDemo extends StatelessWidget {
+  /// The demo.
+  const BottomActionBarDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: GlassBottomActionBar(
+      leading: const Text(
+        'Total  \$42.00',
+        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+      ),
+      actions: [
+        GlassButton(
+          style: GlassButtonStyle.glassProminent,
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: const Text('Checkout'),
+        ),
+      ],
+      child: ListView.builder(
+        itemCount: 30,
+        itemBuilder: (_, i) => ListTile(
+          title: Text('Item ${i + 1}'),
+          trailing: const Text('\$1.40'),
+        ),
+      ),
+    ),
   );
 }
 

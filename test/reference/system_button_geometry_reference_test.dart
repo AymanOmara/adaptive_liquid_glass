@@ -6,19 +6,15 @@ import 'package:adaptive_liquid_glass/src/button/system_button_metrics.dart';
 import 'package:adaptive_liquid_glass/src/button/system_style_button.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';
 
 void main() {
-  final reference =
-      jsonDecode(
-            File(
-              'tool/reference/system_button_geometry.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final reference = jsonDecode(
+    File('tool/reference/system_button_geometry.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final styles = reference['styles'] as Map<String, dynamic>;
   setUp(() => GlassProgram.instance.debugReset(skipLoad: true));
   tearDown(() => GlassPlatform.instance.debugReset());

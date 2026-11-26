@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../core/glass_colors.dart';
 import '../core/glass_render_mode.dart';

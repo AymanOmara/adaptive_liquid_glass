@@ -6,7 +6,7 @@ import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/native_system_tab_bar.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/native_tab_icon.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -219,9 +219,8 @@ void main() {
       final args = call.arguments as Map;
       creates.add(
         const StandardMessageCodec().decodeMessage(
-              ByteData.sublistView(args['params'] as Uint8List),
-            )
-            as Map,
+          ByteData.sublistView(args['params'] as Uint8List),
+        ) as Map,
       );
       native = MethodChannel('adaptive_liquid_glass/native_tabs_${args['id']}');
       messenger.setMockMethodCallHandler(native!, (_) async => true);

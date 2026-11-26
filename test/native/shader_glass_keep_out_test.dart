@@ -12,32 +12,23 @@ void main() {
   });
 
   test('a far rect does not trim', () {
-    expect(
-      nativeOverhangFor(group, const [Rect.fromLTWH(0, 0, 50, 50)]),
-      full,
-    );
+    expect(nativeOverhangFor(group, const [Rect.fromLTWH(0, 0, 50, 50)]), full);
   });
 
   test('a bar below trims only the bottom to the gap', () {
-    final o = nativeOverhangFor(group, const [
-      Rect.fromLTWH(0, 766, 402, 62),
-    ]);
+    final o = nativeOverhangFor(group, const [Rect.fromLTWH(0, 766, 402, 62)]);
     expect(o, const EdgeInsets.fromLTRB(24, 24, 24, 10));
   });
 
   test('a bar right below trims the bottom to zero', () {
-    final o = nativeOverhangFor(group, const [
-      Rect.fromLTWH(0, 756, 402, 62),
-    ]);
+    final o = nativeOverhangFor(group, const [Rect.fromLTWH(0, 756, 402, 62)]);
     expect(o.bottom, 0);
     expect(o.top, kNativeOverhang);
   });
 
   test('a diagonal rect trims the side that keeps more overhang', () {
     // 20 to the right, 5 below: trimming right keeps 20.
-    final o = nativeOverhangFor(group, const [
-      Rect.fromLTWH(376, 761, 40, 40),
-    ]);
+    final o = nativeOverhangFor(group, const [Rect.fromLTWH(376, 761, 40, 40)]);
     expect(o, const EdgeInsets.fromLTRB(24, 24, 20, 24));
   });
 

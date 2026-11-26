@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_mode_builder.dart';
@@ -206,9 +206,8 @@ class _GlassSplitViewState extends State<GlassSplitView> {
               decoration: BoxDecoration(
                 border: BorderDirectional(
                   end: BorderSide(
-                    color: Theme.of(
-                      context,
-                    ).dividerColor.withValues(alpha: 0.3),
+                    color: Theme.of(context).dividerColor
+                        .withValues(alpha: 0.3),
                     width: 0.5,
                   ),
                 ),

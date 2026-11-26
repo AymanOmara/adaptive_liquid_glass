@@ -11,9 +11,9 @@ import 'package:adaptive_liquid_glass/src/shader/glass_backdrop.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/shader/render_glass_backdrop.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Material-path audit of the package on Android (spec §1 criterion 4:
 /// every widget renders a Material 3 equivalent with no glass code path).
@@ -285,9 +285,8 @@ void main() {
     );
     expect(find.byType(MaterialGlass), findsNWidgets(3));
     expectNoGlassPath(t);
-    final scheme = Theme.of(
-      t.element(find.byType(MaterialGlass).first),
-    ).colorScheme;
+    final scheme = Theme.of(t.element(find.byType(MaterialGlass).first))
+        .colorScheme;
     for (final m in t.widgetList<Material>(
       find.descendant(
         of: find.byType(MaterialGlass),

@@ -1,6 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_environment.dart';
@@ -243,9 +243,8 @@ class _GlassScaffoldState extends State<GlassScaffold> {
           requested: bar.mode ?? LiquidGlassTheme.of(context).defaultMode,
           environment: GlassPlatform.instance.environment.value,
           highContrast: MediaQuery.highContrastOf(context),
-          supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-            context,
-          ).supportLiquidGlassOnAndroid,
+          supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+              .supportLiquidGlassOnAndroid,
         ) ==
         EffectiveGlassMode.material;
     if (!material) return bar;
@@ -348,9 +347,8 @@ class _GlassScaffoldState extends State<GlassScaffold> {
             // top padding already.
             builder: (context) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
-                padding: MediaQuery.paddingOf(
-                  context,
-                ).copyWith(bottom: bottomInset),
+                padding: MediaQuery.paddingOf(context)
+                    .copyWith(bottom: bottomInset),
               ),
               child: content,
             ),

@@ -10,8 +10,8 @@ import 'package:adaptive_liquid_glass/src/shader/glass_backdrop.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/shader/shader_glass_budget.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// `LiquidGlassThemeData.supportLiquidGlassOnAndroid`: `auto` draws the
 /// shader glass on Android, loading the shader on first use when

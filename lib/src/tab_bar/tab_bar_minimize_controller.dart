@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+
 import 'tab_bar_metrics.dart';
 
 /// Whether the tab bar is minimized, driven by the page's scrolling

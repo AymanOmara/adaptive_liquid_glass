@@ -3,16 +3,14 @@ import 'dart:io';
 
 import 'package:adaptive_liquid_glass/src/button/system_button_metrics.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_colors.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('non-glass fills and disabled ink match two SwiftUI backgrounds', () {
-    final reference =
-        jsonDecode(
-              File('tool/reference/system_buttons.json').readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final reference = jsonDecode(
+      File('tool/reference/system_buttons.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     Color rgb(List<dynamic> channels) => Color.fromARGB(
       255,
       channels[0] as int,

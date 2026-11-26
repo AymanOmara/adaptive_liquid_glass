@@ -1,8 +1,9 @@
 import 'dart:io';
 
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/cupertino.dart' show CupertinoColors, CupertinoIcons;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoColors, CupertinoIcons;
+import 'package:material_ui/material_ui.dart';
 
 import 'android_glass_toggle.dart';
 import 'inspector_safe_area_page_demo.dart';

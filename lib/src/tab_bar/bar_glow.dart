@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+
 import '../core/glass_colors.dart';
 
 /// The light a held tab lens casts on its bar: iOS brightens the bar

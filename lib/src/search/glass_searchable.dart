@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart';
+import 'package:material_ui/material_ui.dart'
     show
         ButtonSegment,
         Durations,
@@ -10,7 +11,6 @@ import 'package:flutter/material.dart'
         ListTile,
         SearchAnchor,
         SegmentedButton;
-import 'package:flutter/physics.dart';
 
 import '../button/glass_button_glyph_effect.dart';
 import '../controls/glass_segment.dart';

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import '../group/glass_registry.dart';
 import '../layer/glass_layer.dart';
+import '../native/shader_glass_keep_out.dart';
 import 'glass_backdrop.dart';
 import 'glass_backdrop_config.dart';
 import 'glass_backdrop_debug_frame.dart';
@@ -11,7 +12,6 @@ import 'glass_frame_uniforms.dart';
 import 'glass_group_frame.dart';
 import 'glass_program.dart';
 import 'reused_shader.dart';
-import '../native/shader_glass_keep_out.dart';
 
 /// See [GlassBackdrop].
 class RenderGlassBackdrop extends RenderProxyBox {

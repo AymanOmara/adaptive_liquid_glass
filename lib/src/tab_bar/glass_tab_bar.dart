@@ -2,8 +2,11 @@ import 'dart:async' show Timer;
 import 'dart:math' as math;
 import 'dart:ui' show FragmentProgram, lerpDouble;
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart'
     show
         Badge,
         NavigationBar,
@@ -11,9 +14,6 @@ import 'package:flutter/material.dart'
         Theme,
         WidgetState,
         WidgetStateProperty;
-import 'package:flutter/physics.dart';
-import 'package:flutter/scheduler.dart' show Ticker;
-import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../badge/glass_badge.dart';
 import '../core/cupertino_l10n.dart';
@@ -885,18 +885,16 @@ class _GlassTabBarState extends State<GlassTabBar>
                   requested: requested,
                   environment: environment,
                   highContrast: MediaQuery.highContrastOf(context),
-                  supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-                    context,
-                  ).supportLiquidGlassOnAndroid,
+                  supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+                      .supportLiquidGlassOnAndroid,
                 ) ==
                 EffectiveGlassMode.shader);
     return resolveGlassMode(
           requested: widget.mode ?? (lens ? GlassRenderMode.shader : requested),
           environment: environment,
           highContrast: MediaQuery.highContrastOf(context),
-          supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-            context,
-          ).supportLiquidGlassOnAndroid,
+          supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+              .supportLiquidGlassOnAndroid,
         ) ==
         EffectiveGlassMode.shader;
   }
@@ -918,9 +916,8 @@ class _GlassTabBarState extends State<GlassTabBar>
             requested: widget.mode ?? LiquidGlassTheme.of(context).defaultMode,
             environment: environment,
             highContrast: MediaQuery.highContrastOf(context),
-            supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-              context,
-            ).supportLiquidGlassOnAndroid,
+            supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+                .supportLiquidGlassOnAndroid,
           );
           // A bar asked for another path (native) keeps a lens of that
           // path: the shader cannot see native glass, so a shader lens
@@ -933,9 +930,8 @@ class _GlassTabBarState extends State<GlassTabBar>
             requested: _barMode ?? LiquidGlassTheme.of(context).defaultMode,
             environment: environment,
             highContrast: MediaQuery.highContrastOf(context),
-            supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-              context,
-            ).supportLiquidGlassOnAndroid,
+            supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+                .supportLiquidGlassOnAndroid,
           );
           _shaderBar = barMode == EffectiveGlassMode.shader;
           _nativeBar = barMode == EffectiveGlassMode.native;

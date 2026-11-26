@@ -1,5 +1,5 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Glass of different frosts side by side: a large regular card, small
 /// regular buttons and clear capsules, each its own group, over a photo or

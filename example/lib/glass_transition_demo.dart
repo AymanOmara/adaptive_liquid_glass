@@ -1,5 +1,5 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// `glassEffectTransition` demo: toggle glass in a [GlassGroup] under each
 /// [GlassTransition]. `--dart-define=SHOW=true` starts with the glass shown

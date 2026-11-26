@@ -5,7 +5,7 @@ import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/render_vibrant_blend.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/vibrancy_kind.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/vibrant_blend.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';

@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart'
     show
         DateUtils,
         DefaultMaterialLocalizations,
@@ -410,9 +410,9 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
                     label: l10n.datePickerMediumDate(_dayAt(i)),
                   ),
               ],
-              selected: _day(
-                widget.value,
-              ).difference(_day(widget.firstDate)).inDays,
+              selected: _day(widget.value)
+                  .difference(_day(widget.firstDate))
+                  .inDays,
               onChanged: _enabled ? _pickDayIndex : null,
             ),
           ),

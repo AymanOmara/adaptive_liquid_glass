@@ -4,7 +4,7 @@ description: >-
   sliders and toggles matched to SwiftUI, with Material 3 fallbacks on
   Android. One adaptive API.
 
-version: 0.7.3
+version: 0.8.0
 
 homepage: https://pub.dev/packages/adaptive_liquid_glass
 repository: https://github.com/AymanOmara/adaptive_liquid_glass
@@ -27,12 +27,14 @@ topics:
   - cupertino
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
-  flutter: ">=3.35.0"
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
+  cupertino_ui: ^1.1.7
   # The package draws CupertinoIcons; this bundles their font.
   cupertino_icons: ">=1.0.9 <3.0.0"
 

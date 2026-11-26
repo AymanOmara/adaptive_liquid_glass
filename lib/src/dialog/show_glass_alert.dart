@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../button/glass_button_role.dart';
 import '../core/cupertino_l10n.dart';
@@ -83,9 +83,8 @@ Future<GlassDialogAction?> showGlassAlert({
     requested: mode ?? LiquidGlassTheme.of(context).defaultMode,
     environment: GlassPlatform.instance.environment.value,
     highContrast: MediaQuery.highContrastOf(context),
-    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-      context,
-    ).supportLiquidGlassOnAndroid,
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
   );
   final GlassDialogAction? chosen;
   if (effective == EffectiveGlassMode.material) {

@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// Defaults for `GlassPhotosPicker`. The trigger is a glass button, so its
 /// geometry comes from `GlassButtonMetrics`; only the glyph lives here.

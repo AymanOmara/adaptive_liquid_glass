@@ -6,7 +6,7 @@ import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/capsule_clipper.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/tab_lens.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/tab_lens_content.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';

@@ -5,9 +5,9 @@ import 'package:adaptive_liquid_glass/src/group/glass_registry.dart';
 import 'package:adaptive_liquid_glass/src/native/native_glass_layer.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'native_glass_layer_test.dart' show host, iosEnv, mockNative;
 
@@ -60,9 +60,7 @@ void main() {
     expect(shapes.every((s) => !s.containsKey('opacity')), isTrue);
   }, variant: ios);
 
-  testWidgets('a batch built outside a frame (runApp) still draws', (
-    t,
-  ) async {
+  testWidgets('a batch built outside a frame (runApp) still draws', (t) async {
     iosEnv();
     mockNative(t);
     late StateSetter show;

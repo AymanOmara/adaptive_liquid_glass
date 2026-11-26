@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart' show VerticalDragGestureRecognizer;
 import 'package:flutter/physics.dart';
 

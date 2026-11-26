@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart'
     show
         DateTimeRange,
         DateUtils,
@@ -88,9 +88,8 @@ Future<DateTime?> showGlassDatePicker({
     requested: mode ?? LiquidGlassTheme.of(context).defaultMode,
     environment: GlassPlatform.instance.environment.value,
     highContrast: MediaQuery.highContrastOf(context),
-    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-      context,
-    ).supportLiquidGlassOnAndroid,
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
   );
   if (effective == EffectiveGlassMode.material) {
     return showDatePicker(
@@ -240,12 +239,10 @@ Future<DateTimeRange?> showGlassDateRangePicker({
   assert(!lastDate.isBefore(firstDate), 'lastDate must not precede firstDate');
   assert(
     initialRange == null ||
-        (!DateUtils.dateOnly(
-              initialRange.start,
-            ).isBefore(DateUtils.dateOnly(firstDate)) &&
-            !DateUtils.dateOnly(
-              initialRange.end,
-            ).isAfter(DateUtils.dateOnly(lastDate))),
+        (!DateUtils.dateOnly(initialRange.start)
+                .isBefore(DateUtils.dateOnly(firstDate)) &&
+            !DateUtils.dateOnly(initialRange.end)
+                .isAfter(DateUtils.dateOnly(lastDate))),
     'initialRange must lie between firstDate and lastDate',
   );
   assert(
@@ -256,9 +253,8 @@ Future<DateTimeRange?> showGlassDateRangePicker({
     requested: mode ?? LiquidGlassTheme.of(context).defaultMode,
     environment: GlassPlatform.instance.environment.value,
     highContrast: MediaQuery.highContrastOf(context),
-    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-      context,
-    ).supportLiquidGlassOnAndroid,
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
   );
   if (effective == EffectiveGlassMode.material) {
     return showDateRangePicker(
@@ -340,9 +336,9 @@ class _DateRangePickerSheetState extends State<_DateRangePickerSheet> {
       showDone: true,
       onDone: start == null || end == null
           ? null
-          : () => Navigator.of(
-              context,
-            ).pop(DateTimeRange(start: start, end: end)),
+          : () =>
+                Navigator.of(context)
+                    .pop(DateTimeRange(start: start, end: end)),
       child: GlassCalendar.range(
         rangeStart: start,
         rangeEnd: end,

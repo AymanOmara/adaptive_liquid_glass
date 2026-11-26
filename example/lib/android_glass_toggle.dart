@@ -1,5 +1,5 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Whether the example draws the iOS Liquid Glass look on Android
 /// ([LiquidGlassThemeData.supportLiquidGlassOnAndroid]). Starts from

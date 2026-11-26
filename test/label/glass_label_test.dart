@@ -5,7 +5,7 @@ import 'package:adaptive_liquid_glass/src/label/glass_label_layout.dart';
 import 'package:adaptive_liquid_glass/src/label/label_metrics.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';
@@ -201,9 +201,9 @@ void main() {
     final title = t.getRect(find.text('Favourites'));
     expect(icon.width, LabelMetrics.materialIconSize);
     expect(icon.right + LabelMetrics.materialIconGap, title.left);
-    final themed = DefaultTextStyle.of(
-      t.element(find.byType(GlassLabel)),
-    ).style.color;
+    final themed = DefaultTextStyle.of(t.element(find.byType(GlassLabel)))
+        .style
+        .color;
     expect(textColor(t), themed);
   }, variant: android);
 }

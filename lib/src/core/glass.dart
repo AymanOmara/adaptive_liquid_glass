@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+
 import 'glass_colors.dart';
 import 'glass_system_colors.dart';
 import 'glass_variant.dart';

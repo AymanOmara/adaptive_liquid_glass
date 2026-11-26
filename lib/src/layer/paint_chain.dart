@@ -132,9 +132,8 @@ PaintChain describePaintChain(RenderObject node, Set<RenderObject> stopAt) {
     if (c != null) {
       final global = MatrixUtils.transformRect(parent.getTransformTo(null), c);
       clip = clip == null ? global : clip.intersect(global);
-      final shaped = _shapedClipOf(
-        parent,
-      )?.transform(parent.getTransformTo(null).storage);
+      final shaped = _shapedClipOf(parent)
+          ?.transform(parent.getTransformTo(null).storage);
       if (shaped != null) {
         clipPath = clipPath == null
             ? shaped

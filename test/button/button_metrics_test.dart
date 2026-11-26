@@ -6,9 +6,9 @@ import 'package:adaptive_liquid_glass/src/button/glass_button_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final json =
-      jsonDecode(File('tool/reference/controls.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final json = jsonDecode(
+    File('tool/reference/controls.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final buttons = json['buttons'] as Map<String, dynamic>;
 
   for (final size in GlassControlSize.values) {

@@ -1,5 +1,5 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shaped clips around shader glass on Android's shared layer:
 /// `flutter run -t lib/clip_probe.dart`. Each square glass carries an

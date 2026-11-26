@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// iOS 26's TipKit tips, measured from `TipView` and `.popoverTip` (iOS
 /// 26.4, iPhone 17 Pro at 3x; `-controls tips` and `tippopover`) unless a

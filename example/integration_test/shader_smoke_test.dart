@@ -201,9 +201,6 @@ void main() {
     // ignore: avoid_print
     print('SMOKE frost tail off: $off; on: $on');
     expect(off.rowMax - off.rowMin, greaterThan(40));
-    expect(
-      on.rowMax - on.rowMin,
-      lessThan((off.rowMax - off.rowMin) ~/ 2),
-    );
+    expect(on.rowMax - on.rowMin, lessThan((off.rowMax - off.rowMin) ~/ 2));
   });
 }

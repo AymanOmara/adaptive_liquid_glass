@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// Everything but [hole] (a capsule); everything when it is null.
 class HoleClipper extends CustomClipper<Path> {

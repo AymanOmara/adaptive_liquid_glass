@@ -3,7 +3,7 @@ import 'package:adaptive_liquid_glass/src/context_menu/glass_context_menu_route.
 import 'package:adaptive_liquid_glass/src/menu/glass_menu_panel.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// The appearance glass and its content draw with, or null without a theme
 /// brightness or a `MediaQuery` in scope.

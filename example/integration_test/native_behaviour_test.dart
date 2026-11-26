@@ -1,9 +1,9 @@
 import 'package:adaptive_liquid_glass_example/gallery.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets platform messages complete in real time, then pumps.
 Future<void> settle(WidgetTester tester, [int rounds = 5]) async {

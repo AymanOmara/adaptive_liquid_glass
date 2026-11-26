@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_render_mode.dart';
@@ -62,9 +62,8 @@ GlassFullScreenCoverHandle<T> showGlassFullScreenCover<T>({
     requested: mode ?? LiquidGlassTheme.of(context).defaultMode,
     environment: GlassPlatform.instance.environment.value,
     highContrast: MediaQuery.highContrastOf(context),
-    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-      context,
-    ).supportLiquidGlassOnAndroid,
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
   );
   final navigator = useRootNavigator
       ? Navigator.of(context, rootNavigator: true)
@@ -93,9 +92,8 @@ GlassFullScreenCoverHandle<T> showGlassFullScreenCover<T>({
                                   icon: const Icon(Icons.close),
                                   tooltip:
                                       closeButtonSemanticLabel ??
-                                      MaterialLocalizations.of(
-                                        c,
-                                      ).closeButtonTooltip,
+                                      MaterialLocalizations.of(c)
+                                          .closeButtonTooltip,
                                   onPressed: () => Navigator.maybePop(c),
                                 ),
                               ),

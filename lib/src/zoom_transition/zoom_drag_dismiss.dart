@@ -225,11 +225,10 @@ class _ZoomDragDismissState extends State<ZoomDragDismiss>
     }
     _settle
       ..value = 1
-      ..animateWith(
-        SpringSimulation(ZoomTransitionMetrics.spring, 1, 0, 0),
-      ).whenComplete(() {
-        if (mounted && revision == _settleRevision) _settle.value = 0;
-      });
+      ..animateWith(SpringSimulation(ZoomTransitionMetrics.spring, 1, 0, 0))
+          .whenComplete(() {
+            if (mounted && revision == _settleRevision) _settle.value = 0;
+          });
   }
 
   Future<void> _dismiss([ZoomFrame? from]) async {

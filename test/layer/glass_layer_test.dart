@@ -10,9 +10,9 @@ import 'package:adaptive_liquid_glass/src/shader/render_glass_backdrop.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/render_vibrant_blend.dart';
 import 'package:adaptive_liquid_glass/src/tab_bar/vibrant_blend.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void env() {
   GlassPlatform.instance.debugEnvironment = GlassEnvironment(
@@ -359,9 +359,8 @@ void main() {
     }
     expect(deferred?.sharedLayer, isNotNull);
     final layer = deferred!.sharedLayer!;
-    final glass = backdrops(
-      t,
-    ).firstWhere((b) => b != deferred && identical(b.sharedLayer, layer));
+    final glass = backdrops(t)
+        .firstWhere((b) => b != deferred && identical(b.sharedLayer, layer));
     // Content composites with or after the glass's stratum, glass first.
     final plan = layer.debugLastPlan!;
     int stratumOf(Object id) => plan.indexWhere((s) => s.groups.contains(id));
@@ -482,6 +481,15 @@ void main() {
         data: const LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
         child: MaterialApp(
           navigatorKey: nav,
+          // material_ui's default Android transition wraps the pages in a
+          // SnapshotWidget (tested below); FadeUpwards moves them itself.
+          theme: ThemeData(
+            pageTransitionsTheme: const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+              },
+            ),
+          ),
           home: Scaffold(body: Center(child: button('a'))),
         ),
       ),
@@ -496,8 +504,8 @@ void main() {
     );
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
-    // The default transition fades the pages itself, without painting
-    // them through a painter, so the glass stays on the layer.
+    // The transition fades the pages without painting them through a
+    // painter, so the glass stays on the layer.
     final mid = t
         .renderObjectList<RenderGlassBackdrop>(
           find.byType(GlassBackdrop, skipOffstage: false),
@@ -505,6 +513,48 @@ void main() {
         .toList();
     expect(mid, hasLength(2));
     expect(mid.map((b) => b.sharedLayer), everyElement(isNotNull));
+
+    await t.pumpAndSettle();
+    final settled = t
+        .renderObjectList<RenderGlassBackdrop>(
+          find.byType(GlassBackdrop, skipOffstage: false),
+        )
+        .toList();
+    expect(settled.map((b) => b.sharedLayer), everyElement(isNotNull));
+  }, variant: android);
+
+  testWidgets('glass draws in place under the default snapshot transition', (
+    t,
+  ) async {
+    env();
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(
+      LiquidGlassTheme(
+        data: const LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
+        child: MaterialApp(
+          navigatorKey: nav,
+          home: Scaffold(body: Center(child: button('a'))),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(backdrops(t).single.sharedLayer, isNotNull);
+
+    nav.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(body: Center(child: button('b'))),
+      ),
+    );
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    // FadeForwards snapshots the pages: the layer cannot follow them.
+    final mid = t
+        .renderObjectList<RenderGlassBackdrop>(
+          find.byType(GlassBackdrop, skipOffstage: false),
+        )
+        .toList();
+    expect(mid, hasLength(2));
+    expect(mid.map((b) => b.sharedLayer), everyElement(isNull));
 
     await t.pumpAndSettle();
     final settled = t

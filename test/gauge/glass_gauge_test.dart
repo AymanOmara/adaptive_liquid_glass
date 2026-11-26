@@ -7,10 +7,10 @@ import 'package:adaptive_liquid_glass/src/gauge/glass_gauge.dart';
 import 'package:adaptive_liquid_glass/src/gauge/glass_gauge_style.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
-    show CircularProgressIndicator, LinearProgressIndicator;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    show CircularProgressIndicator, LinearProgressIndicator;
 
 import '../api/hosts.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// UIKit's scroll indicator, as `GlassScrollIndicators` draws it on the
 /// glass paths: a 3-pt rounded bar inset 3 pt from the trailing edge and

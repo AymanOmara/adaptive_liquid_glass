@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show Slider;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart' show Slider;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';

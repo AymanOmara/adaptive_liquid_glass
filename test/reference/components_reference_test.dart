@@ -25,15 +25,15 @@ import 'package:adaptive_liquid_glass/src/sheet/sheet_metrics.dart';
 import 'package:adaptive_liquid_glass/src/swipe/swipe_metrics.dart';
 import 'package:adaptive_liquid_glass/src/toolbar/toolbar_metrics.dart';
 import 'package:adaptive_liquid_glass/src/wheel_picker/wheel_picker_metrics.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every component constant against SwiftUI on iOS 26.4, as measured by
 /// tool/reference/measure_components.py into controls.json.
 void main() {
-  final json =
-      jsonDecode(File('tool/reference/controls.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final json = jsonDecode(
+    File('tool/reference/controls.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final c = json['components'] as Map<String, dynamic>;
   Map<String, dynamic> m(String key) => c[key] as Map<String, dynamic>;
   double n(Map<String, dynamic> map, String key) =>

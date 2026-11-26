@@ -1,7 +1,7 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart'
     show GlassFullScreenCoverDragConfiguration;
 import 'package:adaptive_liquid_glass/src/full_screen_cover/full_screen_cover_drag_dismiss.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const page = ValueKey('drag-page');

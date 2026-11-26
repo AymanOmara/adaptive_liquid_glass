@@ -1,5 +1,6 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart' show SpringSimulation;
+import 'package:material_ui/material_ui.dart'
     show
         ColorScheme,
         Icons,
@@ -8,7 +9,6 @@ import 'package:flutter/material.dart'
         Material,
         StadiumBorder,
         Theme;
-import 'package:flutter/physics.dart' show SpringSimulation;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
@@ -622,9 +622,8 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
 
   Widget _materialHeader(BuildContext context, Widget header) {
     final scheme = Theme.of(context).colorScheme;
-    final style = Theme.of(
-      context,
-    ).textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant);
+    final style = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(color: scheme.onSurfaceVariant);
     final box = SizedBox(
       height: 48,
       child: Padding(

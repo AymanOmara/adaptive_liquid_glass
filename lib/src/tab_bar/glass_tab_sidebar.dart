@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
@@ -283,9 +283,8 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
               widget.tabBar.mode ?? LiquidGlassTheme.of(context).defaultMode,
           environment: GlassPlatform.instance.environment.value,
           highContrast: MediaQuery.highContrastOf(context),
-          supportLiquidGlassOnAndroid: LiquidGlassTheme.of(
-            context,
-          ).supportLiquidGlassOnAndroid,
+          supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+              .supportLiquidGlassOnAndroid,
         ) ==
         EffectiveGlassMode.shader;
     return CustomPaint(

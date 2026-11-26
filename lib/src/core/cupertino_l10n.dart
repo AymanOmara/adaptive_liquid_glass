@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// The Cupertino localizations at [context], or English defaults where an
 /// app provides none (a bare `WidgetsApp`, a test host): glass components

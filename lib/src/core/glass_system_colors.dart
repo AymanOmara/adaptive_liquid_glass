@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoDynamicColor;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDynamicColor;
 
 import 'glass_colors.dart';
 

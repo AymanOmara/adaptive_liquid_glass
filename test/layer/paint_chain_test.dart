@@ -1,6 +1,6 @@
 import 'package:adaptive_liquid_glass/src/layer/paint_chain.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _probe = Key('probe');
 

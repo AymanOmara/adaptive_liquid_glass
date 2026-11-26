@@ -1,11 +1,11 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/physics.dart' show SpringSimulation;
+import 'package:material_ui/material_ui.dart'
     show
         ExpansibleController,
         ExpansionTile,
         MaterialBasedCupertinoThemeData,
         Theme;
-import 'package:flutter/physics.dart' show SpringSimulation;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
