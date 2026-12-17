@@ -1,3 +1,8 @@
+## 0.9.2
+
+- A new pub.dev showcase, in light and dark: three framed phones on a plain background. It is also the README's top image.
+- The ControlGroup, glass dialog and page view images in the cookbook are retaken on plain backgrounds.
+
 ## 0.9.1
 
 - The pub.dev screenshots and the README and cookbook images are now shown on calm, plain page backgrounds instead of busy photos, so the glass components themselves are what you see.
