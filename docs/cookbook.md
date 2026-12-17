@@ -198,6 +198,10 @@ GlassPageColor(
 
 ## Tab bar
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/tab-bar.png" width="240" alt="tab bar" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/tab-bar-photo.png" width="240" alt="tab bar photo" />
+</p>
+
 iOS 26's floating tab bar. Pressing turns the selected pill into a clear
 glass lens that magnifies the tabs under it; dragging slides it between
 tabs; letting go springs it to the nearest tab and calls `onSelected`.
@@ -307,6 +311,10 @@ at 1.3 on its own).
 
 ## Navigation bar
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/navigation-bar.png" width="240" alt="navigation bar" />
+</p>
+
 ```dart
 // Inline title
 Scaffold(
@@ -384,6 +392,10 @@ bar: it receives the default `SliverAppBar.large` and returns a sliver.
 
 ## Screen layout
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/bottom-accessory.png" width="240" alt="bottom accessory" />
+</p>
+
 ```dart
 GlassScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Inbox')),
@@ -413,6 +425,10 @@ instead of riding up onto it; they stay while focus is inside them. Pass
 `hideBottomBarsWithKeyboard: false` to keep them above the keyboard.
 
 ## Toolbar
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/toolbar.png" width="240" alt="toolbar" />
+</p>
 
 ```dart
 GlassScaffold(
@@ -471,6 +487,10 @@ segmented surface.
 
 ## Toggle, slider, segmented control, stepper
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/controls.png" width="240" alt="controls" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/stepper.png" width="240" alt="stepper" />
+</p>
+
 ```dart
 GlassToggle(value: wifi, onChanged: (v) => setState(() => wifi = v))
 GlassSlider(value: volume, onChanged: (v) => setState(() => volume = v))
@@ -522,6 +542,10 @@ any scrollable SwiftUI's `.scrollIndicators(.automatic / .visible / .hidden
 / .never)`; `.hidden` also turns off Flutter's desktop scrollbar.
 
 ## Text field and search field
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/text-field.png" width="240" alt="text field" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/search-field.png" width="240" alt="search field" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/search-tab.png" width="240" alt="search tab" />
+</p>
 
 ```dart
 GlassTextField(
@@ -586,6 +610,10 @@ GlassSearchable(
 ```
 
 ## List section
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/list-section.png" width="240" alt="list section" />
+</p>
 
 ```dart
 GlassListSection(
@@ -658,6 +686,10 @@ Liquid Glass platter over imagery. On Android it is a filled `Card`.
 
 ## Sidebar list
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/sidebar-list.png" width="240" alt="sidebar list" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/split-view.png" width="240" alt="split view" />
+</p>
+
 ```dart
 GlassSplitView(
   sidebar: GlassSidebarList<String>(
@@ -693,6 +725,10 @@ selection pushes the split view's next column. `layout` forces either
 form. On Android: `ListTile`s under expandable headers.
 
 ## Plain list
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/plain-list.png" width="240" alt="plain list" />
+</p>
 
 ```dart
 GlassPlainList(
@@ -731,6 +767,10 @@ subheaders.
 
 ## Disclosure group
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/disclosure-group.png" width="240" alt="disclosure group" />
+</p>
+
 ```dart
 GlassListSection(
   header: const Text('Settings'),
@@ -758,6 +798,10 @@ Android it is a Material 3 `ExpansionTile`.
 
 ## Chip and badge
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/badge.png" width="240" alt="badge" />
+</p>
+
 ```dart
 GlassChip(
   label: 'Whale watching',
@@ -782,6 +826,10 @@ count, and is read with it.
 
 ## Page control and progress
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/page-control.png" width="240" alt="page control" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/progress.png" width="240" alt="progress" />
+</p>
+
 ```dart
 GlassPageControl(
   count: 3,
@@ -802,6 +850,10 @@ Material 3 progress indicators.
 
 ## Page view
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/page-view.png" width="240" alt="page view" />
+</p>
+
 ```dart
 GlassPageView(
   onPageChanged: (page) => debugPrint('page $page'),
@@ -818,6 +870,10 @@ or drives the page. Pages follow the reading direction. The dots' 12-pt
 lift is estimated. On Android: Material dots.
 
 ## Empty state
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/empty-state.png" width="240" alt="empty state" />
+</p>
 
 ```dart
 GlassEmptyState(
@@ -840,6 +896,10 @@ own and nothing animates. Geometry measured against SwiftUI on iOS 26.4.
 On Android the same column takes Material 3 typography.
 
 ## Tips
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/tips.png" width="240" alt="tips" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/popover-tip.png" width="240" alt="popover tip" />
+</p>
 
 ```dart
 final favoriteTip = GlassTipController(
@@ -864,6 +924,10 @@ There is no rules or events engine. Mirrors under RTL; Reduce Motion
 drops the scale and collapse animations. On Android: a Material 3 card.
 
 ## Gauge
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/gauge.png" width="240" alt="gauge" />
+</p>
 
 ```dart
 GlassGauge(
@@ -920,6 +984,10 @@ are not built. Demo: `flutter run -t lib/split_view_demo.dart`.
 
 ## Inspector
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/inspector.png" width="240" alt="inspector" />
+</p>
+
 ```dart
 GlassInspector(
   isPresented: showDetails,
@@ -939,6 +1007,10 @@ resizes. The column width and timing are estimated. On Android: a
 Material 3 surface column, or a modal bottom sheet.
 
 ## Safe-area bar
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/safe-area-bar.png" width="240" alt="safe area bar" />
+</p>
 
 ```dart
 GlassSafeAreaBar(
@@ -982,6 +1054,10 @@ measured against SwiftUI.
 
 ## Sheet
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/sheet.png" width="240" alt="sheet" />
+</p>
+
 ```dart
 showGlassSheet<void>(
   context: context,
@@ -1009,6 +1085,10 @@ The sheet works like SwiftUI's `presentationDetents`:
   colour at every detent (the bottom sheet's background on Android).
 
 ## Full-screen cover
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/full-screen-cover.png" width="240" alt="full screen cover" />
+</p>
 
 ```dart
 final cover = showGlassFullScreenCover<void>(
@@ -1067,6 +1147,10 @@ showGlassFullScreenCover<void>(
 ```
 
 ## Menu button and controller
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/control-group.png" width="240" alt="control group" />
+</p>
 
 ```dart
 GlassMenuButton(
@@ -1154,6 +1238,10 @@ long-press opens a Material popup menu.
 
 ## Popover and picker
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/popover.png" width="240" alt="popover" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/picker.png" width="240" alt="picker" />
+</p>
+
 ```dart
 GlassPopoverAnchor(
   popoverBuilder: (_) => const Padding(
@@ -1186,6 +1274,10 @@ GlassPicker<Period>(
   (which VoiceOver still reads). On Android it is a `SegmentedButton`.
 
 ## Date picker
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/date-picker.png" width="240" alt="date picker" />
+</p>
 
 ```dart
 GlassDatePicker(
@@ -1225,6 +1317,10 @@ SwiftUI's name for `GlassDatePickerMode.time`.
 
 ## Alert and confirmation dialog
 
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/alert.png" width="240" alt="alert" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/confirmation-dialog.png" width="240" alt="confirmation dialog" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/glass-dialog.png" width="240" alt="glass dialog" />
+</p>
+
 ```dart
 showGlassAlert(
   context: context,
@@ -1263,6 +1359,10 @@ platform does). `GlassDialogAction.subtitle` adds a secondary second line
 to a button, in alerts, confirmation dialogs and action sheets.
 
 ## Action sheet
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/action-sheet.png" width="240" alt="action sheet" />
+</p>
 
 ```dart
 showGlassActionSheet(
@@ -1462,6 +1562,10 @@ Like SwiftUI's `.navigationTransition(.zoom(sourceID:in:))`:
 - For named routes, use `GlassZoomPageRoute`.
 
 ## iOS 26 colours
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/color-picker.png" width="240" alt="color picker" />
+</p>
 
 `GlassSystemColors` holds iOS 26's red, blue, orange and green. Flutter's
 `CupertinoColors` still has the iOS 18 values.

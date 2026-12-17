@@ -423,8 +423,22 @@ The screenshot gallery shows the example app on iOS 26.4 in light and dark
 modes. Plain backgrounds make the controls easier to inspect; photo backgrounds
 show the glass effect over imagery.
 
+**Light**
+
 <p>
-  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/01-controls-dark.png" width="160" alt="controls" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/02-alert-toolbar-dark.png" width="160" alt="alert toolbar" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/03-sheet-dark.png" width="160" alt="sheet" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/04-pickers-fields-dark.png" width="160" alt="pickers fields" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/05-lists-chips-progress-dark.png" width="160" alt="lists chips progress" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/06-gauges-badges-empty-dark.png" width="160" alt="gauges badges empty" /> 
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-0.jpg" width="120" alt="light 0" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-1.jpg" width="120" alt="light 1" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-2.jpg" width="120" alt="light 2" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-3.jpg" width="120" alt="light 3" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-4.jpg" width="120" alt="light 4" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-5.jpg" width="120" alt="light 5" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-6.jpg" width="120" alt="light 6" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/light-7.jpg" width="120" alt="light 7" />
+</p>
+
+**Dark**
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-0.jpg" width="120" alt="dark 0" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-1.jpg" width="120" alt="dark 1" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-2.jpg" width="120" alt="dark 2" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-3.jpg" width="120" alt="dark 3" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-4.jpg" width="120" alt="dark 4" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-5.jpg" width="120" alt="dark 5" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-6.jpg" width="120" alt="dark 6" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/dark-7.jpg" width="120" alt="dark 7" />
+</p>
+
+**Overlays**
+
+<p>
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/overlay-sheet-dark.jpg" width="160" alt="sheet" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/overlay-alert-dark.jpg" width="160" alt="alert" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/gallery/overlay-dialog-dark.jpg" width="160" alt="dialog" />
 </p>
 
 <p align="center">
