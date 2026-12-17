@@ -1,3 +1,7 @@
+## Unreleased
+
+- New `GlassTextSelectionToolbar`: iOS 26's glass edit menu (Cut, Copy, Paste and the rest) over selected text, for a text field's or `SelectionArea`'s `contextMenuBuilder`. It sits above the selection, or below when there is no room, pages with chevrons when its items do not fit, keeps right-to-left order, and shows Flutter's `AdaptiveTextSelectionToolbar` on the Material path. Its geometry is in `TextSelectionToolbarMetrics` (estimated, not yet measured). Example: `example/lib/text_selection_demo.dart`.
+
 ## 0.8.0
 
 - **Breaking:** the package now imports `package:material_ui` and `package:cupertino_ui` in place of the deprecated `package:flutter/material.dart` and `cupertino.dart`. It needs Flutter 3.47+ and Dart 3.13+. The new packages carry their own copies of `Theme`, `MaterialApp` and the rest, so an app still on `flutter/material.dart` sees none of its theme in the glass widgets: migrate the app with `dart fix --apply` and add `material_ui` (and `cupertino_ui` if used) to its dependencies.
