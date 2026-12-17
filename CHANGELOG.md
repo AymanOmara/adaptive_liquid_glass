@@ -6,6 +6,8 @@
 - New `GlassMultiDatePicker`, SwiftUI's `MultiDatePicker`, and `GlassCalendar.multiple`: a calendar where any set of separate days can be picked. On the Material path, deletable chips and a button that opens `showDatePicker`.
 - Example app: `more_controls_demo.dart` shows the three.
 - The package now declares web, macOS, Windows and Linux, so apps can depend on it there and pub.dev lists all six platforms. They use the Material 3 path, as Android does, with no native code; `pickGlassPhotos` and SF Symbol images stay iOS and Android only.
+- New `GlassTextSelectionToolbar`: iOS 26's glass edit menu (Cut, Copy, Paste and the rest) over selected text, for a text field's or `SelectionArea`'s `contextMenuBuilder`. It sits above the selection, or below when there is no room, pages with chevrons when its items do not fit, keeps right-to-left order, and shows Flutter's `AdaptiveTextSelectionToolbar` on the Material path. Its geometry is in `TextSelectionToolbarMetrics` (estimated, not yet measured). Example: `example/lib/text_selection_demo.dart`.
+- `GlassTextField`, `GlassTextEditor` and `GlassSearchField` now show `GlassTextSelectionToolbar` over selected text on the glass paths, in place of Flutter's pre-26 toolbar. Their new `contextMenuBuilder` replaces it; the Material path is unchanged.
 
 ## 0.8.0
 

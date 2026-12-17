@@ -12,6 +12,7 @@ import '../core/glass_render_mode.dart';
 import '../core/glass_shape.dart';
 import '../core/ios_text.dart';
 import '../liquid_glass.dart';
+import '../text_selection/glass_text_selection_toolbar.dart';
 import 'text_field_metrics.dart';
 
 /// A text field: a glass capsule on iOS 26, Material 3's [TextField] on
@@ -90,6 +91,7 @@ class GlassTextField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.style,
     this.materialBuilder,
+    this.contextMenuBuilder,
   }) : _password = false,
        assert(
          !obscureText || maxLines == 1,
@@ -122,6 +124,7 @@ class GlassTextField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.style,
     this.materialBuilder,
+    this.contextMenuBuilder,
   }) : obscureText = true,
        maxLines = 1,
        minLines = null,
@@ -256,6 +259,12 @@ class GlassTextField extends StatefulWidget {
   /// )
   /// ```
   final Widget Function(BuildContext context, TextField field)? materialBuilder;
+
+  /// The menu shown over selected text on the glass paths. Null shows
+  /// [GlassTextSelectionToolbar], iOS 26's glass edit menu; pass your own
+  /// builder to replace it (one returning an empty `SizedBox` hides it).
+  /// The Material path keeps its [TextField]'s menu.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// Whether this field shows the password's eye button.
   final bool _password;
@@ -427,6 +436,12 @@ class _GlassTextFieldState extends State<GlassTextField> {
       inputFormatters: widget.inputFormatters,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
+      contextMenuBuilder:
+          widget.contextMenuBuilder ??
+          (context, state) => GlassTextSelectionToolbar.editableText(
+            editableTextState: state,
+            mode: widget.mode,
+          ),
     );
     return widget.semanticLabel == null
         ? field

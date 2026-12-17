@@ -155,6 +155,8 @@ export 'src/tab_bar/glass_tab_bar_style.dart';
 export 'src/text_field/glass_text_editor.dart';
 export 'src/text_field/glass_text_field.dart';
 export 'src/text_field/text_field_metrics.dart';
+export 'src/text_selection/glass_text_selection_toolbar.dart';
+export 'src/text_selection/text_selection_toolbar_metrics.dart';
 export 'src/tip/glass_popover_tip.dart';
 export 'src/tip/glass_tip.dart';
 export 'src/tip/glass_tip_controller.dart';

@@ -15,6 +15,7 @@ import '../core/ios_text.dart';
 import '../liquid_glass.dart';
 import '../scroll_indicators/glass_scroll_indicator_visibility.dart';
 import '../scroll_indicators/glass_scroll_indicators.dart';
+import '../text_selection/glass_text_selection_toolbar.dart';
 import 'text_field_metrics.dart';
 
 /// A scrolling, multi-line text editor, as SwiftUI's `TextEditor` in a
@@ -58,6 +59,7 @@ class GlassTextEditor extends StatefulWidget {
     this.scrollIndicators = GlassScrollIndicatorVisibility.automatic,
     this.glass,
     this.mode,
+    this.contextMenuBuilder,
   });
 
   /// The text; one is made when null.
@@ -112,6 +114,12 @@ class GlassTextEditor extends StatefulWidget {
 
   /// The rendering path; see [GlassRenderMode].
   final GlassRenderMode? mode;
+
+  /// The menu shown over selected text on the glass paths. Null shows
+  /// [GlassTextSelectionToolbar], iOS 26's glass edit menu; pass your own
+  /// builder to replace it (one returning an empty `SizedBox` hides it).
+  /// The Material path keeps its [TextField]'s menu.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
   State<GlassTextEditor> createState() => _GlassTextEditorState();
@@ -217,6 +225,12 @@ class _GlassTextEditorState extends State<GlassTextEditor> {
       autocorrect: widget.autocorrect,
       inputFormatters: widget.inputFormatters,
       onChanged: widget.onChanged,
+      contextMenuBuilder:
+          widget.contextMenuBuilder ??
+          (context, state) => GlassTextSelectionToolbar.editableText(
+            editableTextState: state,
+            mode: widget.mode,
+          ),
     );
     return LiquidGlass(
       glass: widget.glass,

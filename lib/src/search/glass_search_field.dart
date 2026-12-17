@@ -9,6 +9,7 @@ import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
 import '../core/ios_text.dart';
 import '../liquid_glass.dart';
+import '../text_selection/glass_text_selection_toolbar.dart';
 import 'search_field_size.dart';
 import 'search_metrics.dart';
 
@@ -39,6 +40,7 @@ class GlassSearchField extends StatefulWidget {
     this.mode,
     this.semanticLabel,
     this.materialBuilder,
+    this.contextMenuBuilder,
   });
 
   /// The text; one is made when null.
@@ -83,6 +85,12 @@ class GlassSearchField extends StatefulWidget {
   /// )
   /// ```
   final Widget Function(BuildContext context, SearchBar bar)? materialBuilder;
+
+  /// The menu shown over selected text on the glass paths. Null shows
+  /// [GlassTextSelectionToolbar], iOS 26's glass edit menu; pass your own
+  /// builder to replace it (one returning an empty `SizedBox` hides it).
+  /// The Material path keeps its [SearchBar]'s menu.
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
   State<GlassSearchField> createState() => _GlassSearchFieldState();
@@ -184,6 +192,13 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
                   textInputAction: TextInputAction.search,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
+                  contextMenuBuilder:
+                      widget.contextMenuBuilder ??
+                      (context, state) =>
+                          GlassTextSelectionToolbar.editableText(
+                            editableTextState: state,
+                            mode: widget.mode,
+                          ),
                 ),
               ),
             ),
