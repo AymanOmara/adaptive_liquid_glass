@@ -5,6 +5,7 @@
 - New `GlassToggleButton`, SwiftUI's `Toggle` with `.toggleStyle(.button)`: a glass button that stays tinted while on, read as a toggle by assistive tech.
 - New `GlassMultiDatePicker`, SwiftUI's `MultiDatePicker`, and `GlassCalendar.multiple`: a calendar where any set of separate days can be picked. On the Material path, deletable chips and a button that opens `showDatePicker`.
 - Example app: `more_controls_demo.dart` shows the three.
+- The package now declares web, macOS, Windows and Linux, so apps can depend on it there and pub.dev lists all six platforms. They use the Material 3 path, as Android does, with no native code; `pickGlassPhotos` and SF Symbol images stay iOS and Android only.
 
 ## 0.8.0
 

@@ -2,7 +2,7 @@ name: adaptive_liquid_glass
 description: >-
   Flutter Liquid Glass widgets: iOS 26 Liquid Glass buttons, tab bar, sheets,
   sliders and toggles matched to SwiftUI, with Material 3 fallbacks on
-  Android. One adaptive API.
+  Android, web and desktop. One adaptive API.
 
 version: 0.8.1
 
@@ -33,6 +33,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7
   # The package draws CupertinoIcons; this bundles their font.
@@ -56,6 +58,25 @@ flutter:
 
       ios:
         pluginClass: AdaptiveLiquidGlassPlugin
+
+      # The web and desktop render Material 3 in Dart with no native code;
+      # see lib/src/platform/adaptive_liquid_glass_desktop.dart and
+      # adaptive_liquid_glass_web.dart.
+      macos:
+        dartPluginClass: AdaptiveLiquidGlassDesktop
+        dartFileName: src/platform/adaptive_liquid_glass_desktop.dart
+
+      windows:
+        dartPluginClass: AdaptiveLiquidGlassDesktop
+        dartFileName: src/platform/adaptive_liquid_glass_desktop.dart
+
+      linux:
+        dartPluginClass: AdaptiveLiquidGlassDesktop
+        dartFileName: src/platform/adaptive_liquid_glass_desktop.dart
+
+      web:
+        pluginClass: AdaptiveLiquidGlassWeb
+        fileName: src/platform/adaptive_liquid_glass_web.dart
 
   shaders:
     - shaders/liquid_glass.frag

@@ -7,6 +7,9 @@ SwiftUI, with Material 3 counterparts on Android, behind one API. App code never
 - **Older iOS:** a fragment-shader glass tuned to SwiftUI's.
 - **Android:** a Material 3 surface (colours from your `Theme`, ink ripple
   for interactive glass). No glass code runs.
+- **Web, macOS, Windows and Linux:** the same Material 3 path as Android,
+  with no native code. `pickGlassPhotos` and SF Symbol images stay iOS and
+  Android only.
 - **RTL-safe:** directional insets throughout; the light angle is not
   mirrored, matching iOS.
 
@@ -2119,6 +2122,12 @@ there is no package-side workaround.
   storage keep them in memory. An app that passes
   `savedColors` / `onSavedColorsChanged` manages its own storage. A long
   press opens UIKit's context menu to delete one.
+- **Shader glass on Windows:** Flutter warns that fragment shaders with
+  several `return`s in `main()` may fail to compile on Windows
+  ([flutter#190809](https://github.com/flutter/flutter/issues/190809)), and
+  this package's shaders have them. Windows uses the Material path by
+  default and never loads them; forcing `GlassRenderMode.shader` there is
+  untested.
 
 ## License
 
