@@ -461,7 +461,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Padding(
-                  padding: EdgeInsetsDirectional.only(
+                  padding: const EdgeInsetsDirectional.only(
                     start:
                         (DatePickerMetrics.inlineArrowWidth - _inlineChevron) /
                         2,

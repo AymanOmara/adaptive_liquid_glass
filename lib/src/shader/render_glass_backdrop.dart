@@ -17,14 +17,11 @@ import 'reused_shader.dart';
 class RenderGlassBackdrop extends RenderProxyBox {
   /// Creates the render object.
   RenderGlassBackdrop({
-    required GlassRegistry registry,
-    required GlassBackdropConfig config,
-    BackdropKey? backdropKey,
-    GlassLayer? sharedLayer,
-  }) : _registry = registry,
-       _config = config,
-       _backdropKey = backdropKey,
-       _sharedLayer = sharedLayer;
+    required this._registry,
+    required this._config,
+    this._backdropKey,
+    this._sharedLayer,
+  });
 
   final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
   final LayerHandle<BackdropFilterLayer> _backdrop =

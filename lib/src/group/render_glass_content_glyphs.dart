@@ -12,21 +12,15 @@ import 'glass_registry.dart';
 class RenderGlassContentGlyphs extends RenderProxyBox {
   /// Creates the render object.
   RenderGlassContentGlyphs({
-    required GlassEntry? entry,
+    required this._entry,
     required this.registry,
-    required bool enabled,
-    required Color color,
-    required double gain,
-    required double reference,
-    required bool vibrant,
-    required double devicePixelRatio,
-  }) : _entry = entry,
-       _enabled = enabled,
-       _color = color,
-       _gain = gain,
-       _reference = reference,
-       _vibrant = vibrant,
-       _devicePixelRatio = devicePixelRatio;
+    required this._enabled,
+    required this._color,
+    required this._gain,
+    required this._reference,
+    required this._vibrant,
+    required this._devicePixelRatio,
+  });
 
   /// The registry to refresh when the glyphs change.
   GlassRegistry? registry;

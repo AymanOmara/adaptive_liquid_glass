@@ -54,8 +54,7 @@ class _Client {
 /// See [GlassLayerSlot].
 class RenderGlassLayerSlot extends RenderBox {
   /// Creates the slot.
-  RenderGlassLayerSlot(this._layer, {bool repaintBoundary = true})
-    : _repaintBoundary = repaintBoundary;
+  RenderGlassLayerSlot(this._layer, {this._repaintBoundary = true});
 
   GlassLayer _layer;
 

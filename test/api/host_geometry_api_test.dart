@@ -33,10 +33,10 @@ void main() {
       shaderEnv();
       await t.pumpWidget(
         app(
-          GlassTextField(
+          const GlassTextField(
             minHeight: 52,
-            contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
-            suffix: const SizedBox.square(dimension: 44),
+            contentPadding: EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+            suffix: SizedBox.square(dimension: 44),
           ),
         ),
       );

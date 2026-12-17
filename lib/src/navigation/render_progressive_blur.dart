@@ -14,14 +14,11 @@ import 'progressive_blur_uniforms.dart';
 class RenderProgressiveBlur extends RenderProxyBox {
   /// Creates the render object.
   RenderProgressiveBlur({
-    required ui.FragmentProgram program,
-    required double maxSigma,
-    required double falloff,
-    required double devicePixelRatio,
-  }) : _program = program,
-       _maxSigma = maxSigma,
-       _falloff = falloff,
-       _devicePixelRatio = devicePixelRatio;
+    required this._program,
+    required this._maxSigma,
+    required this._falloff,
+    required this._devicePixelRatio,
+  });
 
   ui.FragmentProgram _program;
   ui.FragmentShader? _horizontal;

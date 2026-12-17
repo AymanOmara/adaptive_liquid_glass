@@ -20,10 +20,9 @@ class GlassSearchController extends ChangeNotifier {
   /// with [initialScopeIndex] selected.
   GlassSearchController({
     String text = '',
-    bool isActive = false,
-    int scopeIndex = 0,
-  }) : _isActive = isActive,
-       _scopeIndex = scopeIndex {
+    this._isActive = false,
+    this._scopeIndex = 0,
+  }) {
     textController.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
