@@ -1,50 +1,75 @@
-# LinkedIn post — adaptive_liquid_glass 0.8.0
+# LinkedIn post — adaptive_liquid_glass 0.9.2
+
+## Media
+
+Two posts, about a week apart (LinkedIn takes one video per post):
+
+1. This post: `docs/linkedin-0.9.2.mp4` (1080×1350, silent). It opens on the
+   showcase, then shows the tab bar: SwiftUI on top, the two Flutter versions under it.
+2. Follow-up post: `docs/linkedin-0.9.2-demo.mp4` (1080×1350, 20 s, captioned for
+   muted autoplay). Real taps on one iPhone, switching from light to dark live.
 
 ## Post text
 
-I measured Apple's Liquid Glass against SwiftUI, pixel by pixel, and brought it to Flutter. 🫧
+Can you tell which tab bar is SwiftUI? 👇
 
-adaptive_liquid_glass is now at 0.8.0: 90+ iOS 26 components behind one adaptive API. Your app code never branches on platform.
+One of the three in the video is Apple's own. The other two are Flutter.
 
-🍎 iOS 26+: SwiftUI's own Liquid Glass, pixel-identical to a SwiftUI app
-📱 Older iOS: a fragment-shader glass tuned to match it (every scene SSIM ≥ 0.95)
-🤖 Android: Material 3 surfaces from your Theme, with no glass code running
-↔️ RTL-safe throughout
+When iOS 26 shipped Liquid Glass, every Flutter app I opened suddenly looked a
+generation old. The existing glass packages looked nice, but none of them
+looked like iOS.
 
-What's inside:
-• Tab bar with the morphing lens, recorded side by side with SwiftUI's TabView
-• Buttons, toggles, sliders, steppers, segmented controls
-• Sheets, alerts, action sheets, popovers, menus, context menus, toasts
-• Text fields, search, date/wheel/color/photos pickers
-• Lists, sidebars, chips, badges, gauges, tips, empty states
-• New in 0.8.0: GlassBottomActionBar, plus migration to material_ui / cupertino_ui
+So I stopped eyeballing it and started measuring.
 
-Every component is measured against its SwiftUI twin on the iOS 26.4 simulator, and the numbers are in the README.
+I built each component twice, once in SwiftUI and once in Flutter, ran both on
+the same simulator, and compared screenshots pixel by pixel until they matched.
+
+The result is adaptive_liquid_glass:
+
+→ iOS 26: Apple's real Liquid Glass, pixel-identical to SwiftUI
+→ Older iOS: a shader tuned to match it (similarity ≥ 0.95 on every scene)
+→ Android: plain Material 3, no glass code running
+
+One API. Your app never checks the platform.
+
+90+ components so far: tab bars, sheets, alerts, pickers, menus, lists, toasts…
+
+It's free and open source. Links in the first comment.
+
+What's the one iOS component you'd want next? I'm picking the next release from the replies.
+
+#Flutter #FlutterDev #iOS26 #LiquidGlass #OpenSource
+
+## First comment (post it right after publishing)
 
 📦 pub.dev: https://pub.dev/packages/adaptive_liquid_glass
 💻 GitHub: https://github.com/AymanOmara/adaptive_liquid_glass
-📝 How it was built: https://medium.com/@aymanomara55/i-measured-apples-liquid-glass-against-swiftui-pixel-by-pixel-and-brought-it-to-flutter-3ba425455f63
+📝 How I measured it: https://medium.com/@aymanomara55/i-measured-apples-liquid-glass-against-swiftui-pixel-by-pixel-and-brought-it-to-flutter-3ba425455f63
+💜 If it saves you time, sponsor it: https://github.com/sponsors/AymanOmara
+🛠 I'm open to Flutter iOS work. DM me if your app needs to feel native on iOS 26.
 
-Feedback, issues and stars are all welcome 🙏
+(Turn on GitHub Sponsors and add `.github/FUNDING.yml` before posting the sponsor link.)
 
-#Flutter #FlutterDev #iOS26 #LiquidGlass #SwiftUI #Dart #MobileDevelopment #OpenSource
+## Follow-up post (about a week later, with the demo video)
 
-## Media (in this order)
+Same Flutter code. Light to dark, live. 👇
 
-LinkedIn allows one video or up to 20 images, not both. Two options:
+Every tap in this video is real: switches, sliders, segments, the tab bar,
+an alert and a sheet, all from adaptive_liquid_glass.
 
-**A — video post (more reach):** `screenshots/tabbar-compare.mp4`, the side-by-side with SwiftUI. Mention the GIF gallery in the first comment.
+On iOS 26 it's Apple's own Liquid Glass. On older iPhones it's a shader tuned
+to match. On Android it's Material 3.
 
-**B — image carousel (re-captured for 0.8.0):**
-1. `screenshots/gallery/dark-0.jpg` (the hook)
-2. `screenshots/gallery/light-0.jpg`
-3. `screenshots/components/tab-bar.png`
-4. `screenshots/gallery/overlay-sheet-dark.jpg`
-5. `screenshots/gallery/overlay-alert-dark.jpg`
-6. `screenshots/components/controls.png`
-7. `screenshots/components/date-picker.png`
-8. `screenshots/components/sidebar-list.png`
-9. `screenshots/components/gauge.png`
-10. `screenshots/components/tips.png`
+Which screen in your app would you rebuild with it first?
 
-More per-component shots: `screenshots/components/` (36 files).
+#Flutter #FlutterDev #iOS26 #LiquidGlass #OpenSource
+
+First comment: the same links as above.
+
+## Why this version should land better than the 0.8.0 post
+
+- The first line is a question, so it shows above "…see more" and invites a guess.
+- Links go in the first comment; LinkedIn shows fewer people posts with links in the body.
+- A short story instead of a feature list, and 5 hashtags instead of 8.
+- It ends on a question people can answer in one word, which drives comments.
+- Post Tue–Thu, 8–10 am in your audience's time zone, and reply to every comment in the first hour.
