@@ -28,6 +28,9 @@ public class AdaptiveLiquidGlassPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     registrar.register(
       GlassViewFactory(messenger: registrar.messenger()),
       withId: "adaptive_liquid_glass/native_glass")
+    registrar.register(
+      GlassPasteControlFactory(messenger: registrar.messenger()),
+      withId: "adaptive_liquid_glass/paste_control")
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

@@ -1,6 +1,6 @@
 ## Unreleased
 
-- New `GlassPasteButton`, SwiftUI's `PasteButton`: a glass "Paste" button that hands the clipboard's text to `onPaste`, disabled while the clipboard holds no text. A Material 3 button on the Material path.
+- New `GlassPasteButton`, SwiftUI's `PasteButton`: a glass "Paste" button that hands the clipboard's text to `onPaste`, disabled while the clipboard holds no text. A Material 3 button on the Material path. On iOS 16+, `systemControl: true` shows the system's `UIPasteControl` instead, which pastes without the "Allow Paste" prompt (iOS draws it opaque, not glass).
 - New `GlassToggleButton`, SwiftUI's `Toggle` with `.toggleStyle(.button)`: a glass button that stays tinted while on, read as a toggle by assistive tech.
 - New `GlassMultiDatePicker`, SwiftUI's `MultiDatePicker`, and `GlassCalendar.multiple`: a calendar where any set of separate days can be picked. On the Material path, deletable chips and a button that opens `showDatePicker`.
 - Example app: `more_controls_demo.dart` shows the three.

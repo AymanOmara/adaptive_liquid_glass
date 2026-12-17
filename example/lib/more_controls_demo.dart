@@ -54,11 +54,7 @@ class _MoreControlsDemoState extends State<MoreControlsDemo> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF3A7BD5),
-                Color(0xFFF2994A),
-                Color(0xFFEB5757),
-              ],
+              colors: [Color(0xFF3A7BD5), Color(0xFFF2994A), Color(0xFFEB5757)],
             ),
           ),
           child: SafeArea(
@@ -92,10 +88,23 @@ class _MoreControlsDemoState extends State<MoreControlsDemo> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                GlassPasteButton(
-                  iconOnly: true,
-                  mode: _mode,
-                  onPaste: (text) => setState(() => _text.text = text),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GlassPasteButton(
+                    iconOnly: true,
+                    mode: _mode,
+                    onPaste: (text) => setState(() => _text.text = text),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                _caption('systemControl: no "Allow Paste" prompt (iOS 16+)'),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GlassPasteButton(
+                    systemControl: true,
+                    mode: _mode,
+                    onPaste: (text) => setState(() => _text.text = text),
+                  ),
                 ),
                 const SizedBox(height: 28),
                 _caption('Toggle with .toggleStyle(.button)'),
