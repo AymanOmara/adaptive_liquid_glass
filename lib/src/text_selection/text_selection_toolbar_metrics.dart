@@ -3,28 +3,28 @@ import 'package:flutter/widgets.dart';
 /// `GlassTextSelectionToolbar`'s geometry, iOS 26's edit menu (the
 /// Cut / Copy / Paste capsule over selected text).
 ///
-/// Not yet measured against a SwiftUI or UIKit reference: the values are
-/// estimated from iOS 26 screenshots and kept close to the pre-26 toolbar
-/// Flutter draws (`CupertinoTextSelectionToolbar`) where the two agree,
-/// so a capture can replace them one by one.
+/// Values marked "measured" come from the native UIKit edit menu over a
+/// selected word in a UITextField (iOS 26.4 simulator, iPhone 17 Pro,
+/// default text size); the rest are estimated from iOS 26 screenshots
+/// and the pre-26 toolbar Flutter draws (`CupertinoTextSelectionToolbar`).
 abstract final class TextSelectionToolbarMetrics {
-  /// The capsule's height (estimated: a 44-pt touch row).
-  static const double height = 44;
+  /// The capsule's height (measured: 46 pt).
+  static const double height = 46;
 
-  /// The label's text size (estimated: iOS's 15-pt subheadline, as the
-  /// pre-26 toolbar sets it).
+  /// The label's text size (measured: a 10.7-pt cap height, 15 pt).
   static const double fontSize = 15;
 
   /// Space either side of each item's label, inside its touch area
-  /// (estimated).
-  static const double itemPadding = 14;
+  /// (measured: about 35 pt between neighbouring labels).
+  static const double itemPadding = 17;
 
   /// The capsule's inset before the first and after the last item, so
-  /// the labels clear the rounded ends (estimated).
-  static const double endInset = 6;
+  /// the labels clear the rounded ends (measured: the first label starts
+  /// 21 pt in, the chevron ends 4 pt from the end).
+  static const double endInset = 4;
 
   /// The width of the chevrons that page through items that do not fit
-  /// (estimated).
+  /// (measured: about 36 pt).
   static const double chevronWidth = 36;
 
   /// The chevrons' glyph size (estimated).
@@ -34,12 +34,12 @@ abstract final class TextSelectionToolbarMetrics {
   static const double iconSize = 20;
 
   /// The gap between the selection and the capsule, above or below it
-  /// (`CupertinoTextSelectionToolbar`'s content distance).
-  static const double anchorGap = 8;
+  /// (measured: 15 pt, so the capsule clears the selection handle's knob).
+  static const double anchorGap = 15;
 
   /// The closest the capsule comes to the screen's edges and the top
-  /// safe area (`CupertinoTextSelectionToolbar.kToolbarScreenPadding`).
-  static const double screenPadding = 8;
+  /// safe area (measured: 16 pt from the screen edge).
+  static const double screenPadding = 16;
 
   /// The capsule's widest width, so it stays a compact menu on an iPad
   /// (estimated).

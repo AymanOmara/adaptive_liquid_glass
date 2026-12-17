@@ -197,7 +197,7 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
     );
   }
 
-  /// The capsule's height: iOS's 44, taller when large text needs it.
+  /// The capsule's height: iOS's 46, taller when large text needs it.
   double _rowHeight(BuildContext context) => math.max(
     TextSelectionToolbarMetrics.height,
     MediaQuery.textScalerOf(context)
@@ -206,10 +206,12 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
         2 * TextSelectionToolbarMetrics.highlightInset,
   );
 
+  /// The label style. Its colour is set here: the overlay's inherited
+  /// text style can be white, which vanishes on light glass.
   TextStyle _labelStyle(BuildContext context) => IOSText.inFontOf(
     IOSText.style(TextSelectionToolbarMetrics.fontSize),
     DefaultTextStyle.of(context).style,
-  );
+  ).copyWith(color: CupertinoDynamicColor.resolve(GlassColors.label, context));
 
   Widget _capsule(BuildContext context, double rowHeight) {
     final l10n = cupertinoL10n(context);
@@ -276,36 +278,39 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
             style: style,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            child: SizedBox(
-              height: rowHeight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (back)
-                    _chevron(
-                      rtl
-                          ? CupertinoIcons.chevron_right
-                          : CupertinoIcons.chevron_left,
-                      l10n.backButtonLabel,
-                      () => setState(() => _page = page - 1),
-                    ),
-                  for (final i in pages[page])
-                    _item(
-                      context,
-                      index: i,
-                      item: items[i],
-                      label: labels[i],
-                      width: math.min(widths[i], itemRoom),
-                    ),
-                  if (forward)
-                    _chevron(
-                      rtl
-                          ? CupertinoIcons.chevron_left
-                          : CupertinoIcons.chevron_right,
-                      null,
-                      () => setState(() => _page = page + 1),
-                    ),
-                ],
+            child: IconTheme.merge(
+              data: IconThemeData(color: style.color),
+              child: SizedBox(
+                height: rowHeight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (back)
+                      _chevron(
+                        rtl
+                            ? CupertinoIcons.chevron_right
+                            : CupertinoIcons.chevron_left,
+                        l10n.backButtonLabel,
+                        () => setState(() => _page = page - 1),
+                      ),
+                    for (final i in pages[page])
+                      _item(
+                        context,
+                        index: i,
+                        item: items[i],
+                        label: labels[i],
+                        width: math.min(widths[i], itemRoom),
+                      ),
+                    if (forward)
+                      _chevron(
+                        rtl
+                            ? CupertinoIcons.chevron_left
+                            : CupertinoIcons.chevron_right,
+                        null,
+                        () => setState(() => _page = page + 1),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
