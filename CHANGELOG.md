@@ -1,3 +1,8 @@
+## 0.9.1
+
+- The pub.dev screenshots and the README and cookbook images are now shown on calm, plain page backgrounds instead of busy photos, so the glass components themselves are what you see.
+- Example app: the safe-area bar demo shows a plain list by default. The striped variant is kept only for the accuracy comparison against SwiftUI.
+
 ## 0.9.0
 
 - New `GlassPageColor`: a page that paints its own background (a tinted page, a `GlassForm` on the grouped background) tells the scaffold's scroll edges, which now fade to that colour instead of the scaffold's. Before, a pale band showed under the navigation bar and above the tab bar over such pages. `GlassForm` reports its background itself; a page kept offstage with tickers off does not count.

@@ -64,7 +64,7 @@ method, per-component scores and how to re-run it are in
 
 ```yaml
 dependencies:
-  adaptive_liquid_glass: ^0.9.0
+  adaptive_liquid_glass: ^0.9.1
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7 # CupertinoIcons and the other Cupertino names in the examples
 ```

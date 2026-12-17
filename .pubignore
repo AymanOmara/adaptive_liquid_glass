@@ -57,3 +57,7 @@ __pycache__/
 /screenshots/0*-dark.png
 /screenshots/gallery/
 /screenshots/components/
+
+# Stray local recordings at the repo root are never part of the package.
+/*.mp4
+/*.mov
