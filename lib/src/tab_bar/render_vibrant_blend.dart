@@ -14,14 +14,11 @@ import 'vibrant_blend.dart';
 class RenderVibrantBlend extends RenderProxyBox {
   /// Creates the render object.
   RenderVibrantBlend({
-    required bool enabled,
-    required bool dark,
-    required VibrancyKind kind,
-    required double devicePixelRatio,
-  }) : _enabled = enabled,
-       _dark = dark,
-       _kind = kind,
-       _devicePixelRatio = devicePixelRatio;
+    required this._enabled,
+    required this._dark,
+    required this._kind,
+    required this._devicePixelRatio,
+  });
 
   bool _enabled;
 

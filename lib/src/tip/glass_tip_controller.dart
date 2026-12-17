@@ -27,9 +27,8 @@ enum GlassTipDismissReason {
 /// [GlassTipDismissReason.actionPerformed] once the person has used the
 /// feature the tip points to.
 class GlassTipController extends ChangeNotifier {
-  /// Creates a controller, already dismissed when [dismissed] is true.
-  GlassTipController({bool dismissed = false, this.onDismissed})
-    : _dismissed = dismissed;
+  /// Creates a controller, already dismissed when `dismissed` is true.
+  GlassTipController({this._dismissed = false, this.onDismissed});
 
   /// Called once each time the tip goes from shown to dismissed.
   final ValueChanged<GlassTipDismissReason>? onDismissed;

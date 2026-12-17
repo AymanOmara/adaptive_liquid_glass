@@ -12,10 +12,9 @@ import 'glass_split_view_column.dart';
 class GlassSplitViewController extends ChangeNotifier {
   /// Creates a controller.
   GlassSplitViewController({
-    GlassSplitViewVisibility visibility = GlassSplitViewVisibility.automatic,
-    GlassSplitViewColumn compactColumn = GlassSplitViewColumn.sidebar,
-  }) : _visibility = visibility,
-       _compactColumn = compactColumn;
+    this._visibility = GlassSplitViewVisibility.automatic,
+    this._compactColumn = GlassSplitViewColumn.sidebar,
+  });
 
   GlassSplitViewVisibility _visibility;
   GlassSplitViewColumn _compactColumn;

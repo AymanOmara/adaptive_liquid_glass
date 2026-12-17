@@ -9,16 +9,12 @@ import 'glass_loading_surface.dart';
 class RenderGlassLoadingSurface extends RenderProxyBox {
   /// Creates the render object.
   RenderGlassLoadingSurface({
-    required bool enabled,
-    required OutlinedBorder border,
-    required DegradedLook look,
-    Color? opaqueColor,
-    TextDirection? textDirection,
-  }) : _enabled = enabled,
-       _border = border,
-       _look = look,
-       _opaqueColor = opaqueColor,
-       _textDirection = textDirection;
+    required this._enabled,
+    required this._border,
+    required this._look,
+    this._opaqueColor,
+    this._textDirection,
+  });
 
   final LayerHandle<ClipPathLayer> _clip = LayerHandle<ClipPathLayer>();
   final LayerHandle<BackdropFilterLayer> _blur =

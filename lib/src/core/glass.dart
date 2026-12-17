@@ -29,9 +29,9 @@ class Glass {
   const Glass._(
     this.variant, {
     this.tintColor,
-    bool? interactive,
+    this._interactive,
     this.materialSurfaceColor,
-  }) : _interactive = interactive;
+  });
 
   /// Standard glass (`Glass.regular`).
   static const Glass regular = Glass._(GlassVariant.regular);

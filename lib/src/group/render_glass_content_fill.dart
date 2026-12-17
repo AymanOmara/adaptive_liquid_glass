@@ -9,13 +9,11 @@ import 'glass_registry.dart';
 class RenderGlassContentFill extends RenderProxyBox {
   /// Creates the render object.
   RenderGlassContentFill({
-    required GlassEntry? entry,
+    required this._entry,
     required this.registry,
-    required GlassFillStyle style,
-    required double opacity,
-  }) : _entry = entry,
-       _style = style,
-       _opacity = opacity;
+    required this._style,
+    required this._opacity,
+  });
 
   /// The registry to refresh when the fill changes.
   GlassRegistry? registry;

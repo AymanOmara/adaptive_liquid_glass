@@ -35,9 +35,7 @@ class ContextMenuGrow extends SingleChildRenderObjectWidget {
 /// See [ContextMenuGrow].
 class RenderContextMenuGrow extends RenderProxyBox {
   /// Creates the render object.
-  RenderContextMenuGrow({required double scale, required double itemCenterY})
-    : _scale = scale,
-      _itemCenterY = itemCenterY;
+  RenderContextMenuGrow({required this._scale, required this._itemCenterY});
 
   double _scale;
 
