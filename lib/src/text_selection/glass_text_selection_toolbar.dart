@@ -18,8 +18,9 @@ import 'text_selection_toolbar_pages.dart';
 /// rest over selected text, paging with chevrons when the items do not
 /// fit. On the Material path it is [AdaptiveTextSelectionToolbar].
 ///
-/// Flutter's iOS toolbar is the dark pre-26 one with an arrow; give this
-/// to a text field's `contextMenuBuilder` instead:
+/// `GlassTextField`, `GlassTextEditor` and `GlassSearchField` show it by
+/// default. Flutter's own iOS toolbar is the dark pre-26 one with an
+/// arrow; give this to any other text field's `contextMenuBuilder`:
 ///
 /// ```dart
 /// CupertinoTextField(

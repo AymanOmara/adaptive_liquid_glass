@@ -1,6 +1,7 @@
 ## Unreleased
 
 - New `GlassTextSelectionToolbar`: iOS 26's glass edit menu (Cut, Copy, Paste and the rest) over selected text, for a text field's or `SelectionArea`'s `contextMenuBuilder`. It sits above the selection, or below when there is no room, pages with chevrons when its items do not fit, keeps right-to-left order, and shows Flutter's `AdaptiveTextSelectionToolbar` on the Material path. Its geometry is in `TextSelectionToolbarMetrics` (estimated, not yet measured). Example: `example/lib/text_selection_demo.dart`.
+- `GlassTextField`, `GlassTextEditor` and `GlassSearchField` now show `GlassTextSelectionToolbar` over selected text on the glass paths, in place of Flutter's pre-26 toolbar. Their new `contextMenuBuilder` replaces it; the Material path is unchanged.
 
 ## 0.8.0
 

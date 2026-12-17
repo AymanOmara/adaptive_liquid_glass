@@ -406,4 +406,65 @@ void main() {
       expect(tapped, ['paste']);
     }, variant: android);
   });
+
+  group('wired into the glass fields', () {
+    Future<void> selectAll(WidgetTester t) async {
+      await t.enterText(find.byType(EditableText), 'hello world');
+      await t.pump();
+      final state = t.state<EditableTextState>(find.byType(EditableText));
+      state.selectAll(SelectionChangedCause.toolbar);
+      await t.pump();
+      state.showToolbar();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('GlassTextField shows the glass menu by default', (t) async {
+      shaderEnv();
+      await t.pumpWidget(_host(const Center(child: GlassTextField())));
+      await selectAll(t);
+      expect(_capsule, findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
+    }, variant: ios);
+
+    testWidgets('GlassTextField takes its own menu builder', (t) async {
+      shaderEnv();
+      await t.pumpWidget(
+        _host(
+          Center(
+            child: GlassTextField(
+              contextMenuBuilder: (context, state) =>
+                  const SizedBox(key: ValueKey('own menu')),
+            ),
+          ),
+        ),
+      );
+      await selectAll(t);
+      expect(_capsule, findsNothing);
+      expect(find.byKey(const ValueKey('own menu')), findsOneWidget);
+    }, variant: ios);
+
+    testWidgets('GlassTextEditor shows the glass menu by default', (t) async {
+      shaderEnv();
+      await t.pumpWidget(
+        _host(const Center(child: GlassTextEditor(height: 120))),
+      );
+      await selectAll(t);
+      expect(_capsule, findsOneWidget);
+    }, variant: ios);
+
+    testWidgets('GlassSearchField shows the glass menu by default', (t) async {
+      shaderEnv();
+      await t.pumpWidget(_host(const Center(child: GlassSearchField())));
+      await selectAll(t);
+      expect(_capsule, findsOneWidget);
+    }, variant: ios);
+
+    testWidgets('the Material path keeps the Material menu', (t) async {
+      shaderEnv();
+      await t.pumpWidget(_host(const Center(child: GlassTextField())));
+      await selectAll(t);
+      expect(_capsule, findsNothing);
+      expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+    }, variant: android);
+  });
 }
