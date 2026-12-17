@@ -1,3 +1,7 @@
+## Unreleased
+
+- The package now declares web, macOS, Windows and Linux, so apps can depend on it there and pub.dev lists all six platforms. They use the Material 3 path, as Android does, with no native code; `pickGlassPhotos` and SF Symbol images stay iOS and Android only.
+
 ## 0.8.0
 
 - **Breaking:** the package now imports `package:material_ui` and `package:cupertino_ui` in place of the deprecated `package:flutter/material.dart` and `cupertino.dart`. It needs Flutter 3.47+ and Dart 3.13+. The new packages carry their own copies of `Theme`, `MaterialApp` and the rest, so an app still on `flutter/material.dart` sees none of its theme in the glass widgets: migrate the app with `dart fix --apply` and add `material_ui` (and `cupertino_ui` if used) to its dependencies.
