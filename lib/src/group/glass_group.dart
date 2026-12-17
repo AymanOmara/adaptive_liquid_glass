@@ -17,6 +17,7 @@ import '../foreground/glass_backdrop_sources.dart';
 import '../foreground/glass_foreground.dart';
 import '../layer/glass_layer_anchor.dart';
 import '../native/native_glass_layer.dart';
+import '../native/shader_glass_keep_out.dart';
 import '../platform/glass_platform.dart';
 import '../shader/glass_backdrop.dart';
 import '../shader/glass_backdrop_config.dart';
@@ -143,6 +144,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     GlassPlatform.instance.ensureStarted();
     GlassPlatform.instance.environment.addListener(_onEnvironment);
     GlassBackdropSources.instance.revision.addListener(_onSources);
+    ShaderGlassKeepOut.instance.addListener(_onKeepOut);
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _morph.markSettled();
@@ -163,6 +165,32 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   }
 
   void _onEnvironment() => setState(() {});
+
+  /// Whether a native view here would cover another group's shader glass,
+  /// greying it (see [nativeGlassWouldCover]). Geometry is only known once
+  /// laid out, so this is last frame's answer: a group that lands over
+  /// shader glass draws native for one frame, then shader.
+  bool _covers = false;
+  bool _keepOutScheduled = false;
+
+  /// Re-measures after the frame: a group that moves (a scroll, a route)
+  /// over shader glass changes no keep-out rect, so nothing notifies us.
+  void _scheduleKeepOut() {
+    if (_keepOutScheduled) return;
+    _keepOutScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _keepOutScheduled = false;
+      _onKeepOut();
+    });
+  }
+
+  void _onKeepOut() {
+    if (!mounted || !_active) return;
+    final next = nativeGlassWouldCover(
+      context.findRenderObject() as RenderBox?,
+    );
+    if (next != _covers) setState(() => _covers = next);
+  }
 
   void _onSources() {
     void rebuild() {
@@ -269,6 +297,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     }
     GlassPlatform.instance.environment.removeListener(_onEnvironment);
     GlassBackdropSources.instance.revision.removeListener(_onSources);
+    ShaderGlassKeepOut.instance.removeListener(_onKeepOut);
     _sampler?.cancel();
     _budgetTicket?.release();
     _snapshot.dispose();
@@ -337,6 +366,16 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
       EffectiveGlassMode.shader => GlassMemberRendering.backdrop,
       EffectiveGlassMode.native => GlassMemberRendering.native,
     };
+    // A native view over another group's shader glass greys it: that group
+    // draws shader glass too, which composites with its neighbour.
+    if (rendering == GlassMemberRendering.native || _covers) {
+      _scheduleKeepOut();
+    }
+    if (rendering == GlassMemberRendering.native && _covers) {
+      rendering = environment.shaderSupported
+          ? GlassMemberRendering.backdrop
+          : GlassMemberRendering.degraded;
+    }
     // Shader glass in a route draws through the route's shared layer
     // (one pass for many groups), which needs no budget.
     final shared = rendering == GlassMemberRendering.backdrop

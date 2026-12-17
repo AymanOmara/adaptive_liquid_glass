@@ -22,6 +22,9 @@ class ShaderGlassKeepOut extends ChangeNotifier {
   /// The current keep-out rects.
   Iterable<Rect> get rects => _rects.values;
 
+  /// The current rects with the render object that reported each.
+  Iterable<MapEntry<Object, Rect>> get entries => _rects.entries;
+
   /// Sets (or with null, clears) [owner]'s rect. Listeners hear after the
   /// frame, so this is safe to call during paint.
   void report(Object owner, Rect? rect) {
@@ -84,6 +87,41 @@ EdgeInsets nativeOverhangFor(
     }
   }
   return EdgeInsets.fromLTRB(l, t, r, b);
+}
+
+/// Whether a native glass view for the group rendered by [box] would cover
+/// shader glass that is not its own.
+///
+/// Trimming the overhang ([nativeOverhangFor]) clears a neighbour the group
+/// itself does not reach, but not one it overlaps: a floating glass button
+/// lifted over a shader tab bar covers it whatever the overhang. iOS then
+/// moves the covered Flutter content into an overlay with no backdrop,
+/// where the bar's glass renders as a flat grey rectangle. Such a group
+/// draws shader glass instead, which composites with its neighbour.
+///
+/// Shader glass inside the group ([box]'s own descendants) is its own and
+/// never blocks it.
+bool nativeGlassWouldCover(RenderBox? box) {
+  if (box == null || !box.attached || !box.hasSize) return false;
+  final self = MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  );
+  for (final e in ShaderGlassKeepOut.instance.entries) {
+    if (!self.overlaps(e.value)) continue;
+    if (_isWithin(e.key, box)) continue;
+    return true;
+  }
+  return false;
+}
+
+/// Whether [owner] is [ancestor] or one of its descendants.
+bool _isWithin(Object owner, RenderObject ancestor) {
+  if (owner is! RenderObject) return false;
+  for (RenderObject? n = owner; n != null; n = n.parent) {
+    if (identical(n, ancestor)) return true;
+  }
+  return false;
 }
 
 /// A Stack child placing [child] past its Stack on each side by the

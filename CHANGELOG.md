@@ -1,3 +1,7 @@
+## 0.8.1
+
+- A floating native glass view that sits **on** shader glass (a glass button lifted over a `GlassTabBar`, a centre action straddling the bar) no longer paints an opaque grey rectangle across it on iOS 26. iOS moves the Flutter content covering a platform view into an overlay with no backdrop, where the bar's glass renders flat grey. 0.7.3 trimmed the native view's 24-pt overhang away from neighbouring shader glass, which clears a bar the view only reaches, not one it overlaps. Such a group now draws shader glass itself, which composites with its neighbour.
+
 ## 0.8.0
 
 - **Breaking:** the package now imports `package:material_ui` and `package:cupertino_ui` in place of the deprecated `package:flutter/material.dart` and `cupertino.dart`. It needs Flutter 3.47+ and Dart 3.13+. The new packages carry their own copies of `Theme`, `MaterialApp` and the rest, so an app still on `flutter/material.dart` sees none of its theme in the glass widgets: migrate the app with `dart fix --apply` and add `material_ui` (and `cupertino_ui` if used) to its dependencies.

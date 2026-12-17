@@ -1,7 +1,33 @@
+import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/native/native_glass_layer.dart';
 import 'package:adaptive_liquid_glass/src/native/shader_glass_keep_out.dart';
+import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
+import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'native_glass_layer_test.dart' show host, iosEnv, mockNative;
+
+/// A bar of shader glass pinned to the bottom, as a floating tab bar.
+Widget _shaderBar() => Positioned(
+  left: 0,
+  right: 0,
+  bottom: 0,
+  child: LiquidGlassTheme(
+    data: const LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
+    child: const LiquidGlass(child: SizedBox(height: 60, width: 400)),
+  ),
+);
+
+/// A native glass circle, [bottom] px above the screen's bottom edge.
+Widget _nativeButton({required double bottom}) => Positioned(
+  left: 150,
+  bottom: bottom,
+  child: const LiquidGlass(
+    shape: GlassShape.circle(),
+    child: SizedBox(width: 56, height: 56),
+  ),
+);
 
 void main() {
   const group = Rect.fromLTWH(300, 700, 56, 56);
@@ -56,4 +82,34 @@ void main() {
     expect(k.rects, isEmpty);
     k.removeListener(l);
   });
+
+  final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
+  setUp(() => GlassProgram.instance.debugReset(skipLoad: true));
+  tearDown(() => GlassPlatform.instance.debugReset());
+
+  Future<void> settle(WidgetTester t) async {
+    await t.pump();
+    await t.pump();
+    await t.pump();
+  }
+
+  testWidgets('a native view clear of shader glass stays native', (t) async {
+    iosEnv();
+    mockNative(t);
+    await t.pumpWidget(
+      host(Stack(children: [_shaderBar(), _nativeButton(bottom: 200)])),
+    );
+    await settle(t);
+    expect(find.byType(UiKitView), findsOneWidget);
+  }, variant: ios);
+
+  testWidgets('a native view over shader glass draws shader glass', (t) async {
+    iosEnv();
+    mockNative(t);
+    await t.pumpWidget(
+      host(Stack(children: [_shaderBar(), _nativeButton(bottom: 30)])),
+    );
+    await settle(t);
+    expect(find.byType(UiKitView), findsNothing);
+  }, variant: ios);
 }
