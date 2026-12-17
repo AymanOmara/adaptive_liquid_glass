@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 Widget? inspectorSafeAreaPageTwin(String scene) => switch (scene) {
   'inspector' || 'inspectordark' => const InspectorDemo(openOnStart: true),
   'inspectortoggle' => const InspectorDemo(autoToggle: true),
-  'safeareabar' || 'safeareabardark' => const SafeAreaBarDemo(),
+  'safeareabar' || 'safeareabardark' => const SafeAreaBarDemo(striped: true),
   'pagestyle' || 'pagestylebackground' => const PageViewDemo(),
   _ => null,
 };
@@ -151,14 +151,20 @@ class _InspectorDemoState extends State<InspectorDemo> {
   );
 }
 
-/// 40 alternating rows under a bar at the top and one at the bottom.
+/// 40 rows under a bar at the top and one at the bottom.
 class SafeAreaBarDemo extends StatelessWidget {
   /// The demo.
-  const SafeAreaBarDemo({super.key});
+  const SafeAreaBarDemo({super.key, this.striped = false});
+
+  /// Alternating orange and blue rows, matching the SwiftUI reference scene
+  /// for accuracy checks. The showcase uses a plain list.
+  final bool striped;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: CupertinoColors.white,
+  Widget build(BuildContext context) => Material(
+    color: striped
+        ? CupertinoColors.white
+        : Theme.of(context).scaffoldBackgroundColor,
     child: GlassSafeAreaBar(
       edge: GlassSafeAreaEdge.bottom,
       bar: Padding(
@@ -177,13 +183,23 @@ class SafeAreaBarDemo extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
           child: const Text('Filter'),
         ),
-        child: ListView.builder(
-          itemCount: 40,
-          itemBuilder: (_, i) => Container(
-            height: 60,
-            color: i.isEven ? Colors.orange : Colors.blue,
-          ),
-        ),
+        child: striped
+            ? ListView.builder(
+                itemCount: 40,
+                itemBuilder: (_, i) => Container(
+                  height: 60,
+                  color: i.isEven ? Colors.orange : Colors.blue,
+                ),
+              )
+            : ListView.separated(
+                itemCount: 40,
+                separatorBuilder: (_, _) =>
+                    const Divider(height: 1, indent: 16),
+                itemBuilder: (_, i) => ListTile(
+                  title: Text('Draft ${i + 1}'),
+                  subtitle: const Text('Edited today'),
+                ),
+              ),
       ),
     ),
   );

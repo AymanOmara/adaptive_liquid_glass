@@ -199,7 +199,7 @@ GlassPageColor(
 ## Tab bar
 
 <p>
-  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/tab-bar.png" width="240" alt="tab bar" /> <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/tab-bar-photo.png" width="240" alt="tab bar photo" />
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components/tab-bar.png" width="240" alt="tab bar" />
 </p>
 
 iOS 26's floating tab bar. Pressing turns the selected pill into a clear
