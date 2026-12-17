@@ -82,12 +82,15 @@ documented there), then score with
 dependencies:
   adaptive_liquid_glass: ^0.8.0
   material_ui: ^1.11.1
+  cupertino_ui: ^1.1.7 # CupertinoIcons and the other Cupertino names in the examples
 ```
 
-Requires Flutter 3.47 or later. The package builds on `material_ui` and
-`cupertino_ui`, so import those, not the deprecated
+Requires Flutter 3.47 or later and Dart 3.13 or later. The package builds
+on `material_ui` and `cupertino_ui`, so import those, not the deprecated
 `package:flutter/material.dart` / `cupertino.dart` (`dart fix --apply`
-migrates an app).
+migrates an app). An app still on `flutter/material.dart` gets its own
+copy of `Theme` and `MaterialApp`, so the glass widgets see none of its
+theme.
 
 ```dart
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
@@ -114,6 +117,10 @@ button is iOS 26 Liquid Glass on iOS and a Material 3 button on Android; the
 alert is iOS 26's alert with an OK button, or an `AlertDialog`. Without
 `initialize()` the shaders load on first use, and glass draws as a plain blur
 for a frame or two before switching over in place.
+
+The cookbook examples below also use Cupertino names such as
+`CupertinoIcons`, so add `import 'package:cupertino_ui/cupertino_ui.dart';`
+when you copy one.
 
 A complete small app (navigation bar, tab bar, controls, sheet, toast) is
 in [`example/lib/quick_start.dart`](example/lib/quick_start.dart); run it
@@ -354,12 +361,17 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassSystemColors` | iOS 26's red, blue, orange and green | — |
 | `GlassButton` (`+ .icon`), `GlassButtonRole`, `GlassButtonStyle`, `GlassButtonShape`, `GlassControlSize`, `GlassControlSizeScope` | SwiftUI's glass, prominent, bordered, borderless and plain buttons, roles, sizes, shapes, loading | `FilledButton` / `IconButton` / `TextButton` |
 | `GlassFloatingActionButton` (`+ .extended`) | The screen's primary action: a large prominent glass circle, or capsule with a label | `FloatingActionButton` |
+| `GlassControlGroup` (`+ .menu`) | SwiftUI's `ControlGroup`: related buttons merged into one capsule, or one button opening them as a pull-down | Material 3 segmented surface |
 | `GlassBackButton` | Circular glass chevron that pops the route | `BackButton` |
 | `GlassNavigationBar`, `SliverGlassNavigationBar`, `GlassScrollEdgeStyle` | Inline and large-title nav bars, no bar background; `scrollEdgeStyle` blurs content scrolled under | `AppBar` / `SliverAppBar.large` |
 | `GlassLargeTitleScrollView` | Large-title bar over a body that scrolls itself (`ListView`, paged list), so the title still collapses | `SliverAppBar.large` in a `NestedScrollView` |
 | `GlassScaffold`, `GlassBottomAccessory` | An iOS 26 screen in one widget; the Music-style mini-player slot | Same layout, Material bars |
+| `GlassSplitView`, `GlassSplitViewController`, `GlassSplitViewColumn`, `GlassSplitViewSidebarButton` | `NavigationSplitView`: sidebar, optional content column and detail side by side; one pushed column on a compact screen | flat surface sidebar with a divider |
+| `GlassInspector` | `.inspector`: a trailing column beside the page at regular width, a sheet on an iPhone | Material 3 surface column / modal bottom sheet |
 | `GlassToolbar`, `GlassToolbarSpacer` | The floating bottom toolbar, merged capsules | Material buttons |
 | `GlassKeyboardToolbar` | Items on the keyboard while a field has focus (`.keyboard` placement) | Full-width surface bar |
+| `GlassSafeAreaBar`, `GlassSafeAreaEdge` | `.safeAreaBar(edge:)`: a bar on any edge that insets the content, with the scroll edge effect | same layout; the bar's widgets fall back |
+| `GlassBottomActionBar` | A sticky bottom bar for a page's main actions (checkout, save); actions share the width after an optional `leading` | same layout; the buttons fall back |
 | `GlassTabBar`, `GlassTabBarItem`, `GlassMaterialTabBarStyle` | iOS 26's floating tab bar, draggable lens, `onSearch` tab | `NavigationBar`, floating or edge to edge |
 | `GlassToggle` | iOS 26's switch, glass lens thumb | `Switch` |
 | `GlassSlider` | Slider with a glass lens thumb, optional `divisions`, horizontal or vertical | `Slider` |
@@ -368,6 +380,7 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassStepper` | Minus/plus capsule stepper | pair of icon buttons |
 | `GlassPicker`, `GlassPickerItem` | Menu, inline, navigation-link or palette (segmented) picker | `DropdownButton` / `SegmentedButton` |
 | `GlassWheelPicker` | `.pickerStyle(.wheel)`: scrolling rows under a clear-glass selection band, haptics | `ListWheelScrollView` on a Material surface |
+| `GlassDateWheel` | `.datePickerStyle(.wheel)`: date, time or both as wheel columns under one glass band | Material 3 surface, primary-container band |
 | `GlassDatePicker` | Compact date picker opening a glass calendar | text button + `showDatePicker` |
 | `GlassDateRangePicker` | A range of days: a capsule opening the range sheet, or the range calendar inline | text button + `showDateRangePicker` |
 | `showGlassDatePicker`, `showGlassDateRangePicker`, `GlassCalendar` (`.range`) | The calendar sheet for one date or a range | `showDatePicker` / `showDateRangePicker` |
@@ -380,6 +393,7 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `showGlassActionSheet` | iOS 26's confirmation dialog on iPhone: stacked capsule buttons | modal bottom sheet |
 | `showGlassSheet`, `GlassSheet`, `GlassSheetDetent` | Modal sheet with detents (`medium`, `large`, `fraction`, `height`) | modal bottom sheet |
 | `showGlassFullScreenCover`, `GlassFullScreenCoverHandle` | `.fullScreenCover`: opaque edge-to-edge modal sliding up | full-screen `Dialog` |
+| `pushGlassZoom`, `GlassZoomPageRoute`, `GlassZoomSource` | `.navigationTransition(.zoom)`: the page grows out of its source and shrinks back; drag to dismiss | container transform, no drag |
 | `showGlassToast`, `GlassToastAction`, `GlassToastHandle` | Glass capsule toast from the top, queued, swipe to dismiss | `SnackBar` |
 | `GlassTextField` (`+ .password`) | Text field in a glass capsule; password with an eye button | `TextField` |
 | `GlassTextEditor` | Scrolling multi-line editor in a glass rounded rect (SwiftUI `TextEditor`) | filled `TextField` |
@@ -387,6 +401,8 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassSearchField` | Search capsule with magnifier and clear button | `SearchBar` |
 | `GlassSearchable`, `GlassSearchController`, `GlassSearchSuggestion` | `.searchable`: field with a springing Cancel, suggestions listed in place of the content, scopes; bottom or navigation-bar placement | `SearchAnchor` |
 | `GlassListSection`, `GlassListTile` | Inset-grouped list, like Settings; rows with leading/title/value/trailing | `Card` of `ListTile`s |
+| `GlassForm` | SwiftUI's `Form`: list sections on the grouped background, scrolling, with a focused field kept above the keyboard | Material cards on the theme's surface |
+| `GlassGroupBox` | SwiftUI's `GroupBox`: a bold label over content on a rounded platter; nests a level lighter | filled `Card` |
 | `GlassSidebarList`, `GlassSidebarSection`, `GlassSidebarItem` | SwiftUI's `.listStyle(.sidebar)`: collapsible sections of icon rows with a selection; platters on iPhone, a rounded fill in an iPad split view's sidebar | `ListTile`s under expandable headers |
 | `GlassPlainList`, `GlassPlainListSection` | SwiftUI's `.listStyle(.plain)`: full-width rows, inset hairlines, sticky headers | `ListTile`s with dividers and subheaders |
 | `GlassDisclosureGroup` | SwiftUI's DisclosureGroup: a list row with a rotating chevron that expands its rows | `ExpansionTile` |
@@ -396,6 +412,7 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassBadge` | Red count capsule (dot when empty) on a child's top trailing corner | `Badge` |
 | `GlassActivityIndicator` | iOS's spinner on its own (`ProgressView()` with no value) | `CircularProgressIndicator` |
 | `GlassPageControl` | Page dots on a glass capsule; tap and scrub | row of Material dots |
+| `GlassPageView` | `TabView` with `.page`: swiping pages with page dots above the bottom safe area | Material 3 dots |
 | `GlassProgressIndicator`, `GlassProgressStyle` | Linear bar on a glass track, or ring/spinner | `LinearProgressIndicator` / `CircularProgressIndicator` |
 | `GlassGauge`, `GlassGaugeStyle` | SwiftUI's Gauge: linear capacity, accessoryCircular, accessoryCircularCapacity | `LinearProgressIndicator` / `CircularProgressIndicator` |
 | `GlassSwipeActions`, `GlassSwipeAction` | List swipe actions: tinted capsules, full swipe, haptic | iOS layout, Material colour |
@@ -842,6 +859,27 @@ GlassKeyboardToolbar(
 )
 ```
 
+### Control group
+
+```dart
+GlassControlGroup(
+  children: [
+    GlassButton.icon(onPressed: previous, icon: CupertinoIcons.chevron_up,
+        semanticLabel: 'Previous'),
+    GlassButton.icon(onPressed: next, icon: CupertinoIcons.chevron_down,
+        semanticLabel: 'Next'),
+  ],
+)
+```
+
+SwiftUI's `ControlGroup`: the buttons merge into one capsule with a
+divider between them. As a toolbar or navigation bar item it stays one
+capsule there. `GlassControlGroup.menu` is `.controlGroupStyle(.menu)`:
+one button that opens the members as a pull-down menu. Outside a bar it
+is the grey 32-pt capsule SwiftUI draws there, with no glass (measured,
+`ControlGroupMetrics`). On Android the buttons sit in a Material 3
+segmented surface.
+
 ### Toggle, slider, segmented control, stepper
 
 ```dart
@@ -988,6 +1026,46 @@ of `ListTile`s.
 
 `backgroundColor` and `separatorColor` replace the iOS system platter and
 hairline colours (the background is ignored when `glass` is set).
+
+### Form and group box
+
+```dart
+GlassForm(
+  children: [
+    GlassListSection(
+      header: const Text('Account'),
+      footer: const Text('Used to sign in on your devices.'),
+      children: [
+        GlassListTile(
+          title: CupertinoTextField.borderless(
+            placeholder: 'Name',
+            controller: name,
+            padding: EdgeInsets.zero,
+          ),
+        ),
+      ],
+    ),
+    GlassListSection(
+      children: [
+        GlassListTile(
+          title: const Text('Notifications'),
+          trailing: GlassToggle(value: notify, onChanged: setNotify),
+        ),
+      ],
+    ),
+  ],
+)
+```
+
+SwiftUI's `Form`: list sections stacked on the grouped page background
+with SwiftUI's spacing (`FormMetrics`), scrolling, and padding itself by
+the keyboard so a focused field stays in view. On Android the sections
+are Material cards on the theme's surface.
+
+`GlassGroupBox(label: const Text('Storage'), child: ...)` is SwiftUI's
+`GroupBox`: a bold label above the content on a rounded platter. A group
+box inside another takes the next, lighter level, and `glass` gives a
+Liquid Glass platter over imagery. On Android it is a filled `Card`.
 
 ### Sidebar list
 
@@ -1224,6 +1302,32 @@ animate; SwiftUI's gauges do not either. Geometry measured against SwiftUI
 on iOS 26.4. On Android it is a
 Material 3 `LinearProgressIndicator` or `CircularProgressIndicator` with
 the labels around it.
+
+### Split view
+
+```dart
+GlassSplitView(
+  sidebar: Builder(
+    builder: (context) => ListView(children: [
+      GlassListTile(
+        title: const Text('Inbox'),
+        onTap: () => GlassSplitView.of(context)
+            .showColumn(GlassSplitViewColumn.detail),
+      ),
+    ]),
+  ),
+  detail: const InboxDetail(),
+)
+```
+
+iOS's `NavigationSplitView`: a sidebar, an optional `content` column and
+a detail side by side on a wide screen, with the sidebar as a floating
+glass panel. Narrower, only the column `GlassSplitViewController`'s
+`compactColumn` names shows, and changing it pushes the next one in;
+Android's back button steps back a column first. Each column brings its
+own bars. On Android the sidebar is a flat surface column with a
+divider. Column resizing and the `balanced` / `prominentDetail` styles
+are not built. Demo: `flutter run -t lib/split_view_demo.dart`.
 
 ### Inspector
 
@@ -1529,6 +1633,12 @@ onChanged: ...)` keeps a range inline: by default a capsule reading
 `onChanged` receives only complete ranges. On Android both are a button
 opening `showDateRangePicker`. `GlassDatePickerMode.hourAndMinute` is
 SwiftUI's name for `GlassDatePickerMode.time`.
+
+`GlassDateWheel(value: date, firstDate: ..., lastDate: ..., onChanged:
+...)` is `.datePickerStyle(.wheel)` inline: the date's parts as wheel
+columns under one clear-glass band. `pickerMode` chooses the date, the
+time or both. On Android it is a Material 3 surface with a
+primary-container band.
 
 ### Alert and confirmation dialog
 
