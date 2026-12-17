@@ -1,6 +1,10 @@
 ## 0.8.1
 
 - A floating native glass view that sits **on** shader glass (a glass button lifted over a `GlassTabBar`, a centre action straddling the bar) no longer paints an opaque grey rectangle across it on iOS 26. iOS moves the Flutter content covering a platform view into an overlay with no backdrop, where the bar's glass renders flat grey. 0.7.3 trimmed the native view's 24-pt overhang away from neighbouring shader glass, which clears a bar the view only reaches, not one it overlaps. Such a group now draws shader glass itself, which composites with its neighbour.
+- New `GlassPasteButton`, SwiftUI's `PasteButton`: a glass "Paste" button that hands the clipboard's text to `onPaste`, disabled while the clipboard holds no text. A Material 3 button on the Material path. On iOS 16+, `systemControl: true` shows the system's `UIPasteControl` instead, which pastes without the "Allow Paste" prompt (iOS draws it opaque, not glass).
+- New `GlassToggleButton`, SwiftUI's `Toggle` with `.toggleStyle(.button)`: a glass button that stays tinted while on, read as a toggle by assistive tech.
+- New `GlassMultiDatePicker`, SwiftUI's `MultiDatePicker`, and `GlassCalendar.multiple`: a calendar where any set of separate days can be picked. On the Material path, deletable chips and a button that opens `showDatePicker`.
+- Example app: `more_controls_demo.dart` shows the three.
 
 ## 0.8.0
 

@@ -374,6 +374,7 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassBottomActionBar` | A sticky bottom bar for a page's main actions (checkout, save); actions share the width after an optional `leading` | same layout; the buttons fall back |
 | `GlassTabBar`, `GlassTabBarItem`, `GlassMaterialTabBarStyle` | iOS 26's floating tab bar, draggable lens, `onSearch` tab | `NavigationBar`, floating or edge to edge |
 | `GlassToggle` | iOS 26's switch, glass lens thumb | `Switch` |
+| `GlassToggleButton` | `Toggle` with `.toggleStyle(.button)`: a glass button tinted while on | `FilledButton` while on, `FilledButton.tonal` off |
 | `GlassSlider` | Slider with a glass lens thumb, optional `divisions`, horizontal or vertical | `Slider` |
 | `GlassRangeSlider` | Two-thumb range slider on the same track (SwiftUI has none) | `RangeSlider` |
 | `GlassSegmentedControl`, `GlassSegment` | Segmented control, sliding lens | `SegmentedButton` |
@@ -383,6 +384,7 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassDateWheel` | `.datePickerStyle(.wheel)`: date, time or both as wheel columns under one glass band | Material 3 surface, primary-container band |
 | `GlassDatePicker` | Compact date picker opening a glass calendar | text button + `showDatePicker` |
 | `GlassDateRangePicker` | A range of days: a capsule opening the range sheet, or the range calendar inline | text button + `showDateRangePicker` |
+| `GlassMultiDatePicker`, `GlassCalendar.multiple` | `MultiDatePicker`: any set of separate days, each on a blue circle | deletable chips + `showDatePicker` |
 | `showGlassDatePicker`, `showGlassDateRangePicker`, `GlassCalendar` (`.range`) | The calendar sheet for one date or a range | `showDatePicker` / `showDateRangePicker` |
 | `GlassMenuButton`, `GlassMenuItem` | Pull-down glass menu from an icon button | `MenuAnchor` |
 | `GlassMenuController` | Drives a menu from an outer gesture: slide-to-select (`glideTo`) | open/close only |
@@ -419,6 +421,7 @@ Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
 | `GlassPhotosPicker`, `pickGlassPhotos`, `GlassPickedPhoto` | SwiftUI's `PhotosPicker`: a glass trigger opening the system photo picker; items come back as local files | Material 3 button, Android Photo Picker |
 | `GlassLabel` (`+ .text`) | SwiftUI's `Label`: icon and title, coloured like a vibrant label on glass | icon and text row, Material 3 sizes |
 | `GlassLink`, `GlassShareLink` | SwiftUI's `Link` and `ShareLink`: glass triggers; your app opens the URL or share sheet | Material 3 button |
+| `GlassPasteButton` | SwiftUI's `PasteButton`: pastes the clipboard's text, disabled when it holds none | Material 3 button |
 | `GlassColorPicker` | SwiftUI's `ColorPicker` row opening a glass sheet laid out as UIKit's: grid, spectrum and RGB/hex sliders, opacity, saved colours, eyedropper | `ListTile` and modal bottom sheet |
 | `GlassRefresh`, `SliverGlassRefresh`, `GlassRefreshScrollPhysics` | `.refreshable`: pull to refresh around a scrollable, or as a sliver; UIScrollView's rubber band under the pull | `RefreshIndicator` |
 | `GlassSymbol` | An SF Symbol drawn by iOS at run time (never bundled) | its `fallback` |
