@@ -29,13 +29,13 @@ your app never checks the platform.
   accessibility support.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/tabbar-compare.gif" width="880" alt="GlassTabBar beside SwiftUI's TabView: press, tap and drag in light and dark, native and shader modes" />
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/tabbar-compare.gif?v=0.9.3" width="880" alt="GlassTabBar beside SwiftUI's TabView: press, tap and drag in light and dark, native and shader modes" />
 </p>
 
 Top row: SwiftUI's `TabView` on iOS 26.4. Then this package's
 `GlassTabBar` in native mode, then in shader mode. Light on the left, dark
-on the right. Videos: [real time](https://github.com/AymanOmara/adaptive_liquid_glass/raw/main/screenshots/tabbar-compare.mp4),
-[4x slow motion](https://github.com/AymanOmara/adaptive_liquid_glass/raw/main/screenshots/tabbar-compare-slowmo.mp4).
+on the right. Videos: [real time](https://github.com/AymanOmara/adaptive_liquid_glass/raw/main/screenshots/tabbar-compare.mp4?v=0.9.3),
+[4x slow motion](https://github.com/AymanOmara/adaptive_liquid_glass/raw/main/screenshots/tabbar-compare-slowmo.mp4?v=0.9.3).
 
 How it was built and measured:
 [I Measured Apple's Liquid Glass Against SwiftUI, Pixel by Pixel — and Brought It to Flutter](https://medium.com/@aymanomara55/i-measured-apples-liquid-glass-against-swiftui-pixel-by-pixel-and-brought-it-to-flutter-3ba425455f63)
@@ -68,7 +68,7 @@ method, per-component scores and how to re-run it are in
 
 ```yaml
 dependencies:
-  adaptive_liquid_glass: ^0.9.2
+  adaptive_liquid_glass: ^0.9.3
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7 # CupertinoIcons and the other Cupertino names in the examples
 ```

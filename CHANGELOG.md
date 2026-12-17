@@ -1,3 +1,8 @@
+## 0.9.3
+
+- The tab bar comparison video is re-recorded on the current build. SwiftUI's `TabView` and both Flutter modes, native and shader, now start and end together on press, tap and drag, in light and dark.
+- The README has a new three-phone components demo: controls in light mode, an alert and a sheet in dark mode, and the tab bar turning into a toolbar.
+
 ## 0.9.2
 
 - A new pub.dev showcase, in light and dark: three framed phones on a plain background. It is also the README's top image.
