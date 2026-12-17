@@ -427,6 +427,12 @@ The screenshot gallery shows the example app on iOS 26.4 in light and dark
 modes. Plain backgrounds make the controls easier to inspect; photo backgrounds
 show the glass effect over imagery.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/components-demo.gif" width="880" alt="Three iPhones running the example app: controls in light mode, an alert and a sheet in dark mode, and the tab bar turning into a toolbar" />
+</p>
+
+Video: [components demo](https://github.com/AymanOmara/adaptive_liquid_glass/raw/main/screenshots/components-demo.mp4).
+
 **Light**
 
 <p>
