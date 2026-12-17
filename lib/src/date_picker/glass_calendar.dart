@@ -24,6 +24,8 @@ import 'date_picker_wheel_metrics.dart';
 ///
 /// [GlassCalendar.range] picks a range instead: the ends on blue
 /// circles joined by a lighter band that wraps per week row.
+/// [GlassCalendar.multiple] picks any set of days, as SwiftUI's
+/// `MultiDatePicker` does.
 class GlassCalendar extends StatefulWidget {
   /// Creates a calendar showing [selected]'s month.
   const GlassCalendar({
@@ -41,7 +43,9 @@ class GlassCalendar extends StatefulWidget {
        ),
        rangeStart = null,
        rangeEnd = null,
-       onRangeChanged = null;
+       onRangeChanged = null,
+       selectedDays = null,
+       onDaysChanged = null;
 
   /// Creates a calendar that picks a range from [rangeStart] to
   /// [rangeEnd], as iOS draws one: both ends on blue circles and a
@@ -72,9 +76,46 @@ class GlassCalendar extends StatefulWidget {
          'rangeEnd needs a rangeStart',
        ),
        selected = rangeStart ?? firstDate,
-       onSelected = _ignore;
+       onSelected = _ignore,
+       selectedDays = null,
+       onDaysChanged = null;
+
+  /// Creates a calendar that picks any set of days, as SwiftUI's
+  /// `MultiDatePicker` draws it: each picked day on a solid blue circle
+  /// with a white number (estimated, not measured).
+  ///
+  /// A tap on a day adds it, a tap on a picked day removes it.
+  /// [onDaysChanged] receives the new set, each day at midnight; the
+  /// calendar shows what its parent passes back. It opens on the earliest
+  /// of [selectedDays]' months, or today's within the bounds.
+  const GlassCalendar.multiple({
+    super.key,
+    required Set<DateTime> this.selectedDays,
+    required ValueChanged<Set<DateTime>> this.onDaysChanged,
+    required this.firstDate,
+    required this.lastDate,
+    this.showWeekNumbers = false,
+    this.firstDayOfWeek,
+    this.inline = false,
+  }) : assert(
+         firstDayOfWeek == null || (firstDayOfWeek >= 0 && firstDayOfWeek < 7),
+         'firstDayOfWeek is 0 (Sunday) to 6 (Saturday)',
+       ),
+       selected = firstDate,
+       onSelected = _ignore,
+       rangeStart = null,
+       rangeEnd = null,
+       onRangeChanged = null;
 
   static void _ignore(DateTime _) {}
+
+  /// The picked days, in [GlassCalendar.multiple]; only their dates
+  /// count. Null in the other calendars.
+  final Set<DateTime>? selectedDays;
+
+  /// Called in [GlassCalendar.multiple] with the set a tap makes; null in
+  /// the other calendars.
+  final ValueChanged<Set<DateTime>>? onDaysChanged;
 
   /// The range's first day, in [GlassCalendar.range]; null before one is
   /// picked.
@@ -131,9 +172,19 @@ class _GlassCalendarState extends State<GlassCalendar> {
 
   bool get _isRange => widget.onRangeChanged != null;
 
+  bool get _isMultiple => widget.onDaysChanged != null;
+
+  /// The picked days of [GlassCalendar.multiple], at midnight.
+  Set<DateTime> get _days => {
+    for (final d in widget.selectedDays ?? const <DateTime>{}) _day(d),
+  };
+
   DateTime _initialMonth() {
     var d = widget.selected;
-    if (_isRange && widget.rangeStart == null) {
+    final days = _days;
+    if (_isMultiple && days.isNotEmpty) {
+      d = days.reduce((a, b) => a.isBefore(b) ? a : b);
+    } else if ((_isRange && widget.rangeStart == null) || _isMultiple) {
       d = _day(DateTime.now());
       final first = _day(widget.firstDate);
       final last = _day(widget.lastDate);
@@ -151,6 +202,12 @@ class _GlassCalendarState extends State<GlassCalendar> {
   DateTime? get _end => widget.rangeEnd == null ? null : _day(widget.rangeEnd!);
 
   void _tap(DateTime day) {
+    final onDays = widget.onDaysChanged;
+    if (onDays != null) {
+      final days = _days;
+      if (!days.remove(day)) days.add(day);
+      return onDays(days);
+    }
     final onRange = widget.onRangeChanged;
     if (onRange == null) return widget.onSelected(day);
     final start = _start;
@@ -161,9 +218,13 @@ class _GlassCalendarState extends State<GlassCalendar> {
     }
   }
 
-  /// Whether [d] is an end of the range (or the selected day).
-  bool _isEnd(DateTime d, DateTime selected) =>
-      _isRange ? d == _start || d == _end : d == selected;
+  /// Whether [d] is an end of the range, a picked day of
+  /// [GlassCalendar.multiple], or the selected day.
+  bool _isEnd(DateTime d, DateTime selected) => _isMultiple
+      ? _days.contains(d)
+      : _isRange
+      ? d == _start || d == _end
+      : d == selected;
 
   /// Whether [d] lies within a complete range, ends included.
   bool _inRange(DateTime d) {
@@ -484,8 +545,9 @@ class _GlassCalendarState extends State<GlassCalendar> {
     final enabled = _selectable(day);
     // Measured (iOS 26.4): a selected day other than today takes a
     // blue-tinted circle and a blue number; today, or a range's ends,
-    // the solid circle and a white number.
-    final solid = isSelected && (isToday || _isRange);
+    // the solid circle and a white number. A multiple calendar's picked
+    // days take the solid circle too (estimated).
+    final solid = isSelected && (isToday || _isRange || _isMultiple);
     final tinted = isSelected && !solid;
     final colour = solid
         ? GlassColors.white

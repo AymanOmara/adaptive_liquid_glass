@@ -53,6 +53,8 @@ export 'src/date_picker/glass_date_picker.dart';
 export 'src/date_picker/glass_date_picker_mode.dart';
 export 'src/date_picker/glass_date_picker_style.dart';
 export 'src/date_picker/glass_date_wheel.dart';
+export 'src/date_picker/glass_multi_date_picker.dart';
+export 'src/date_picker/multi_date_picker_metrics.dart';
 export 'src/date_picker/show_glass_date_picker.dart';
 export 'src/dialog/glass_alert_action_order.dart';
 export 'src/dialog/glass_dialog_action.dart';
@@ -100,6 +102,8 @@ export 'src/navigation/sliver_glass_navigation_bar.dart'
     show SliverGlassNavigationBar;
 export 'src/page_control/glass_page_control.dart';
 export 'src/page_control/glass_page_view.dart';
+export 'src/paste/glass_paste_button.dart';
+export 'src/paste/paste_button_metrics.dart';
 export 'src/photos_picker/glass_photo_import_controller.dart'
     show GlassPhotoImportController;
 export 'src/photos_picker/glass_photo_import_progress.dart';
@@ -158,6 +162,8 @@ export 'src/tip/glass_tip_view.dart';
 export 'src/toast/glass_toast_action.dart';
 export 'src/toast/glass_toast_handle.dart';
 export 'src/toast/show_glass_toast.dart';
+export 'src/toggle_button/glass_toggle_button.dart';
+export 'src/toggle_button/toggle_button_metrics.dart';
 export 'src/toolbar/glass_keyboard_toolbar.dart';
 export 'src/toolbar/glass_toolbar.dart';
 export 'src/toolbar/glass_toolbar_spacer.dart';
