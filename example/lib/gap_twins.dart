@@ -24,6 +24,8 @@ Widget? gapTwin(String scene) {
     'transition' => const _Transition(shown: true),
     'transitionhidden' => const _Transition(shown: false),
     'controlgroup' => const _ControlGroup(),
+    // The same page on a plain grouped background, for the README.
+    'controlgroupplain' => const _ControlGroup(plain: true),
     'split' => const _Split(),
     _ => null,
   };
@@ -254,7 +256,10 @@ class _TransitionState extends State<_Transition> {
 /// buttons, no capsule), three formatting members, and the menu style (an
 /// "Actions" button that opens Copy and Delete).
 class _ControlGroup extends StatefulWidget {
-  const _ControlGroup();
+  const _ControlGroup({this.plain = false});
+
+  /// A plain grouped background instead of the gradient.
+  final bool plain;
 
   @override
   State<_ControlGroup> createState() => _ControlGroupState();
@@ -268,6 +273,7 @@ class _ControlGroupState extends State<_ControlGroup> {
         onPressed: onTap ?? () {},
         icon: icon,
         semanticLabel: label,
+        foregroundColor: widget.plain ? CupertinoColors.black : null,
       );
 
   /// A labelled borderless button, as `.controlGroupStyle(.navigation)`
@@ -285,7 +291,9 @@ class _ControlGroupState extends State<_ControlGroup> {
     child: Text(
       text,
       style: _body.copyWith(
-        color: CupertinoColors.white.withValues(alpha: 0.7),
+        color: widget.plain
+            ? CupertinoColors.secondaryLabel
+            : CupertinoColors.white.withValues(alpha: 0.7),
       ),
     ),
   );
@@ -294,13 +302,19 @@ class _ControlGroupState extends State<_ControlGroup> {
   Widget build(BuildContext context) => Scaffold(
     body: SizedBox.expand(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF3A7BD5), Color(0xFFF2994A), Color(0xFFEB5757)],
-          ),
-        ),
+        decoration: widget.plain
+            ? const BoxDecoration(color: Color(0xFFF2F2F7))
+            : const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF3A7BD5),
+                    Color(0xFFF2994A),
+                    Color(0xFFEB5757),
+                  ],
+                ),
+              ),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -308,12 +322,14 @@ class _ControlGroupState extends State<_ControlGroup> {
               spacing: 10,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'ControlGroup',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: CupertinoColors.white,
+                    color: widget.plain
+                        ? CupertinoColors.black
+                        : CupertinoColors.white,
                   ),
                 ),
                 _caption('Automatic style — $_match of 5'),

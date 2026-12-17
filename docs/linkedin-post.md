@@ -38,7 +38,7 @@ LinkedIn allows one video or up to 20 images, not both. Two options:
 **B — image carousel (re-captured for 0.8.0):**
 1. `screenshots/gallery/dark-0.jpg` (the hook)
 2. `screenshots/gallery/light-0.jpg`
-3. `screenshots/components/tab-bar-photo.png`
+3. `screenshots/components/tab-bar.png`
 4. `screenshots/gallery/overlay-sheet-dark.jpg`
 5. `screenshots/gallery/overlay-alert-dark.jpg`
 6. `screenshots/components/controls.png`

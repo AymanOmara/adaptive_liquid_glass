@@ -11,6 +11,7 @@ Widget? inspectorSafeAreaPageTwin(String scene) => switch (scene) {
   'inspectortoggle' => const InspectorDemo(autoToggle: true),
   'safeareabar' || 'safeareabardark' => const SafeAreaBarDemo(striped: true),
   'pagestyle' || 'pagestylebackground' => const PageViewDemo(),
+  'pagestyleplain' => const PageViewDemo(plain: true),
   _ => null,
 };
 
@@ -208,26 +209,79 @@ class SafeAreaBarDemo extends StatelessWidget {
 /// Three coloured pages over glass page dots.
 class PageViewDemo extends StatelessWidget {
   /// The demo.
-  const PageViewDemo({super.key});
+  const PageViewDemo({super.key, this.plain = false});
+
+  /// Calm onboarding-style pages instead of solid colours.
+  final bool plain;
+
+  static Widget _calmPage(IconData icon, String title, String body) => Material(
+    color: const Color(0xFFF2F2F7),
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            Icon(icon, size: 64, color: CupertinoColors.systemBlue),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: CupertinoColors.black,
+              ),
+            ),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 17,
+                color: CupertinoColors.secondaryLabel,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
+  Widget build(BuildContext context) => ColoredBox(
     color: CupertinoColors.white,
     child: GlassPageView(
-      children: [
-        ColoredBox(
-          color: Colors.orange,
-          child: Center(child: Text('One')),
-        ),
-        ColoredBox(
-          color: Colors.teal,
-          child: Center(child: Text('Two')),
-        ),
-        ColoredBox(
-          color: Colors.indigo,
-          child: Center(child: Text('Three')),
-        ),
-      ],
+      children: plain
+          ? [
+              _calmPage(
+                CupertinoIcons.sparkles,
+                'Welcome',
+                'Swipe through the pages; the dots below are glass.',
+              ),
+              _calmPage(
+                CupertinoIcons.square_stack_3d_up,
+                'Organise',
+                'Keep everything in one place.',
+              ),
+              _calmPage(
+                CupertinoIcons.checkmark_seal,
+                'All set',
+                'You are ready to go.',
+              ),
+            ]
+          : const [
+              ColoredBox(
+                color: Colors.orange,
+                child: Center(child: Text('One')),
+              ),
+              ColoredBox(
+                color: Colors.teal,
+                child: Center(child: Text('Two')),
+              ),
+              ColoredBox(
+                color: Colors.indigo,
+                child: Center(child: Text('Three')),
+              ),
+            ],
     ),
   );
 }

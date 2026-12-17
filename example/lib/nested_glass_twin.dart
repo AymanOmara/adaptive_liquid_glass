@@ -9,13 +9,21 @@ import 'package:material_ui/material_ui.dart';
 Widget? nestedGlassTwin(String scene) => switch (scene) {
   'nestedglassdialog' => const _NestedGlassDialog(dark: false),
   'nestedglassdialogdark' => const _NestedGlassDialog(dark: true),
+  // On a plain grouped background, for the README.
+  'nestedglassdialogplain' => const _NestedGlassDialog(
+    dark: false,
+    plain: true,
+  ),
   _ => null,
 };
 
 class _NestedGlassDialog extends StatelessWidget {
-  const _NestedGlassDialog({required this.dark});
+  const _NestedGlassDialog({required this.dark, this.plain = false});
 
   final bool dark;
+
+  /// A plain grouped background instead of the gradient.
+  final bool plain;
 
   Widget _row(String caption, GlassButtonStyle style, Color text) => Column(
     spacing: 12,
@@ -50,21 +58,24 @@ class _NestedGlassDialog extends StatelessWidget {
     final page = Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: dark
-                ? const [
-                    Color(0xFF0B1E3F),
-                    Color(0xFF3B1450),
-                    Color(0xFF0E3B2E),
-                  ]
-                : const [
-                    Color(0xFF3A7BD5),
-                    Color(0xFFF2994A),
-                    Color(0xFFEB5757),
-                  ],
-          ),
+          color: plain ? const Color(0xFFF2F2F7) : null,
+          gradient: plain
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? const [
+                          Color(0xFF0B1E3F),
+                          Color(0xFF3B1450),
+                          Color(0xFF0E3B2E),
+                        ]
+                      : const [
+                          Color(0xFF3A7BD5),
+                          Color(0xFFF2994A),
+                          Color(0xFFEB5757),
+                        ],
+                ),
         ),
         child: SizedBox.expand(
           child: Center(

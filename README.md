@@ -6,6 +6,10 @@ gets a shader tuned to match, and Android gets Material 3. One API, and
 your app never checks the platform.
 
 <p align="center">
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/showcase-light.png" width="880" alt="adaptive_liquid_glass components on iOS 26" />
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/demo.gif" width="300" alt="Adaptive Liquid Glass demo on iOS 26" />
 </p>
 

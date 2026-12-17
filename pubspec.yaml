@@ -10,14 +10,14 @@ homepage: https://pub.dev/packages/adaptive_liquid_glass
 repository: https://github.com/AymanOmara/adaptive_liquid_glass
 
 screenshots:
+  - description: Liquid Glass components on iOS 26 in light mode.
+    path: screenshots/showcase-light.png
+  - description: Liquid Glass components on iOS 26 in dark mode.
+    path: screenshots/showcase-dark.png
   - description: Components on a plain background in light mode (iOS 26.4).
     path: screenshots/ios-components-plain-light.png
   - description: Components on a plain background in dark mode (iOS 26.4).
     path: screenshots/ios-components-plain-dark.png
-  - description: Adaptive Liquid Glass components on iOS 26.4 in light mode.
-    path: screenshots/ios-components-light.png
-  - description: Adaptive Liquid Glass components on iOS 26.4 in dark mode.
-    path: screenshots/ios-components-dark.png
 
 topics:
   - liquid-glass
