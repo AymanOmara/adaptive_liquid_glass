@@ -5,6 +5,7 @@ import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
+import '../scaffold/glass_page_color.dart';
 import 'form_metrics.dart';
 import 'glass_list_section.dart';
 import 'list_section_scope.dart';
@@ -136,27 +137,30 @@ class GlassForm extends StatelessWidget {
             : FormMetrics.sectionGap;
       }
 
-      return ColoredBox(
+      return GlassPageColor(
         color: background,
-        child: _FormModeScope(
-          mode: mode,
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            removeBottom: true,
-            child: ListView(
-              controller: controller,
-              primary: primary,
-              physics: physics,
-              keyboardDismissBehavior: keyboardDismissBehavior,
-              padding: insets,
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0)
-                    SizedBox(height: gap(children[i - 1], children[i])),
-                  children[i],
+        child: ColoredBox(
+          color: background,
+          child: _FormModeScope(
+            mode: mode,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: ListView(
+                controller: controller,
+                primary: primary,
+                physics: physics,
+                keyboardDismissBehavior: keyboardDismissBehavior,
+                padding: insets,
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0)
+                      SizedBox(height: gap(children[i - 1], children[i])),
+                    children[i],
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

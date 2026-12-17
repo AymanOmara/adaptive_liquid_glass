@@ -185,6 +185,17 @@ over it (exact on Material, an estimate over `backdrop` on glass).
 fade at the `top` or `bottom` (`edge: GlassScrollEdgePosition.bottom`) in
 `color` (the page background by default), for custom bars.
 
+The scroll edges fade to the scaffold's background. A page that paints its
+own (a tinted page) wraps itself in `GlassPageColor` so they fade to that
+colour instead, with no pale band across it; `GlassForm` does this itself:
+
+```dart
+GlassPageColor(
+  color: green,
+  child: ColoredBox(color: green, child: ListView(...)),
+)
+```
+
 ## Tab bar
 
 iOS 26's floating tab bar. Pressing turns the selected pill into a clear

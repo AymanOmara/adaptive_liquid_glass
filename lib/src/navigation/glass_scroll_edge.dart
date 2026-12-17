@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_mode_builder.dart';
+import '../scaffold/glass_page_color.dart';
 import 'glass_scroll_edge_style.dart';
 import 'nav_bar_metrics.dart';
 import 'progressive_blur.dart';
@@ -86,7 +87,9 @@ class GlassScrollEdge extends StatelessWidget {
     if (style == GlassScrollEdgeStyle.hidden) return const SizedBox.shrink();
     final hard = style == GlassScrollEdgeStyle.hard;
     final bg = CupertinoDynamicColor.resolve(
-      color ?? CupertinoTheme.of(context).scaffoldBackgroundColor,
+      color ??
+          GlassPageColor.maybeOf(context) ??
+          CupertinoTheme.of(context).scaffoldBackgroundColor,
       context,
     );
     // Blur under the bar itself; the fade below hides its edge.

@@ -9,13 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'native_glass_layer_test.dart' show host, iosEnv, mockNative;
 
 /// A bar of shader glass pinned to the bottom, as a floating tab bar.
-Widget _shaderBar() => Positioned(
+Widget _shaderBar() => const Positioned(
   left: 0,
   right: 0,
   bottom: 0,
   child: LiquidGlassTheme(
-    data: const LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
-    child: const LiquidGlass(child: SizedBox(height: 60, width: 400)),
+    data: LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
+    child: LiquidGlass(child: SizedBox(height: 60, width: 400)),
   ),
 );
 

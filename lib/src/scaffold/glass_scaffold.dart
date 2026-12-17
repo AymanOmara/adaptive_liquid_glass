@@ -24,6 +24,7 @@ import '../tab_bar/tab_bar_minimize_scope.dart';
 import '../tab_bar/tab_lens.dart';
 import '../tab_bar/tab_sidebar_metrics.dart';
 import '../toolbar/toolbar_metrics.dart';
+import 'glass_page_color.dart';
 import 'scaffold_metrics.dart';
 import 'tab_bar_scroll_edge.dart';
 
@@ -260,7 +261,9 @@ class _GlassScaffoldState extends State<GlassScaffold> {
   Widget build(BuildContext context) =>
       ValueListenableBuilder<GlassEnvironment>(
         valueListenable: GlassPlatform.instance.environment,
-        builder: (context, _, _) => GlassLayerScope(child: _build(context)),
+        builder: (context, _, _) => GlassLayerScope(
+          child: GlassPageColorHost(child: Builder(builder: _build)),
+        ),
       );
 
   Widget _build(BuildContext context) {
@@ -360,6 +363,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
               bottom: 0,
               child: TabBarScrollEdge(
                 color:
+                    GlassPageColor.maybeOf(context) ??
                     widget.backgroundColor ??
                     Theme.of(context).scaffoldBackgroundColor,
               ),

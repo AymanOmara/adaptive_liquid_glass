@@ -126,6 +126,7 @@ export 'src/refresh/sliver_glass_refresh.dart';
 export 'src/safe_area_bar/glass_bottom_action_bar.dart';
 export 'src/safe_area_bar/glass_safe_area_bar.dart';
 export 'src/scaffold/glass_bottom_accessory.dart';
+export 'src/scaffold/glass_page_color.dart';
 export 'src/scaffold/glass_scaffold.dart';
 export 'src/scroll_indicators/glass_scroll_indicator_visibility.dart';
 export 'src/scroll_indicators/glass_scroll_indicators.dart';
