@@ -21,6 +21,9 @@ part 'rect_glass_shape.dart';
 /// ```
 @immutable
 sealed class GlassShape {
+  /// The base constructor for the four shapes; use one of the named
+  /// factories ([GlassShape.capsule], [GlassShape.circle],
+  /// [GlassShape.rect], [GlassShape.concentric]).
   const GlassShape();
 
   /// A capsule: corner radius is half the shortest side.
