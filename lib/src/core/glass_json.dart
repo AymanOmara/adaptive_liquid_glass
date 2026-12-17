@@ -39,10 +39,11 @@ abstract final class GlassJson {
       a.length == b.length &&
       a.entries.every(
         (e) =>
-            identical(e.value, b[e.key]) ||
-            (e.value is List && b[e.key] is List
-                ? listEquals(e.value as List, b[e.key] as List)
-                : e.value == b[e.key]),
+            b.containsKey(e.key) &&
+            (identical(e.value, b[e.key]) ||
+                (e.value is List && b[e.key] is List
+                    ? listEquals(e.value as List, b[e.key] as List)
+                    : e.value == b[e.key])),
       );
 
   /// Reads `"#RRGGBB"` or an int ARGB value. The result is always opaque (any
