@@ -29,7 +29,7 @@ your app never checks the platform.
   accessibility support.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/tabbar-compare.gif" width="880" alt="GlassTabBar beside SwiftUI's TabView: press, drag and tap in light and dark, native and shader modes" />
+  <img src="https://raw.githubusercontent.com/AymanOmara/adaptive_liquid_glass/main/screenshots/tabbar-compare.gif" width="880" alt="GlassTabBar beside SwiftUI's TabView: press, tap and drag in light and dark, native and shader modes" />
 </p>
 
 Top row: SwiftUI's `TabView` on iOS 26.4. Then this package's
