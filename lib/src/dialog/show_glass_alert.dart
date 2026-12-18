@@ -4,6 +4,7 @@ import '../button/glass_button_role.dart';
 import '../core/cupertino_l10n.dart';
 import '../core/effective_glass_mode.dart';
 import '../core/glass_render_mode.dart';
+import '../core/legacy_surface.dart';
 import '../core/liquid_glass_theme.dart';
 import '../core/render_mode_resolver.dart';
 import '../platform/glass_platform.dart';
@@ -114,9 +115,15 @@ Future<GlassDialogAction?> showGlassAlert({
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [text, const SizedBox(height: 16), content],
+                children: [
+                  text,
+                  const SizedBox(height: 16),
+                  glassLegacySurface(content),
+                ],
               )
-            : content ?? text,
+            : content == null
+            ? text
+            : glassLegacySurface(content),
         actions: [
           for (final a in ordered) materialDialogActionButton(context, a),
         ],

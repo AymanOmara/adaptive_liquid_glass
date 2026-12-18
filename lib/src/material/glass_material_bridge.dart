@@ -7,6 +7,8 @@ import 'package:flutter/material.dart' as legacy;
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 
+import '../core/legacy_surface.dart';
+
 /// Lets the package's Material fallbacks (and its dialogs, pickers and
 /// sheets) draw in the theme and language of an app built on
 /// `package:flutter/material.dart` — a `MaterialApp` or `GetMaterialApp`
@@ -65,11 +67,21 @@ class GlassMaterialBridge extends StatelessWidget {
           modern.GlobalMaterialLocalizations.delegate,
           cu.GlobalCupertinoLocalizations.delegate,
         ],
-        child: child,
+        child: GlassLegacySurfaceScope(wrap: _legacyMaterial, child: child),
       ),
     );
   }
 }
+
+// The old library's widgets need its own Material: the package's
+// surfaces carry material_ui's. It keeps the surface's text style.
+Widget _legacyMaterial(Widget child) => Builder(
+  builder: (context) => legacy.Material(
+    type: legacy.MaterialType.transparency,
+    textStyle: DefaultTextStyle.of(context).style,
+    child: child,
+  ),
+);
 
 /// The `material_ui` theme matching a `flutter/material` [theme]: what
 /// [GlassMaterialBridge] puts above the app.

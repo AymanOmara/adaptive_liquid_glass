@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cupertino_l10n.dart';
 import '../core/effective_glass_mode.dart';
 import '../core/glass_render_mode.dart';
+import '../core/legacy_surface.dart';
 import '../core/liquid_glass_theme.dart';
 import '../core/render_mode_resolver.dart';
 import '../platform/glass_platform.dart';
@@ -86,7 +87,7 @@ Future<T?> showGlassSheet<T>({
   if (effective == EffectiveGlassMode.material) {
     return showModalBottomSheet<T>(
       context: context,
-      builder: builder,
+      builder: (context) => glassLegacySurface(builder(context)),
       isScrollControlled:
           isScrollControlled ??
           (detents.length > 1 ||
@@ -229,7 +230,8 @@ Future<T?> showGlassScrollableSheet<T>({
           for (final s in sizes)
             if (s > sizes.first && s < sizes.last) s,
         ],
-        builder: builder,
+        builder: (context, controller) =>
+            glassLegacySurface(builder(context, controller)),
       ),
     );
   }

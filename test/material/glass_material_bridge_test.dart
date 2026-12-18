@@ -226,4 +226,62 @@ void main() {
       theme.colorScheme.primary,
     );
   }, variant: android);
+
+  // Wirdi's own rows are flutter/material ListTiles: they need that
+  // library's Material, which the package's surfaces did not carry.
+  for (final material in [false, true]) {
+    testWidgets('flutter/material rows build in sheets and alerts '
+        '(${material ? 'Material' : 'glass'} path)', (t) async {
+      shaderEnv();
+      final mode = material ? GlassRenderMode.material : null;
+      late legacy.BuildContext page;
+      await t.pumpWidget(
+        _app(
+          legacy.Builder(
+            builder: (context) {
+              page = context;
+              return const legacy.SizedBox();
+            },
+          ),
+        ),
+      );
+      legacy.Widget row(String text) =>
+          legacy.ListTile(title: legacy.Text(text), onTap: () {});
+
+      showGlassSheet<void>(
+        context: page,
+        mode: mode,
+        builder: (_) => row('Sheet row'),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('Sheet row'), findsOneWidget);
+      legacy.Navigator.of(page).pop();
+      await t.pumpAndSettle();
+
+      showGlassScrollableSheet<void>(
+        context: page,
+        mode: mode,
+        builder: (_, controller) => legacy.ListView(
+          controller: controller,
+          children: [row('List row')],
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('List row'), findsOneWidget);
+      legacy.Navigator.of(page).pop();
+      await t.pumpAndSettle();
+
+      showGlassAlert(
+        context: page,
+        title: 'Pick',
+        mode: mode,
+        content: row('Alert row'),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('Alert row'), findsOneWidget);
+    }, variant: material ? android : ios);
+  }
 }

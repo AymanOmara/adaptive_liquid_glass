@@ -1,7 +1,7 @@
 ## Unreleased
 
 - **Breaking:** the barrel no longer exports `material_ui`'s `RangeValues`, which clashed with `flutter/material.dart`'s in apps that import both. Use the new `GlassRangeValues` (the same type) or import `material_ui` yourself.
-- New `GlassMaterialBridge` for apps still on `package:flutter/material.dart` (`MaterialApp`, `GetMaterialApp`): put `builder: GlassMaterialBridge.builder` in the app once and the Material fallbacks, dialogs, pickers and sheets take the app's colour scheme, text theme, light or dark mode and locale, with no second theme or extra localization delegates. Under a `material_ui` app it does nothing. Material fallbacks now also work on a page with no `material_ui` `Material` above them.
+- New `GlassMaterialBridge` for apps still on `package:flutter/material.dart` (`MaterialApp`, `GetMaterialApp`): put `builder: GlassMaterialBridge.builder` in the app once and the Material fallbacks, dialogs, pickers and sheets take the app's colour scheme, text theme, light or dark mode and locale, with no second theme or extra localization delegates. Under a `material_ui` app it does nothing. Material fallbacks now also work on a page with no `material_ui` `Material` above them. `flutter/material` widgets an app puts in the package's sheets, alerts and popovers (a `ListTile`, a `TextField`) find the `Material` they need, on both paths; before, they threw "No Material widget found".
 - New `showGlassTextInputAlert` and `showGlassTextPrompt`: an alert with one or more text fields (placeholder, starting text, keyboard type, max length, several lines, formatters). Its confirm button stays greyed out until `canConfirm` accepts the input (by default, until every field has text), and it completes with what was typed. Material: an `AlertDialog` with text fields. The alert also moves above the keyboard.
 - `GlassDialogAction.enabled`: a `ValueListenable<bool>` that greys an action out, for any alert or confirmation dialog, on both paths. `GlassDialogAction.value` with `showGlassValueAlert<T>` completes with the chosen action's value.
 - New `showGlassTimePicker`: the hour and minute wheels (AM/PM in 12-hour locales) in a glass sheet, following `alwaysUse24HourFormat` unless `use24HourFormat` says otherwise, with a `minuteInterval`. Material: `showTimePicker`. It takes and returns the new `GlassTimeOfDay`, so apps on either Material library can use it.
@@ -13,6 +13,7 @@
 - `GlassSegment.text` takes a plain string label.
 - `GlassSearchField.onClear` is called when the clear button is tapped, apart from `onChanged('')`. On the Material path the field now shows a clear button when `onClear` is set.
 - `GlassActivityIndicator.fit` sizes the spinner to a small parent box.
+- Example app: `wirdi_gaps_demo.dart` shows every API above on one page, under a plain `flutter/material` app with the bridge. `docs/handover-wirdi-gaps.md` is the test plan.
 - `showGlassToast` takes a navigator's context (`Get.context`, a navigator key's), as well as one under a page, and the new `showGlassToastOn(navigator, ...)` needs no context at all.
 
 ## 0.9.3

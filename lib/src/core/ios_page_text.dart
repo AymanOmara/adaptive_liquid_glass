@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' show Material, MaterialType;
 
 import 'glass_colors.dart';
 import 'ios_text.dart';
+import 'legacy_surface.dart';
 
 /// [child] with iOS's body text (17 pt, the label colour) as its default
 /// style. A glass route's page sits under the Navigator's overlay, which
@@ -28,7 +29,7 @@ Widget iosPageText(Widget child) => Builder(
     return Material(
       type: MaterialType.transparency,
       textStyle: style,
-      child: DefaultTextStyle(style: style, child: child),
+      child: DefaultTextStyle(style: style, child: glassLegacySurface(child)),
     );
   },
 );
