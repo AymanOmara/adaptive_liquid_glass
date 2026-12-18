@@ -87,6 +87,7 @@ export 'src/list/glass_plain_list.dart' hide PlainListScope;
 export 'src/list/glass_sidebar_list.dart';
 export 'src/list/glass_toggle_list_tile.dart';
 export 'src/list/sidebar_metrics.dart';
+export 'src/material/glass_material_bridge.dart';
 export 'src/menu/glass_menu_button.dart';
 export 'src/menu/glass_menu_controller.dart' show GlassMenuController;
 export 'src/menu/glass_menu_item.dart';

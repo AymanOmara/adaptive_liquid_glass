@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show Material, MaterialType;
 
 import '../platform/glass_platform.dart';
 import 'effective_glass_mode.dart';
@@ -23,10 +24,22 @@ class GlassModeBuilder extends StatelessWidget {
   Widget build(BuildContext context) =>
       ValueListenableBuilder<GlassEnvironment>(
         valueListenable: GlassPlatform.instance.environment,
-        builder: (context, environment, _) => builder(
-          context,
-          resolveGlassModeOf(context, mode: mode, environment: environment),
-        ),
+        builder: (context, environment, _) {
+          final effective = resolveGlassModeOf(
+            context,
+            mode: mode,
+            environment: environment,
+          );
+          final child = builder(context, effective);
+          // Material's ink widgets need a material_ui Material above them,
+          // which a page built with flutter/material's Scaffold lacks; a
+          // transparent one draws their ripples in place.
+          if (effective == EffectiveGlassMode.material &&
+              Material.maybeOf(context) == null) {
+            return Material(type: MaterialType.transparency, child: child);
+          }
+          return child;
+        },
       );
 }
 
