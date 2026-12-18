@@ -21,7 +21,23 @@ class SliderTrack extends StatelessWidget {
     required this.inactive,
     this.mode,
     this.thumbBuilder,
+    this.height = ControlMetrics.sliderHeight,
+    this.trackThickness = ControlMetrics.sliderTrack,
+    this.thumbWidth = ControlMetrics.sliderThumbWidth,
+    this.thumbHeight = ControlMetrics.sliderThumbHeight,
   }) : assert(thumbs.length == pressed.length);
+
+  /// The slider's thickness across the track (its touch target).
+  final double height;
+
+  /// The track's thickness.
+  final double trackThickness;
+
+  /// The thumb at rest, along the track.
+  final double thumbWidth;
+
+  /// The thumb at rest, across the track.
+  final double thumbHeight;
 
   /// The track's layout.
   final SliderGeometry geometry;
@@ -61,22 +77,20 @@ class SliderTrack extends StatelessWidget {
         _place(
           start: 0,
           length: geometry.length,
-          cross: ControlMetrics.sliderTrack,
+          cross: trackThickness,
           child: _bar(inactive),
         ),
         _place(
           start: fillStart,
           length: fillLength < 0 ? 0 : fillLength,
-          cross: ControlMetrics.sliderTrack,
+          cross: trackThickness,
           child: _bar(active),
         ),
         for (var i = 0; i < thumbs.length; i++)
           _place(
-            start:
-                geometry.centre(thumbs[i]) -
-                ControlMetrics.sliderThumbWidth / 2,
-            length: ControlMetrics.sliderThumbWidth,
-            cross: ControlMetrics.sliderThumbHeight,
+            start: geometry.centre(thumbs[i]) - thumbWidth / 2,
+            length: thumbWidth,
+            cross: thumbHeight,
             child: _thumb(i),
           ),
       ],
@@ -106,7 +120,7 @@ class SliderTrack extends StatelessWidget {
     required double cross,
     required Widget child,
   }) {
-    final side = (ControlMetrics.sliderHeight - cross) / 2;
+    final side = (height - cross) / 2;
     return geometry.axis == Axis.vertical
         ? Positioned(
             bottom: start,

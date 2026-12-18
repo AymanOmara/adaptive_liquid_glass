@@ -14,7 +14,11 @@ class SliderGeometry {
     required this.axis,
     required this.length,
     required this.rtl,
+    this.thumbWidth = ControlMetrics.sliderThumbWidth,
   });
+
+  /// The thumb's length along the track.
+  final double thumbWidth;
 
   /// The track's direction.
   final Axis axis;
@@ -27,13 +31,12 @@ class SliderGeometry {
 
   /// How far a thumb's centre travels from 0 to 1.
   double get travel {
-    final t = length - ControlMetrics.sliderThumbWidth;
+    final t = length - thumbWidth;
     return t < 0 ? 0 : t;
   }
 
   /// The thumb's centre at [fraction], from the track's start.
-  double centre(double fraction) =>
-      ControlMetrics.sliderThumbWidth / 2 + fraction * travel;
+  double centre(double fraction) => thumbWidth / 2 + fraction * travel;
 
   /// The (unclamped) fraction at a touch [local] to the slider.
   double fractionAt(Offset local) {
@@ -42,8 +45,6 @@ class SliderGeometry {
         : rtl
         ? length - local.dx
         : local.dx;
-    return travel <= 0
-        ? 0
-        : (along - ControlMetrics.sliderThumbWidth / 2) / travel;
+    return travel <= 0 ? 0 : (along - thumbWidth / 2) / travel;
   }
 }

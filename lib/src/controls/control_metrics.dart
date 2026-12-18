@@ -46,6 +46,24 @@ abstract final class ControlMetrics {
   /// The slider's height: its touch target.
   static const double sliderHeight = 44;
 
+  /// The compact slider's height (`GlassSlider.compact`), for a thin
+  /// playback scrubber in a 24-pt host. Not measured: sized to iOS's
+  /// media scrubbers.
+  static const double compactSliderHeight = 24;
+
+  /// The compact slider's track thickness.
+  static const double compactSliderTrack = 4;
+
+  /// The compact slider's thumb at rest, a capsule.
+  static const double compactSliderThumbWidth = 24;
+
+  /// See [compactSliderThumbWidth]. Held, it grows by [lensScaleY] and
+  /// still fits [compactSliderHeight].
+  static const double compactSliderThumbHeight = 14;
+
+  /// The gap between a slider's thumb and its value bubble.
+  static const double sliderBubbleGap = 6;
+
   /// The segmented control's height.
   static const double segmentedHeight = 32;
 

@@ -1,12 +1,20 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:material_ui/material_ui.dart' show Slider;
+import 'package:material_ui/material_ui.dart'
+    show
+        RoundSliderOverlayShape,
+        RoundSliderThumbShape,
+        ShowValueIndicator,
+        Slider,
+        SliderTheme;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
+import '../core/glass_shape.dart';
+import '../liquid_glass.dart';
 import 'control_metrics.dart';
 import 'slider_geometry.dart';
 import 'slider_scale.dart';
@@ -44,11 +52,46 @@ class GlassSlider extends StatefulWidget {
     this.semanticFormatter,
     this.mode,
     this.axis = Axis.horizontal,
+    this.label,
   }) : assert(
          tint == null || activeColor == null,
          'Pass tint only; activeColor is its old name.',
        ),
        tint = tint ?? activeColor,
+       compact = false,
+       assert(min < max, 'min must be less than max'),
+       assert(divisions == null || divisions > 0, 'divisions must be > 0');
+
+  /// A thin slider for a 24-pt host, such as a playback scrubber: a 4-pt
+  /// track and a small thumb that still turns into a lens while held.
+  /// It takes the same touches as [GlassSlider.new], with a smaller
+  /// target, so leave room around it where you can.
+  ///
+  /// ```dart
+  /// GlassSlider.compact(
+  ///   value: position,
+  ///   onChanged: seek,
+  ///   label: formatTime(position),
+  /// )
+  /// ```
+  ///
+  /// On the Material path it is a [Slider] with a 2-pt track and a small
+  /// thumb, also 24 pt high.
+  const GlassSlider.compact({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.min = 0,
+    this.max = 1,
+    this.divisions,
+    this.onChangeStart,
+    this.onChangeEnd,
+    this.tint,
+    this.semanticFormatter,
+    this.mode,
+    this.label,
+  }) : axis = Axis.horizontal,
+       compact = true,
        assert(min < max, 'min must be less than max'),
        assert(divisions == null || divisions > 0, 'divisions must be > 0');
 
@@ -91,6 +134,26 @@ class GlassSlider extends StatefulWidget {
   /// bottom.
   final Axis axis;
 
+  /// Text in a bubble over the thumb while it is held, like
+  /// [Slider.label]: the value as the app formats it ("1:24", "40%").
+  /// Update it as the value changes. Null shows no bubble. A vertical
+  /// slider shows it at the thumb's start side.
+  ///
+  /// On the Material path it is the [Slider]'s own value indicator,
+  /// shown while dragging, with or without [divisions].
+  final String? label;
+
+  /// Whether this is [GlassSlider.compact].
+  final bool compact;
+
+  double get _height => compact
+      ? ControlMetrics.compactSliderHeight
+      : ControlMetrics.sliderHeight;
+
+  double get _thumbWidth => compact
+      ? ControlMetrics.compactSliderThumbWidth
+      : ControlMetrics.sliderThumbWidth;
+
   @override
   State<GlassSlider> createState() => _GlassSliderState();
 }
@@ -116,6 +179,7 @@ class _GlassSliderState extends State<GlassSlider>
     axis: widget.axis,
     length: _length,
     rtl: Directionality.of(context) == TextDirection.rtl,
+    thumbWidth: widget._thumbWidth,
   );
 
   double get _fraction => _scale.fractionOf(widget.value);
@@ -159,12 +223,13 @@ class _GlassSliderState extends State<GlassSlider>
   @override
   Widget build(BuildContext context) => GlassModeBuilder(
     mode: widget.mode,
-    builder: (context, mode) =>
-        mode == EffectiveGlassMode.material ? _material() : _glass(context),
+    builder: (context, mode) => mode == EffectiveGlassMode.material
+        ? _material(context)
+        : _glass(context),
   );
 
-  Widget _material() {
-    final slider = Slider(
+  Widget _material(BuildContext context) {
+    Widget slider = Slider(
       value: widget.value,
       min: widget.min,
       max: widget.max,
@@ -174,7 +239,31 @@ class _GlassSliderState extends State<GlassSlider>
       onChangeEnd: widget.onChangeEnd,
       activeColor: widget.tint,
       semanticFormatterCallback: widget.semanticFormatter,
+      label: widget.label,
     );
+    final theme = SliderTheme.of(context);
+    if (widget.compact) {
+      return SizedBox(
+        height: ControlMetrics.compactSliderHeight,
+        child: SliderTheme(
+          data: theme.copyWith(
+            trackHeight: 2,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+            showValueIndicator: widget.label == null
+                ? null
+                : ShowValueIndicator.onDrag,
+          ),
+          child: slider,
+        ),
+      );
+    }
+    if (widget.label != null) {
+      slider = SliderTheme(
+        data: theme.copyWith(showValueIndicator: ShowValueIndicator.onDrag),
+        child: slider,
+      );
+    }
     return _vertical
         ? RotatedBox(
             quarterTurns: 3,
@@ -232,8 +321,8 @@ class _GlassSliderState extends State<GlassSlider>
           child: Opacity(
             opacity: _enabled ? 1 : 0.5,
             child: SizedBox(
-              width: _vertical ? ControlMetrics.sliderHeight : null,
-              height: _vertical ? null : ControlMetrics.sliderHeight,
+              width: _vertical ? widget._height : null,
+              height: _vertical ? null : widget._height,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   _length = _vertical
@@ -241,22 +330,88 @@ class _GlassSliderState extends State<GlassSlider>
                       : constraints.maxWidth;
                   return AnimatedBuilder(
                     animation: _press,
-                    builder: (context, _) => SliderTrack(
-                      geometry: _geometry,
-                      fillFrom: null,
-                      fillTo: _fraction,
-                      thumbs: [_fraction],
-                      pressed: [_press.value],
-                      active: active,
-                      inactive: inactive,
-                      mode: widget.mode,
-                    ),
+                    builder: (context, _) {
+                      final track = SliderTrack(
+                        geometry: _geometry,
+                        fillFrom: null,
+                        fillTo: _fraction,
+                        thumbs: [_fraction],
+                        pressed: [_press.value],
+                        active: active,
+                        inactive: inactive,
+                        mode: widget.mode,
+                        height: widget._height,
+                        trackThickness: widget.compact
+                            ? ControlMetrics.compactSliderTrack
+                            : ControlMetrics.sliderTrack,
+                        thumbWidth: widget._thumbWidth,
+                        thumbHeight: widget.compact
+                            ? ControlMetrics.compactSliderThumbHeight
+                            : ControlMetrics.sliderThumbHeight,
+                      );
+                      final label = widget.label;
+                      if (label == null || _press.value <= 0.01) return track;
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(child: track),
+                          _bubble(context, label),
+                        ],
+                      );
+                    },
                   );
                 },
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// [label] in a glass capsule over the thumb (at its start side on a
+  /// vertical slider), fading in with the press.
+  Widget _bubble(BuildContext context, String label) {
+    final centre = _geometry.centre(_fraction);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final gap = ControlMetrics.sliderBubbleGap;
+    final bubble = ExcludeSemantics(
+      child: Opacity(
+        opacity: _press.value.clamp(0.0, 1.0),
+        child: IgnorePointer(
+          child: LiquidGlass(
+            mode: widget.mode,
+            shape: const GlassShape.capsule(),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (_vertical) {
+      return PositionedDirectional(
+        end: widget._height + gap,
+        bottom: centre,
+        child: FractionalTranslation(
+          translation: const Offset(0, 0.5),
+          child: bubble,
+        ),
+      );
+    }
+    return PositionedDirectional(
+      start: centre,
+      bottom: widget._height + gap,
+      child: FractionalTranslation(
+        translation: Offset(rtl ? 0.5 : -0.5, 0),
+        child: bubble,
       ),
     );
   }
