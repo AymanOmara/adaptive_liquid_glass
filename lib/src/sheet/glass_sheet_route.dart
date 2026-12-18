@@ -26,11 +26,15 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
     this.contentSurface,
     this.capturedThemes,
     this.barrierLabel,
+    this.scrollable = false,
     super.settings,
   });
 
   /// Builds the sheet's content.
   final WidgetBuilder builder;
+
+  /// See [GlassSheetFrame.scrollable].
+  final bool scrollable;
 
   /// See [GlassSheetFrame.detents].
   final List<GlassSheetDetent> detents;
@@ -103,6 +107,7 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
         glass: glass,
         mode: mode,
         contentSurface: contentSurface,
+        scrollable: scrollable,
         onDismiss: () => Navigator.of(context).pop(),
         child: Builder(builder: builder),
       ),

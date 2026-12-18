@@ -9,6 +9,7 @@ import 'glass_sheet_detent.dart';
 import 'measure_height.dart';
 import 'sheet_expansion.dart';
 import 'sheet_metrics.dart';
+import 'sheet_scroll.dart';
 
 /// A presented sheet: rests at one of its [detents], follows a vertical
 /// drag between them, and is dismissed by a drag (or fling) below the
@@ -31,6 +32,7 @@ class GlassSheetFrame extends StatefulWidget {
     this.glass,
     this.mode,
     this.contentSurface,
+    this.scrollable = false,
   });
 
   /// The sheet's content.
@@ -75,15 +77,23 @@ class GlassSheetFrame extends StatefulWidget {
   /// The rendering path.
   final GlassRenderMode? mode;
 
+  /// Whether [child] can find a [SheetScrollController] (through
+  /// [SheetScrollScope]) whose list hands drags to the sheet.
+  final bool scrollable;
+
   @override
   State<GlassSheetFrame> createState() => _GlassSheetFrameState();
 }
 
 class _GlassSheetFrameState extends State<GlassSheetFrame>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin
+    implements SheetScrollTarget {
   /// The sheet's height above the screen's bottom, or (without detents)
   /// its drag offset below its resting place.
   late final AnimationController _height;
+
+  /// The controller a scrollable sheet's list uses.
+  late final SheetScrollController _scroll = SheetScrollController(this);
 
   bool _placed = false;
   List<double> _stops = const [];
@@ -105,8 +115,49 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
   @override
   void dispose() {
     _height.dispose();
+    _scroll.dispose();
     super.dispose();
   }
+
+  @override
+  bool get sheetExpanded => _sized
+      ? _height.value <= 0.5
+      : _stops.isEmpty || _height.value >= _stops.last - 0.5;
+
+  @override
+  double sheetDragBy(double dy) {
+    _height.stop();
+    if (_sized) {
+      // The sheet is offset down by _height; it rises no higher than 0.
+      final next = _height.value + dy;
+      if (next < 0) {
+        _height.value = 0;
+        return next;
+      }
+      _height.value = next;
+      return 0;
+    }
+    final next = _height.value - dy;
+    final top = _stops.last;
+    if (next > top) {
+      _height.value = top;
+      return top - next;
+    }
+    _height.value = next;
+    return 0;
+  }
+
+  @override
+  void sheetRelease(double dyVelocity) => _end(
+    DragEndDetails(
+      velocity: Velocity(pixelsPerSecond: Offset(0, dyVelocity)),
+      primaryVelocity: dyVelocity,
+    ),
+  );
+
+  Widget get _child => widget.scrollable
+      ? SheetScrollScope(controller: _scroll, child: widget.child)
+      : widget.child;
 
   void _spring(double target, double velocity) {
     if (_reduceMotion) {
@@ -212,7 +263,7 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
                   glass: widget.glass,
                   mode: widget.mode,
                   contentSurface: widget.contentSurface,
-                  child: widget.child,
+                  child: _child,
                 ),
               ),
             ),
@@ -262,7 +313,7 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
                 glass: widget.glass,
                 mode: widget.mode,
                 contentSurface: widget.contentSurface,
-                child: widget.child,
+                child: _child,
               ),
             ),
           ),
