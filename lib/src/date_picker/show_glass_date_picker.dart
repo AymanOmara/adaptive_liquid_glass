@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart'
         DateTimeRange,
         DateUtils,
         MaterialLocalizations,
+        TimeOfDay,
         showDatePicker,
-        showDateRangePicker;
+        showDateRangePicker,
+        showTimePicker;
 
 import '../button/glass_button.dart';
 import '../button/glass_button_metrics_scope.dart';
@@ -25,6 +27,7 @@ import 'glass_calendar.dart';
 import 'glass_date_picker_mode.dart';
 import 'glass_date_picker_style.dart';
 import 'glass_date_wheel.dart';
+import 'glass_time_of_day.dart';
 
 /// Asks for a date and completes with it, or with null when the picker
 /// is dismissed: the glass counterpart of Material's [showDatePicker].
@@ -352,6 +355,157 @@ class _DateRangePickerSheetState extends State<_DateRangePickerSheet> {
       ),
     );
   }
+}
+
+/// Asks for a time of day and completes with it, or with null when the
+/// picker is dismissed: the glass counterpart of Material's
+/// [showTimePicker].
+///
+/// ```dart
+/// final time = await showGlassTimePicker(
+///   context: context,
+///   initialTime: const GlassTimeOfDay(hour: 5, minute: 30),
+///   helpText: 'Morning reminder',
+/// );
+/// ```
+///
+/// On the glass path it is a sheet holding the hour and minute wheels of
+/// [GlassDateWheel] (and AM/PM in a 12-hour locale), under a header with
+/// a close button, [helpText] and a prominent checkmark (Done) that
+/// completes with the time. The wheels follow
+/// `MediaQuery.alwaysUse24HourFormat` unless [use24HourFormat] says
+/// otherwise, and mirror in a right-to-left locale as UIDatePicker does.
+/// [minuteInterval] (which must divide 60) steps the minutes, and
+/// [initialTime] is rounded down to it.
+///
+/// On the Material path it is [showTimePicker] with the same labels; there
+/// [use24HourFormat] overrides the MediaQuery the dial reads, and
+/// [minuteInterval] does not apply.
+Future<GlassTimeOfDay?> showGlassTimePicker({
+  required BuildContext context,
+  required GlassTimeOfDay initialTime,
+  String? helpText,
+  String? cancelText,
+  String? confirmText,
+  bool? use24HourFormat,
+  int minuteInterval = 1,
+  bool useRootNavigator = true,
+  GlassRenderMode? mode,
+}) async {
+  assert(
+    minuteInterval > 0 && 60 % minuteInterval == 0,
+    'minuteInterval must divide 60',
+  );
+  final effective = resolveGlassMode(
+    requested: mode ?? LiquidGlassTheme.of(context).defaultMode,
+    environment: GlassPlatform.instance.environment.value,
+    highContrast: MediaQuery.highContrastOf(context),
+    supportLiquidGlassOnAndroid: LiquidGlassTheme.of(context)
+        .supportLiquidGlassOnAndroid,
+  );
+  if (effective == EffectiveGlassMode.material) {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: initialTime.hour,
+        minute: initialTime.minute,
+      ),
+      helpText: helpText,
+      cancelText: cancelText,
+      confirmText: confirmText,
+      useRootNavigator: useRootNavigator,
+      builder: use24HourFormat == null
+          ? null
+          : (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(alwaysUse24HourFormat: use24HourFormat),
+              child: child!,
+            ),
+    );
+    return time == null
+        ? null
+        : GlassTimeOfDay(hour: time.hour, minute: time.minute);
+  }
+  // Any day will do: only its time is read back.
+  final day = DateTime(2000);
+  final start = day.add(
+    Duration(
+      hours: initialTime.hour,
+      minutes: initialTime.minute - initialTime.minute % minuteInterval,
+    ),
+  );
+  final picked = await showGlassSheet<DateTime>(
+    context: context,
+    mode: mode,
+    builder: (context) => _TimePickerSheet(
+      initial: start,
+      first: day,
+      last: day.add(const Duration(hours: 23, minutes: 59)),
+      helpText: helpText,
+      cancelText: cancelText,
+      confirmText: confirmText,
+      use24HourFormat: use24HourFormat,
+      minuteInterval: minuteInterval,
+      mode: mode,
+    ),
+  );
+  return picked == null ? null : GlassTimeOfDay.fromDateTime(picked);
+}
+
+class _TimePickerSheet extends StatefulWidget {
+  const _TimePickerSheet({
+    required this.initial,
+    required this.first,
+    required this.last,
+    required this.helpText,
+    required this.cancelText,
+    required this.confirmText,
+    required this.use24HourFormat,
+    required this.minuteInterval,
+    required this.mode,
+  });
+
+  final DateTime initial;
+  final DateTime first;
+  final DateTime last;
+  final String? helpText;
+  final String? cancelText;
+  final String? confirmText;
+  final bool? use24HourFormat;
+  final int minuteInterval;
+  final GlassRenderMode? mode;
+
+  @override
+  State<_TimePickerSheet> createState() => _TimePickerSheetState();
+}
+
+class _TimePickerSheetState extends State<_TimePickerSheet> {
+  late DateTime _value = widget.initial;
+
+  @override
+  Widget build(BuildContext context) => _SheetFrame(
+    helpText: widget.helpText,
+    cancelText: widget.cancelText,
+    confirmText: widget.confirmText,
+    mode: widget.mode,
+    showDone: true,
+    onDone: () => Navigator.of(context).pop(_value),
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(
+        top: DatePickerMetrics.sheetPadding,
+      ),
+      child: GlassDateWheel(
+        value: _value,
+        firstDate: widget.first,
+        lastDate: widget.last,
+        pickerMode: GlassDatePickerMode.time,
+        minuteInterval: widget.minuteInterval,
+        use24HourFormat: widget.use24HourFormat,
+        mode: widget.mode,
+        onChanged: (d) => setState(() => _value = d),
+      ),
+    ),
+  );
 }
 
 /// The date picker sheets' frame: an xmark close button leading the

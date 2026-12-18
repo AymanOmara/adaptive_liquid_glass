@@ -51,6 +51,7 @@ export 'src/date_picker/glass_date_picker_mode.dart';
 export 'src/date_picker/glass_date_picker_style.dart';
 export 'src/date_picker/glass_date_wheel.dart';
 export 'src/date_picker/glass_multi_date_picker.dart';
+export 'src/date_picker/glass_time_of_day.dart';
 export 'src/date_picker/multi_date_picker_metrics.dart';
 export 'src/date_picker/show_glass_date_picker.dart';
 export 'src/dialog/glass_alert_action_order.dart';
