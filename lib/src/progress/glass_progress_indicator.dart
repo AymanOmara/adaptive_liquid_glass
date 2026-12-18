@@ -22,6 +22,16 @@ import 'progress_ring_painter.dart';
 /// const GlassProgressIndicator.circular()     // a spinner
 /// ```
 ///
+/// [trackColor], [size] and [strokeWidth] restyle it, e.g. a large
+/// khatma ring:
+///
+/// ```dart
+/// GlassProgressIndicator.circular(
+///   value: 0.42, size: 120, strokeWidth: 10,
+///   tint: gold, trackColor: gold.withValues(alpha: 0.2),
+/// )
+/// ```
+///
 /// A null [value] is indeterminate. The fill defaults to system blue,
 /// and eases to a new value; with Reduce Motion it jumps instead and the
 /// indeterminate segment does not move. On the Material path it is a
@@ -35,11 +45,19 @@ class GlassProgressIndicator extends StatefulWidget {
     Color? tint,
     @Deprecated('Use tint. Will be removed in 1.0.') Color? color,
     this.glass,
+    this.trackColor,
+    this.size,
+    this.strokeWidth,
     this.semanticLabel,
     this.mode,
   }) : assert(
          tint == null || color == null,
          'Pass tint only; color is its old name.',
+       ),
+       assert(size == null || size > 0, 'size must be positive'),
+       assert(
+         strokeWidth == null || strokeWidth > 0,
+         'strokeWidth must be positive',
        ),
        tint = tint ?? color;
 
@@ -49,11 +67,19 @@ class GlassProgressIndicator extends StatefulWidget {
     this.value,
     Color? tint,
     @Deprecated('Use tint. Will be removed in 1.0.') Color? color,
+    this.trackColor,
+    this.size,
+    this.strokeWidth,
     this.semanticLabel,
     this.mode,
   }) : assert(
          tint == null || color == null,
          'Pass tint only; color is its old name.',
+       ),
+       assert(size == null || size > 0, 'size must be positive'),
+       assert(
+         strokeWidth == null || strokeWidth > 0,
+         'strokeWidth must be positive',
        ),
        tint = tint ?? color,
        style = GlassProgressStyle.circular,
@@ -74,6 +100,20 @@ class GlassProgressIndicator extends StatefulWidget {
 
   /// The linear track's glass. Defaults to the theme's default glass.
   final Glass? glass;
+
+  /// The unfilled part's colour: the ring's track, or on a linear bar an
+  /// opaque track in place of the glass one. Null keeps iOS's (a grey
+  /// ring, a glass bar) or Material 3's track.
+  final Color? trackColor;
+
+  /// The ring's (or the spinner's) diameter, e.g. 120 for a large
+  /// progress ring around a count. Defaults to iOS's 20. Linear bars
+  /// ignore it: they fill their width.
+  final double? size;
+
+  /// The ring's stroke, or the linear bar's height. Defaults to iOS's
+  /// 3 (ring) and 6 (bar).
+  final double? strokeWidth;
 
   /// What assistive tech reads, e.g. 'Downloading'.
   final String? semanticLabel;
@@ -163,29 +203,53 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
       ? LinearProgressIndicator(
           value: widget.value,
           color: widget.tint,
+          backgroundColor: widget.trackColor,
+          minHeight: widget.strokeWidth,
           semanticsLabel: widget.semanticLabel,
           semanticsValue: _semanticValue,
         )
-      : CircularProgressIndicator(
-          value: widget.value,
-          color: widget.tint,
-          semanticsLabel: widget.semanticLabel,
-          semanticsValue: _semanticValue,
+      : _sized(
+          CircularProgressIndicator(
+            value: widget.value,
+            color: widget.tint,
+            backgroundColor: widget.trackColor,
+            strokeWidth: widget.strokeWidth ?? 4,
+            semanticsLabel: widget.semanticLabel,
+            semanticsValue: _semanticValue,
+          ),
         );
 
-  Widget _linear(BuildContext context) => SizedBox(
-    height: ProgressMetrics.linearHeight,
-    width: double.infinity,
-    child: LiquidGlass(
-      glass: widget.glass,
-      mode: widget.mode,
-      adaptiveForeground: false,
-      padding: const EdgeInsetsDirectional.all(ProgressMetrics.fillInset),
-      child: widget.value == null
-          ? _segmentFill(_colour(context))
-          : _barFill(_colour(context)),
-    ),
-  );
+  Widget _sized(Widget child) => widget.size == null
+      ? child
+      : SizedBox.square(dimension: widget.size, child: child);
+
+  Widget _linear(BuildContext context) {
+    final fill = widget.value == null
+        ? _segmentFill(_colour(context))
+        : _barFill(_colour(context));
+    final track = widget.trackColor;
+    return SizedBox(
+      height: widget.strokeWidth ?? ProgressMetrics.linearHeight,
+      width: double.infinity,
+      child: track != null
+          ? DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: const StadiumBorder(),
+                color: CupertinoDynamicColor.resolve(track, context),
+              ),
+              child: fill,
+            )
+          : LiquidGlass(
+              glass: widget.glass,
+              mode: widget.mode,
+              adaptiveForeground: false,
+              padding: const EdgeInsetsDirectional.all(
+                ProgressMetrics.fillInset,
+              ),
+              child: fill,
+            ),
+    );
+  }
 
   Widget _fillCapsule(Color colour) => DecoratedBox(
     decoration: ShapeDecoration(shape: const StadiumBorder(), color: colour),
@@ -217,14 +281,15 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
 
   Widget _circular(BuildContext context) {
     final colour = _colour(context);
+    final size = widget.size ?? ProgressMetrics.circularSize;
     if (widget.value == null) {
       return CupertinoActivityIndicator(
-        radius: ProgressMetrics.circularSize / 2,
+        radius: size / 2,
         animating: !_reduceMotion,
       );
     }
     return SizedBox.square(
-      dimension: ProgressMetrics.circularSize,
+      dimension: size,
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: widget.value!.clamp(0.0, 1.0)),
         duration: _reduceMotion
@@ -235,10 +300,10 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
             value: v,
             color: colour,
             track: CupertinoDynamicColor.resolve(
-              GlassColors.progressTrack,
+              widget.trackColor ?? GlassColors.progressTrack,
               context,
             ),
-            stroke: ProgressMetrics.ringStroke,
+            stroke: widget.strokeWidth ?? ProgressMetrics.ringStroke,
             rtl: Directionality.of(context) == TextDirection.rtl,
           ),
         ),

@@ -42,6 +42,17 @@ import 'toast_request.dart';
 /// `ScaffoldMessenger` when there is one, otherwise a Material 3
 /// snackbar-styled surface in the overlay at the bottom.
 ///
+/// [context] need not be under a `Scaffold`: any context under the app's
+/// navigator works, and so does the navigator's own context, so a
+/// service with a `GlobalKey<NavigatorState>` can show one:
+///
+/// ```dart
+/// showGlassToast(navigatorKey.currentContext!, message: 'Saved');
+/// ```
+///
+/// (With GetX, `Get.context!` is that context.) [showGlassToastOn] takes
+/// the [NavigatorState] itself.
+///
 /// The [duration] the toast stays defaults to 4 seconds; null keeps the
 /// toast until dismissed. With [replace], this toast takes over at once:
 /// the shown one leaves and those still waiting are dropped.
@@ -91,7 +102,20 @@ GlassToastHandle showGlassToast(
       );
     }
   }
-  final overlay = Overlay.of(context, rootOverlay: true);
+  // The navigator's own context sits above its overlay, so a lookup
+  // from it finds none: use that navigator's overlay then.
+  final inOverlay = Overlay.maybeOf(context, rootOverlay: true);
+  final overlay =
+      inOverlay ?? Navigator.maybeOf(context, rootNavigator: true)?.overlay;
+  if (overlay == null) {
+    throw FlutterError.fromParts([
+      ErrorSummary('showGlassToast found no Overlay or Navigator.'),
+      ErrorHint(
+        'Pass a context under the app\'s navigator, or the navigator\'s '
+        'own context (navigatorKey.currentContext).',
+      ),
+    ]);
+  }
   final request = ToastRequest(
     message: message,
     icon: icon,
@@ -100,12 +124,39 @@ GlassToastHandle showGlassToast(
     glass: glass,
     mode: mode,
     material: effective == EffectiveGlassMode.material,
-    capturedThemes: InheritedTheme.capture(from: context, to: overlay.context),
+    // From above the overlay there is nothing to capture: the overlay
+    // already inherits every theme over its navigator.
+    capturedThemes: InheritedTheme.capture(
+      from: context,
+      to: inOverlay == null ? context : overlay.context,
+    ),
   );
   final queue = ToastQueue.of(overlay);
   replace ? queue.replace(request) : queue.add(request);
   return request;
 }
+
+/// [showGlassToast] from a [NavigatorState], e.g. `navigatorKey.currentState!`,
+/// for toasts fired from services or controllers with no widget context.
+GlassToastHandle showGlassToastOn(
+  NavigatorState navigator, {
+  required String message,
+  IconData? icon,
+  GlassToastAction? action,
+  Duration? duration = ToastMetrics.defaultDuration,
+  Glass? glass,
+  GlassRenderMode? mode,
+  bool replace = false,
+}) => showGlassToast(
+  navigator.context,
+  message: message,
+  icon: icon,
+  action: action,
+  duration: duration,
+  glass: glass,
+  mode: mode,
+  replace: replace,
+);
 
 /// Wraps the `ScaffoldMessenger`'s controller as a [GlassToastHandle].
 class _SnackBarHandle implements GlassToastHandle {

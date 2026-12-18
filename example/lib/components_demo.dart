@@ -58,7 +58,7 @@ class _ComponentsDemoState extends State<ComponentsDemo> {
   _Period _period = _Period.week;
   bool _wifi = true;
   double _volume = 0.6;
-  RangeValues _hours = const RangeValues(9, 17);
+  GlassRangeValues _hours = const GlassRangeValues(9, 17);
   double _brightness = 0.4;
   bool _toolbar = false;
   Color _flag = CupertinoColors.systemOrange;

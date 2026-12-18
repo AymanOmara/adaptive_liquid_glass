@@ -12,12 +12,12 @@ import '../api/hosts.dart';
 
 class _Harness extends StatefulWidget {
   const _Harness({
-    this.values = const RangeValues(0.2, 0.8),
+    this.values = const GlassRangeValues(0.2, 0.8),
     this.divisions,
     this.axis = Axis.horizontal,
   });
 
-  final RangeValues values;
+  final GlassRangeValues values;
 
   final int? divisions;
 
@@ -28,8 +28,8 @@ class _Harness extends StatefulWidget {
 }
 
 class _HarnessState extends State<_Harness> {
-  late RangeValues values = widget.values;
-  final List<RangeValues> ends = [];
+  late GlassRangeValues values = widget.values;
+  final List<GlassRangeValues> ends = [];
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -45,7 +45,7 @@ class _HarnessState extends State<_Harness> {
   );
 }
 
-RangeValues _values(WidgetTester t) =>
+GlassRangeValues _values(WidgetTester t) =>
     t.state<_HarnessState>(find.byType(_Harness)).values;
 
 Finder get _thumbs => find.byType(GlassThumb);
@@ -125,10 +125,10 @@ void main() {
     shaderEnv();
     await t.pumpWidget(plainHost(const _Harness()));
     await _dragFrom(t, t.getCenter(_thumbs.at(0)), const Offset(250, 0));
-    expect(_values(t), const RangeValues(0.8, 0.8));
+    expect(_values(t), const GlassRangeValues(0.8, 0.8));
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(
-      plainHost(const _Harness(values: RangeValues(0.3, 0.6))),
+      plainHost(const _Harness(values: GlassRangeValues(0.3, 0.6))),
     );
     await _dragFrom(t, t.getCenter(_thumbs.at(1)), const Offset(-250, 0));
     expect(_values(t).end, _values(t).start);
@@ -153,14 +153,14 @@ void main() {
   testWidgets('overlapping thumbs: the drag direction picks', (t) async {
     shaderEnv();
     await t.pumpWidget(
-      plainHost(const _Harness(values: RangeValues(0.5, 0.5))),
+      plainHost(const _Harness(values: GlassRangeValues(0.5, 0.5))),
     );
     await _dragFrom(t, t.getCenter(_thumbs.at(0)), const Offset(50, 0));
     expect(_values(t).start, 0.5);
     expect(_values(t).end, greaterThan(0.6));
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(
-      plainHost(const _Harness(values: RangeValues(0.5, 0.5))),
+      plainHost(const _Harness(values: GlassRangeValues(0.5, 0.5))),
     );
     await _dragFrom(t, t.getCenter(_thumbs.at(1)), const Offset(-50, 0));
     expect(_values(t).end, 0.5);
@@ -239,7 +239,7 @@ void main() {
     shaderEnv();
     final s = t.ensureSemantics();
     await t.pumpWidget(
-      plainHost(const _Harness(values: RangeValues(0.5, 0.5))),
+      plainHost(const _Harness(values: GlassRangeValues(0.5, 0.5))),
     );
     expect(t.getSemantics(_thumbs.at(0)).increasedValue, '50%');
     expect(t.getSemantics(_thumbs.at(1)).decreasedValue, '50%');

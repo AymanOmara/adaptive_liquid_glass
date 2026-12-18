@@ -152,3 +152,56 @@ Future<GlassDialogAction?> showGlassAlert({
   chosen?.onPressed?.call();
   return chosen;
 }
+
+/// [showGlassAlert] that completes with the chosen action's
+/// [GlassDialogAction.value] instead of the action: null when the alert
+/// is dismissed without a choice, or the action has no value. Each
+/// action's value should be a `T` (or null).
+///
+/// ```dart
+/// final minutes = await showGlassValueAlert<int>(
+///   context: context,
+///   title: 'Remind me in',
+///   actions: const [
+///     GlassDialogAction(label: '5 minutes', value: 5),
+///     GlassDialogAction(label: '1 hour', value: 60),
+///     GlassDialogAction(label: 'Cancel', role: GlassButtonRole.cancel),
+///   ],
+/// );
+/// ```
+///
+/// Every argument is [showGlassAlert]'s; the action's `onPressed` still
+/// runs after the alert closes.
+Future<T?> showGlassValueAlert<T>({
+  required BuildContext context,
+  required String title,
+  String? message,
+  InlineSpan? messageSpan,
+  required List<GlassDialogAction> actions,
+  Widget? content,
+  Widget? icon,
+  bool? barrierDismissible,
+  GlassAlertActionOrder actionOrder = GlassAlertActionOrder.given,
+  bool useRootNavigator = true,
+  GlassRenderMode? mode,
+}) async {
+  final chosen = await showGlassAlert(
+    context: context,
+    title: title,
+    message: message,
+    messageSpan: messageSpan,
+    actions: actions,
+    content: content,
+    icon: icon,
+    barrierDismissible: barrierDismissible,
+    actionOrder: actionOrder,
+    useRootNavigator: useRootNavigator,
+    mode: mode,
+  );
+  final value = chosen?.value;
+  assert(
+    value == null || value is T,
+    'The chosen action\'s value is a ${value.runtimeType}, not a $T.',
+  );
+  return value is T ? value : null;
+}

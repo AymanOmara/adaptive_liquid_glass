@@ -10,6 +10,15 @@ class GlassSegment<T> {
     this.semanticLabel,
   });
 
+  /// Creates a segment labelled with plain [text], the common case:
+  /// `GlassSegment.text(value: Period.day, text: 'Day')` is the same as
+  /// `GlassSegment(value: Period.day, label: Text('Day'))`.
+  GlassSegment.text({
+    required this.value,
+    required String text,
+    this.semanticLabel,
+  }) : label = Text(text);
+
   /// The value the segment selects.
   final T value;
 

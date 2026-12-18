@@ -1,5 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart' show SearchBar;
+import 'package:material_ui/material_ui.dart' show IconButton, Icons, SearchBar;
 
 import '../core/cupertino_l10n.dart';
 import '../core/effective_glass_mode.dart';
@@ -35,6 +35,7 @@ class GlassSearchField extends StatefulWidget {
     this.placeholder,
     this.onChanged,
     this.onSubmitted,
+    this.onClear,
     this.autofocus = false,
     this.glass,
     this.mode,
@@ -57,6 +58,15 @@ class GlassSearchField extends StatefulWidget {
 
   /// Called when the user submits from the keyboard.
   final ValueChanged<String>? onSubmitted;
+
+  /// Called when the clear button empties the field, before [onChanged]
+  /// is called with ''. Deleting the text by hand calls only [onChanged],
+  /// so the two can be told apart.
+  ///
+  /// On the Material path a clear button is shown at the bar's end while
+  /// it has text, but only when this is set (Material's [SearchBar] has
+  /// none of its own).
+  final VoidCallback? onClear;
 
   /// Whether the field takes focus when shown.
   final bool autofocus;
@@ -110,6 +120,7 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
 
   void _clear() {
     _controller.clear();
+    widget.onClear?.call();
     widget.onChanged?.call('');
   }
 
@@ -135,6 +146,20 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       leading: const Icon(CupertinoIcons.search),
+      trailing: widget.onClear == null
+          ? null
+          : [
+              ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) => _controller.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        tooltip: cupertinoL10n(context).clearButtonLabel,
+                        onPressed: _clear,
+                      ),
+              ),
+            ],
     );
     return widget.materialBuilder?.call(context, bar) ?? bar;
   }

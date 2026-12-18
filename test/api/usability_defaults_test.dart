@@ -76,7 +76,7 @@ void main() {
       );
       expect(
         const GlassRangeSlider(
-          values: RangeValues(0, 1),
+          values: GlassRangeValues(0, 1),
           onChanged: null,
           tint: _red,
         ).tint,
@@ -119,7 +119,7 @@ void main() {
       );
       expect((slider.tint, slider.activeColor), (_red, _red));
       final range = const GlassRangeSlider(
-        values: RangeValues(0, 1),
+        values: GlassRangeValues(0, 1),
         onChanged: null,
         activeColor: _red,
       );

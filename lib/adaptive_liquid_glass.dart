@@ -13,10 +13,6 @@
 /// preloads the shaders in `main()`.
 library;
 
-// GlassRangeSlider.values is a RangeValues; re-exported so callers need
-// no material import.
-export 'package:material_ui/material_ui.dart' show RangeValues;
-
 export 'src/action_sheet/show_glass_action_sheet.dart';
 export 'src/activity_indicator/glass_activity_indicator.dart';
 export 'src/adaptive/glass_adaptive.dart';
@@ -34,6 +30,7 @@ export 'src/color_picker/glass_color_picker.dart';
 export 'src/context_menu/glass_context_menu.dart';
 export 'src/control_group/glass_control_group.dart';
 export 'src/controls/glass_range_slider.dart';
+export 'src/controls/glass_range_values.dart';
 export 'src/controls/glass_segment.dart';
 export 'src/controls/glass_segmented_control.dart';
 export 'src/controls/glass_slider.dart';
@@ -86,6 +83,7 @@ export 'src/list/glass_list_section.dart';
 export 'src/list/glass_list_tile.dart';
 export 'src/list/glass_plain_list.dart' hide PlainListScope;
 export 'src/list/glass_sidebar_list.dart';
+export 'src/list/glass_toggle_list_tile.dart';
 export 'src/list/sidebar_metrics.dart';
 export 'src/menu/glass_menu_button.dart';
 export 'src/menu/glass_menu_controller.dart' show GlassMenuController;

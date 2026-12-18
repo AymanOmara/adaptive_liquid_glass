@@ -4,6 +4,21 @@ import '../button/glass_button_role.dart';
 
 /// A button of a [showGlassAlert] alert, a [showGlassConfirmationDialog]
 /// or a `showGlassActionSheet`.
+///
+/// [value] is what `showGlassValueAlert` returns when this action is
+/// chosen, so a caller gets a typed answer instead of the action:
+///
+/// ```dart
+/// final keep = await showGlassValueAlert<bool>(
+///   context: context,
+///   title: 'Keep the draft?',
+///   actions: const [
+///     GlassDialogAction(label: 'Discard', value: false,
+///         role: GlassButtonRole.destructive),
+///     GlassDialogAction(label: 'Keep', value: true),
+///   ],
+/// );
+/// ```
 @immutable
 class GlassDialogAction {
   /// Creates an action.
@@ -13,6 +28,7 @@ class GlassDialogAction {
     this.onPressed,
     this.role = GlassButtonRole.none,
     this.tint,
+    this.value,
   });
 
   /// The button's label.
@@ -34,4 +50,11 @@ class GlassDialogAction {
   /// `.tint(_:)` on an alert, it colours the text, not the capsule. On
   /// the Material path it is the [TextButton]'s foreground.
   final Color? tint;
+
+  /// What `showGlassValueAlert` completes with when this action is chosen.
+  /// Ignored by the other dialogs, which return the action itself.
+  ///
+  /// Any object: an `int`, an enum value, a record. Actions of one alert
+  /// usually share a type, the `T` of `showGlassValueAlert<T>`.
+  final Object? value;
 }

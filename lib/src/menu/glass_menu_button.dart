@@ -66,7 +66,45 @@ class GlassMenuButton extends StatelessWidget {
     this.primaryAction,
     this.materialStyle,
     this.placement = GlassMenuPlacement.corner,
-  });
+  }) : builder = null;
+
+  /// A menu opened from any widget [builder] draws, e.g. a chip that
+  /// shows the current choice. The builder gets the callback that opens
+  /// the menu (on the Material path it toggles it):
+  ///
+  /// ```dart
+  /// GlassMenuButton.custom(
+  ///   semanticLabel: 'Playback speed',
+  ///   items: [
+  ///     for (final s in const [0.75, 1.0, 1.25, 1.5])
+  ///       GlassMenuItem(label: '${s}x', checked: s == speed,
+  ///           onSelected: () => setSpeed(s)),
+  ///   ],
+  ///   builder: (context, open) =>
+  ///       GlassChip(label: '${speed}x', onSelected: (_) => open()),
+  /// )
+  /// ```
+  ///
+  /// [GlassMenuItem.checked] marks the current choice with a checkmark on
+  /// both paths, as `PopupMenuButton.initialValue` does. The builder draws
+  /// the opener on both paths; [semanticLabel] is not added to it, so give
+  /// the opener its own label.
+  const GlassMenuButton.custom({
+    super.key,
+    required Widget Function(BuildContext context, VoidCallback open)
+    this.builder,
+    required this.items,
+    this.semanticLabel = 'More',
+    this.controller,
+    this.mode,
+    this.placement = GlassMenuPlacement.corner,
+  }) : icon = CupertinoIcons.ellipsis,
+       primaryAction = null,
+       materialStyle = null;
+
+  /// Draws the opener in place of the icon button; see
+  /// [GlassMenuButton.custom]. Null draws the icon button.
+  final Widget Function(BuildContext context, VoidCallback open)? builder;
 
   /// A Material [IconButton] style for 32-pt hosts: a 32-pt button with an
   /// 18-pt icon, no padding and a shrink-wrapped tap target.
@@ -118,6 +156,7 @@ class GlassMenuButton extends StatelessWidget {
             controller: controller,
             primaryAction: primaryAction,
             style: materialStyle,
+            builder: builder,
           )
         : GlassMenuAnchor(
             items: items,
@@ -125,6 +164,7 @@ class GlassMenuButton extends StatelessWidget {
             controller: controller,
             placement: placement,
             builder: (context, open) {
+              if (builder case final custom?) return custom(context, open);
               final button = GlassButton.icon(
                 onPressed: primaryAction ?? open,
                 icon: icon,

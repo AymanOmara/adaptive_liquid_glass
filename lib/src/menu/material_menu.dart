@@ -11,6 +11,7 @@ class _MaterialMenu extends StatefulWidget {
     this.controller,
     this.primaryAction,
     this.style,
+    this.builder,
   });
 
   final IconData icon;
@@ -19,6 +20,7 @@ class _MaterialMenu extends StatefulWidget {
   final GlassMenuController? controller;
   final VoidCallback? primaryAction;
   final ButtonStyle? style;
+  final Widget Function(BuildContext context, VoidCallback open)? builder;
 
   @override
   State<_MaterialMenu> createState() => _MaterialMenuState();
@@ -74,6 +76,7 @@ class _MaterialMenuState extends State<_MaterialMenu>
     builder: (context, controller, _) {
       void toggle() =>
           controller.isOpen ? controller.close() : controller.open();
+      if (widget.builder case final custom?) return custom(context, toggle);
       final primary = widget.primaryAction;
       if (primary == null) {
         return IconButton(

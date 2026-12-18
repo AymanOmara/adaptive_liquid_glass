@@ -26,7 +26,27 @@ class GlassActivityIndicator extends StatelessWidget {
     this.animating = true,
     this.mode,
     this.semanticLabel,
-  }) : assert(radius > 0, 'radius must be positive');
+  }) : assert(radius > 0, 'radius must be positive'),
+       _fit = false;
+
+  /// Creates an activity indicator that sizes itself to its parent: its
+  /// diameter is the smaller side of the box it is given, e.g. a 16-pt
+  /// slot in a loading button. Without a bounded box (an unconstrained
+  /// row) it keeps the default size.
+  ///
+  /// ```dart
+  /// SizedBox.square(dimension: 16, child: GlassActivityIndicator.fit())
+  /// ```
+  const GlassActivityIndicator.fit({
+    super.key,
+    this.color,
+    this.animating = true,
+    this.mode,
+    this.semanticLabel,
+  }) : radius = ProgressMetrics.circularSize / 2,
+       _fit = true;
+
+  final bool _fit;
 
   /// Half the spinner's diameter.
   final double radius;
@@ -46,7 +66,18 @@ class GlassActivityIndicator extends StatelessWidget {
   final String? semanticLabel;
 
   @override
-  Widget build(BuildContext context) => GlassModeBuilder(
+  Widget build(BuildContext context) {
+    if (!_fit) return _build(radius);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = constraints.biggest.shortestSide;
+        final r = side.isFinite && side > 0 ? side / 2 : radius;
+        return Center(child: _build(r));
+      },
+    );
+  }
+
+  Widget _build(double radius) => GlassModeBuilder(
     mode: mode,
     builder: (context, effective) => effective == EffectiveGlassMode.material
         ? SizedBox.square(
@@ -54,7 +85,11 @@ class GlassActivityIndicator extends StatelessWidget {
             child: CircularProgressIndicator(
               value: animating ? null : 0,
               color: color,
-              strokeWidth: ProgressMetrics.ringStroke,
+              // A thinner ring in a small slot, as Material's own small
+              // spinners are.
+              strokeWidth: radius < 10
+                  ? (radius * 2 / 8).clamp(1.5, ProgressMetrics.ringStroke)
+                  : ProgressMetrics.ringStroke,
               semanticsLabel: semanticLabel,
             ),
           )
