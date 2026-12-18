@@ -1,3 +1,20 @@
+## Unreleased
+
+- **Breaking:** the barrel no longer exports `material_ui`'s `RangeValues`, which clashed with `flutter/material.dart`'s in apps that import both. Use the new `GlassRangeValues` (the same type) or import `material_ui` yourself.
+- New `GlassMaterialBridge` for apps still on `package:flutter/material.dart` (`MaterialApp`, `GetMaterialApp`): put `builder: GlassMaterialBridge.builder` in the app once and the Material fallbacks, dialogs, pickers and sheets take the app's colour scheme, text theme, light or dark mode and locale, with no second theme or extra localization delegates. Under a `material_ui` app it does nothing. Material fallbacks now also work on a page with no `material_ui` `Material` above them.
+- New `showGlassTextInputAlert` and `showGlassTextPrompt`: an alert with one or more text fields (placeholder, starting text, keyboard type, max length, several lines, formatters). Its confirm button stays greyed out until `canConfirm` accepts the input (by default, until every field has text), and it completes with what was typed. Material: an `AlertDialog` with text fields. The alert also moves above the keyboard.
+- `GlassDialogAction.enabled`: a `ValueListenable<bool>` that greys an action out, for any alert or confirmation dialog, on both paths. `GlassDialogAction.value` with `showGlassValueAlert<T>` completes with the chosen action's value.
+- New `showGlassTimePicker`: the hour and minute wheels (AM/PM in 12-hour locales) in a glass sheet, following `alwaysUse24HourFormat` unless `use24HourFormat` says otherwise, with a `minuteInterval`. Material: `showTimePicker`. It takes and returns the new `GlassTimeOfDay`, so apps on either Material library can use it.
+- New `showGlassScrollableSheet`: its builder gets a `ScrollController` for the sheet's list. With the list at its top a drag down shrinks or closes the sheet, and a drag up grows it to its highest detent before the list scrolls. Material: a `DraggableScrollableSheet` snapping to the same detents.
+- New `GlassToggleListTile`: a list row with a title, subtitle, leading icon and a `GlassToggle`; tapping anywhere on the row flips it. Material: `SwitchListTile`.
+- New `GlassMenuButton.custom`: the menu opens from a child of your own (a speed chip), with `GlassMenuItem.checked` marking the current choice. Material: a `MenuAnchor` around the same child.
+- `GlassProgressIndicator` (bar and ring) takes `trackColor`, `size` and `strokeWidth`, on both paths.
+- `GlassSlider.label` shows a value bubble above the thumb while it is dragged (Material: the slider's value indicator), and `GlassSlider.compact` is a thin scrubber that fits a 24-point row.
+- `GlassSegment.text` takes a plain string label.
+- `GlassSearchField.onClear` is called when the clear button is tapped, apart from `onChanged('')`. On the Material path the field now shows a clear button when `onClear` is set.
+- `GlassActivityIndicator.fit` sizes the spinner to a small parent box.
+- `showGlassToast` takes a navigator's context (`Get.context`, a navigator key's), as well as one under a page, and the new `showGlassToastOn(navigator, ...)` needs no context at all.
+
 ## 0.9.3
 
 - The tab bar comparison video is re-recorded on the current build. SwiftUI's `TabView` and both Flutter modes, native and shader, now start and end together on press, tap and drag, in light and dark.
