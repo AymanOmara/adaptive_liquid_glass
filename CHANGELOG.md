@@ -1,4 +1,4 @@
-## Unreleased
+## 0.10.0
 
 - **Breaking:** the barrel no longer exports `material_ui`'s `RangeValues`, which clashed with `flutter/material.dart`'s in apps that import both. Use the new `GlassRangeValues` (the same type) or import `material_ui` yourself.
 - New `GlassMaterialBridge` for apps still on `package:flutter/material.dart` (`MaterialApp`, `GetMaterialApp`): put `builder: GlassMaterialBridge.builder` in the app once and the Material fallbacks, dialogs, pickers and sheets take the app's colour scheme, text theme, light or dark mode and locale, with no second theme or extra localization delegates. Under a `material_ui` app it does nothing. Material fallbacks now also work on a page with no `material_ui` `Material` above them. `flutter/material` widgets an app puts in the package's sheets, alerts and popovers (a `ListTile`, a `TextField`) find the `Material` they need, on both paths; before, they threw "No Material widget found".
