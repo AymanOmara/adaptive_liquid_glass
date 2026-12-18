@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../button/glass_button_role.dart';
@@ -29,6 +30,7 @@ class GlassDialogAction {
     this.role = GlassButtonRole.none,
     this.tint,
     this.value,
+    this.enabled,
   });
 
   /// The button's label.
@@ -57,4 +59,14 @@ class GlassDialogAction {
   /// Any object: an `int`, an enum value, a record. Actions of one alert
   /// usually share a type, the `T` of `showGlassValueAlert<T>`.
   final Object? value;
+
+  /// Whether the action can be pressed right now, for an action that
+  /// waits on input (Save greyed out while a field is empty). Null means
+  /// always enabled. The button listens and greys out while it is false.
+  ///
+  /// ```dart
+  /// final valid = ValueNotifier(false);
+  /// GlassDialogAction(label: 'Save', enabled: valid);
+  /// ```
+  final ValueListenable<bool>? enabled;
 }

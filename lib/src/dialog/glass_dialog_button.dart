@@ -32,9 +32,21 @@ class GlassDialogButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = action.enabled;
+    if (enabled == null) return _build(context, true);
+    return ValueListenableBuilder<bool>(
+      valueListenable: enabled,
+      builder: (context, on, _) => _build(context, on),
+    );
+  }
+
+  Widget _build(BuildContext context, bool enabled) {
     final destructive = action.role == GlassButtonRole.destructive;
     final colour = CupertinoDynamicColor.resolve(
-      action.tint ?? (destructive ? GlassSystemColors.red : GlassColors.label),
+      enabled
+          ? action.tint ??
+                (destructive ? GlassSystemColors.red : GlassColors.label)
+          : GlassColors.tertiaryLabel,
       context,
     );
     // At larger Dynamic Type the button grows and its label wraps.
@@ -65,9 +77,11 @@ class GlassDialogButton extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      // Only an action that can be disabled reports its state.
+      enabled: action.enabled == null ? null : enabled,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: ConstrainedBox(
           constraints: grows
               ? const BoxConstraints(minHeight: DialogMetrics.buttonHeight)

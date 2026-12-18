@@ -40,3 +40,23 @@ ButtonStyle? materialDialogActionStyle(
           : null);
   return colour == null ? null : TextButton.styleFrom(foregroundColor: colour);
 }
+
+/// The Material [TextButton] for [action] in an [AlertDialog]: pops the
+/// dialog with the action, and greys out while [GlassDialogAction.enabled]
+/// is false.
+Widget materialDialogActionButton(
+  BuildContext context,
+  GlassDialogAction action,
+) {
+  Widget button(bool enabled) => TextButton(
+    onPressed: enabled ? () => Navigator.of(context).pop(action) : null,
+    style: materialDialogActionStyle(context, action),
+    child: materialDialogActionLabel(context, action),
+  );
+  final enabled = action.enabled;
+  if (enabled == null) return button(true);
+  return ValueListenableBuilder<bool>(
+    valueListenable: enabled,
+    builder: (context, on, _) => button(on),
+  );
+}

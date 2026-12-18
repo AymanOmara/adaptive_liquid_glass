@@ -57,6 +57,7 @@ export 'src/dialog/glass_alert_action_order.dart';
 export 'src/dialog/glass_dialog_action.dart';
 export 'src/dialog/show_glass_alert.dart';
 export 'src/dialog/show_glass_confirmation_dialog.dart';
+export 'src/dialog/show_glass_text_input_alert.dart';
 export 'src/disclosure/glass_disclosure_group.dart';
 export 'src/empty_state/glass_empty_state.dart';
 export 'src/foreground/glass_backdrop_source.dart' show GlassBackdropSource;

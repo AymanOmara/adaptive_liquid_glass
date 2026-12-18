@@ -54,12 +54,7 @@ Future<GlassDialogAction?> showGlassConfirmationDialog({
         actionsOverflowDirection: VerticalDirection.down,
         actionsOverflowButtonSpacing: 8,
         actions: [
-          for (final a in actions)
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(a),
-              style: materialDialogActionStyle(context, a),
-              child: materialDialogActionLabel(context, a),
-            ),
+          for (final a in actions) materialDialogActionButton(context, a),
         ],
       ),
     );

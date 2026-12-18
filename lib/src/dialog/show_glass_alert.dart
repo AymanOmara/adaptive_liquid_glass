@@ -118,12 +118,7 @@ Future<GlassDialogAction?> showGlassAlert({
               )
             : content ?? text,
         actions: [
-          for (final a in ordered)
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(a),
-              style: materialDialogActionStyle(context, a),
-              child: materialDialogActionLabel(context, a),
-            ),
+          for (final a in ordered) materialDialogActionButton(context, a),
         ],
       ),
     );
