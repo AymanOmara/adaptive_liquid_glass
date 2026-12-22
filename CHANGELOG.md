@@ -1,3 +1,8 @@
+## 0.10.1
+
+- `GlassRefresh`: the spinner stays on screen for as long as the finger is down. When `onRefresh` completed mid-pull (at once, for one that only adds a bloc event) the spinner vanished under the finger and pulling on started the refresh again. Now, as with SwiftUI's `.refreshable`, a pull refreshes once, the spinner keeps turning until the released content is back at its place, and grabbing the content before that is still the same refresh.
+- The refresh spinner is measured spoke by spoke against iOS 26.4: the pull darkens the spokes one after the other to the full colour (they stopped at 58% of it), the refresh eases them into the turning spinner through half a turn, and the spinner shrinks away at the end instead of fading.
+
 ## 0.10.0
 
 - **Breaking:** the barrel no longer exports `material_ui`'s `RangeValues`, which clashed with `flutter/material.dart`'s in apps that import both. Use the new `GlassRangeValues` (the same type) or import `material_ui` yourself.

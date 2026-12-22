@@ -54,7 +54,7 @@ class GlassRefresh extends StatefulWidget {
   });
 
   /// Called once per pull past the threshold; the indicator stays until
-  /// the future completes.
+  /// the future completes and the finger lifts.
   final Future<void> Function() onRefresh;
 
   /// The scrollable to wrap.
@@ -102,6 +102,11 @@ class _GlassRefreshState extends State<GlassRefresh>
 
   /// The refresh started under the finger: the release settles the hold.
   bool _settlePending = false;
+
+  /// The refresh completed under the finger. As `UIRefreshControl`'s, the
+  /// spinner stays until the released content is back at its room, and a
+  /// finger that grabs the content before that is still in this refresh.
+  bool _endPending = false;
   bool _refreshing = false;
 
   /// From the trigger until the snap-back settles: the content is held
@@ -136,7 +141,7 @@ class _GlassRefreshState extends State<GlassRefresh>
 
   /// Follows the first scrollable below, which reports at depth 0 (the
   /// first finger on it comes before any of its notifications).
-  void _findScrollable() {
+  ScrollableState? _findScrollable() {
     ScrollableState? found;
     void visit(Element element) {
       if (found != null) return;
@@ -147,9 +152,10 @@ class _GlassRefreshState extends State<GlassRefresh>
       }
     }
 
-    if (!mounted) return;
+    if (!mounted) return null;
     context.visitChildElements(visit);
     _pullAdapter.attach(found);
+    return found;
   }
 
   void _findScrollableAfterFrame() =>
@@ -165,9 +171,9 @@ class _GlassRefreshState extends State<GlassRefresh>
     if (notification is ScrollStartNotification) {
       if (notification.dragDetails != null) {
         _dragging = true;
-        // A post-refresh snap-back keeps going under a new drag; the
-        // held content would jump otherwise.
-        if (!_holding) _controller.stop();
+        // The pull takes the spinner over; a post-refresh snap-back of
+        // the content keeps going under it, or the content would jump.
+        if (!_refreshing) _controller.stop();
         _travel = 0;
         _pull = math.max(
           0,
@@ -197,6 +203,7 @@ class _GlassRefreshState extends State<GlassRefresh>
         _endDrag();
       }
     }
+    if (_endPending && !_dragging) _endWhenBack();
     _updateProgress();
     return false;
   }
@@ -205,7 +212,7 @@ class _GlassRefreshState extends State<GlassRefresh>
   /// past the threshold the refresh starts at once, finger still down, as
   /// `UIRefreshControl`'s does (measured), with a haptic.
   void _updateProgress() {
-    if (!_dragging || _holding) return;
+    if (!_dragging || _refreshing) return;
     // The finger's travel past the top arms it too, at the travel UIKit
     // needs for its 173 pt: a scrollable with its own bouncing physics
     // keeps Flutter's friction, which holds the content back harder.
@@ -221,18 +228,53 @@ class _GlassRefreshState extends State<GlassRefresh>
   }
 
   void _endDrag() {
-    if (_settlePending) {
+    if (_endPending) {
+      _endWhenBack();
+    } else if (_settlePending) {
       _settlePending = false;
       _settle();
-    } else if (!_holding && !_refreshing) {
+    } else if (!_refreshing) {
       _snapBack();
     }
   }
 
+  /// Ends a refresh that completed under the finger once the released
+  /// content is back at the spinner's room; until then the bounce alone
+  /// carries the content.
+  void _endWhenBack() {
+    if (_overscroll.value <= RefreshMetrics.indicatorExtent) {
+      _snapBack();
+    } else if (_holding) {
+      setState(() {
+        _settlePending = false;
+        _holding = false;
+        _holdDepth.value = 0;
+      });
+    }
+  }
+
+  /// The finger lifted. When the refresh replaced the scrollable mid-pull
+  /// no scroll end comes; a completed refresh ends here then.
+  void _onPointerEnd(PointerEvent _) {
+    if (!_endPending) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_endPending) return;
+      final position = _findScrollable()?.position;
+      if (position != null &&
+          position.hasPixels &&
+          position.pixels < position.minScrollExtent) {
+        return;
+      }
+      _dragging = false;
+      _snapBack();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   /// Starts the refresh: the indicator spins at full pull until
-  /// [GlassRefresh.onRefresh] completes. Under the finger the content
-  /// stays where it is pulled to (held no higher than the spinner's
-  /// room); the release eases it into the hold.
+  /// [GlassRefresh.onRefresh] completes and the finger is up. Under the
+  /// finger the content stays where it is pulled to (held no higher than
+  /// the spinner's room); the release eases it into the hold.
   void _trigger() {
     setState(() {
       _refreshing = true;
@@ -246,7 +288,12 @@ class _GlassRefreshState extends State<GlassRefresh>
       _settle();
     }
     widget.onRefresh().whenComplete(() {
-      if (mounted) _snapBack();
+      if (!mounted) return;
+      if (_dragging) {
+        _endPending = true;
+      } else {
+        _snapBack();
+      }
     });
   }
 
@@ -268,6 +315,7 @@ class _GlassRefreshState extends State<GlassRefresh>
   /// Springs the progress back to 0, ending the refresh.
   void _snapBack() {
     _settlePending = false;
+    _endPending = false;
     if (_reduceMotion) {
       setState(() {
         _refreshing = false;
@@ -375,44 +423,49 @@ class _GlassRefreshState extends State<GlassRefresh>
   /// (the release's bounce returns into the hold, not past it), clipped
   /// to the wrapper; while held, the spinner rides up with content
   /// scrolled into, as UIKit's content inset carries it.
-  Widget _glass() => NotificationListener<ScrollNotification>(
-    onNotification: _onScroll,
-    child: AnimatedBuilder(
-      animation: Listenable.merge([_controller, _holdDepth, _overscroll]),
-      builder: (context, _) {
-        final overscroll = _overscroll.value;
-        final shift = math.max(0.0, _hold - math.max(0.0, overscroll));
-        return Stack(
-          children: [
-            ClipRect(
-              clipBehavior: shift == 0 ? Clip.none : Clip.hardEdge,
-              child: Transform.translate(
-                offset: Offset(0, shift),
-                child: _rubberBand(context, widget.child),
+  Widget _glass() => Listener(
+    onPointerUp: _onPointerEnd,
+    onPointerCancel: _onPointerEnd,
+    onPointerPanZoomEnd: _onPointerEnd,
+    child: NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_controller, _holdDepth, _overscroll]),
+        builder: (context, _) {
+          final overscroll = _overscroll.value;
+          final shift = math.max(0.0, _hold - math.max(0.0, overscroll));
+          return Stack(
+            children: [
+              ClipRect(
+                clipBehavior: shift == 0 ? Clip.none : Clip.hardEdge,
+                child: Transform.translate(
+                  offset: Offset(0, shift),
+                  child: _rubberBand(context, widget.child),
+                ),
               ),
-            ),
-            PositionedDirectional(
-              top:
-                  (widget.edgeOffset ?? MediaQuery.paddingOf(context).top) +
-                  (_holding ? math.min(0.0, overscroll) : 0),
-              start: 0,
-              end: 0,
-              height: RefreshMetrics.indicatorExtent,
-              child: IgnorePointer(
-                child: Center(
-                  child: GlassRefreshIndicator(
-                    progress: _controller.value,
-                    refreshing: _refreshing,
-                    color: widget.color,
-                    semanticLabel: widget.semanticLabel,
-                    mode: widget.mode,
+              PositionedDirectional(
+                top:
+                    (widget.edgeOffset ?? MediaQuery.paddingOf(context).top) +
+                    (_holding ? math.min(0.0, overscroll) : 0),
+                start: 0,
+                end: 0,
+                height: RefreshMetrics.indicatorExtent,
+                child: IgnorePointer(
+                  child: Center(
+                    child: GlassRefreshIndicator(
+                      progress: _controller.value,
+                      refreshing: _refreshing,
+                      color: widget.color,
+                      semanticLabel: widget.semanticLabel,
+                      mode: widget.mode,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     ),
   );
 }

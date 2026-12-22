@@ -1,5 +1,4 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoActivityIndicator, CupertinoDynamicColor;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDynamicColor;
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show CircularProgressIndicator;
 
@@ -8,11 +7,12 @@ import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
 import 'refresh_metrics.dart';
+import 'refresh_spinner.dart';
 
-/// iOS 26's pull to refresh indicator: the spinner's spokes revealed one
-/// by one and fading in with the pull (as `UIRefreshControl` does), and
-/// turning once refresh starts. Like SwiftUI's, it has no disk behind it
-/// and does not scale. Shown by [GlassRefresh] and [SliverGlassRefresh];
+/// iOS 26's pull to refresh indicator: the spinner's spokes darken one
+/// after the other with the pull (as `UIRefreshControl`'s do), turn once
+/// refresh starts and shrink away after it. Like SwiftUI's, it has no
+/// disk behind it. Shown by [GlassRefresh] and [SliverGlassRefresh];
 /// rarely built directly.
 ///
 /// ```dart
@@ -56,17 +56,12 @@ class GlassRefreshIndicator extends StatelessWidget {
     return Semantics(
       liveRegion: refreshing,
       label: refreshing ? semanticLabel ?? 'Refreshing' : null,
-      // SwiftUI's spokes darken with the pull (measured: about the pull's
-      // fraction of the threshold in opacity).
-      child: Opacity(
-        opacity: refreshing ? 1 : value,
-        child: GlassModeBuilder(
-          mode: mode,
-          builder: (context, effective) =>
-              effective == EffectiveGlassMode.material
-              ? _material(value)
-              : _spinner(context, value, reduceMotion),
-        ),
+      child: GlassModeBuilder(
+        mode: mode,
+        builder: (context, effective) =>
+            effective == EffectiveGlassMode.material
+            ? Opacity(opacity: refreshing ? 1 : value, child: _material(value))
+            : _spinner(context, value, reduceMotion),
       ),
     );
   }
@@ -87,25 +82,18 @@ class GlassRefreshIndicator extends StatelessWidget {
     ),
   );
 
-  Widget _spinner(BuildContext context, double value, bool reduceMotion) {
-    final spokes =
-        color ??
-        CupertinoDynamicColor.resolve(GlassColors.refreshSpinner, context);
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: RefreshMetrics.spinnerSize,
-        child: refreshing
-            ? CupertinoActivityIndicator(
-                color: spokes,
-                radius: RefreshMetrics.spinnerSize / 2,
-                animating: !reduceMotion,
-              )
-            : CupertinoActivityIndicator.partiallyRevealed(
-                color: spokes,
-                radius: RefreshMetrics.spinnerSize / 2,
-                progress: value,
+  Widget _spinner(BuildContext context, double value, bool reduceMotion) =>
+      ExcludeSemantics(
+        child: RefreshSpinner(
+          progress: value,
+          refreshing: refreshing,
+          color:
+              color ??
+              CupertinoDynamicColor.resolve(
+                GlassColors.refreshSpinner,
+                context,
               ),
-      ),
-    );
-  }
+          animate: !reduceMotion,
+        ),
+      );
 }

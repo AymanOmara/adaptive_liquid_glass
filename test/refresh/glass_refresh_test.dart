@@ -4,8 +4,8 @@ import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/core/swiftui_spring.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/refresh/refresh_metrics.dart';
+import 'package:adaptive_liquid_glass/src/refresh/refresh_spinner.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,6 +73,136 @@ void main() {
     completer.complete();
     await t.pumpAndSettle();
     expect(count, 1);
+  }, variant: ios);
+
+  testWidgets('a refresh that ends under the finger does not start again', (
+    t,
+  ) async {
+    shaderEnv();
+    var count = 0;
+    await t.pumpWidget(
+      _host(GlassRefresh(onRefresh: () async => count++, child: _list)),
+    );
+    await t.pump();
+    final gesture = await t.startGesture(
+      t.getCenter(find.byType(Scrollable).first),
+    );
+    // On past the threshold for 3 s, well after the snap-back settles.
+    for (var i = 0; i < 180; i++) {
+      await gesture.moveBy(Offset(0, i < 30 ? 30 : (i.isEven ? 2 : -2)));
+      await t.pump(_frame);
+    }
+    expect(count, 1);
+    // The spinner stays for the finger, not blinking out mid-pull.
+    GlassRefreshIndicator indicator() =>
+        t.widget(find.byType(GlassRefreshIndicator));
+    expect(indicator().refreshing, isTrue);
+    await gesture.up();
+    await t.pumpAndSettle();
+    expect(count, 1);
+    expect(indicator().refreshing, isFalse);
+    expect(indicator().progress, 0);
+    // The next pull refreshes again.
+    await _pullPast(t);
+    await t.pumpAndSettle();
+    expect(count, 2);
+  }, variant: ios);
+
+  testWidgets('a list replaced under the finger still ends the refresh', (
+    t,
+  ) async {
+    shaderEnv();
+    var version = 0;
+    await t.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (context, setState) => GlassRefresh(
+            onRefresh: () async => setState(() => version++),
+            child: KeyedSubtree(key: ValueKey(version), child: _list),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await _pullPast(t);
+    await t.pumpAndSettle();
+    expect(version, 1);
+    final indicator = t.widget<GlassRefreshIndicator>(
+      find.byType(GlassRefreshIndicator),
+    );
+    expect(indicator.refreshing, isFalse);
+    expect(indicator.progress, 0);
+  }, variant: ios);
+
+  // SwiftUI's .refreshable (iOS 26.4): grabbed 211 pt down, its count
+  // stayed 1 and the spinner kept turning.
+  testWidgets('grabbed again on its way back, it is the same refresh', (
+    t,
+  ) async {
+    shaderEnv();
+    var count = 0;
+    await t.pumpWidget(
+      _host(GlassRefresh(onRefresh: () async => count++, child: _list)),
+    );
+    await t.pump();
+    await _pullPast(t);
+    await t.pump(_frame);
+    // Grabbed again while the content is still on its way back.
+    final gesture = await t.startGesture(
+      t.getCenter(find.byType(Scrollable).first),
+    );
+    for (var i = 0; i < 20; i++) {
+      await gesture.moveBy(const Offset(0, 30));
+      await t.pump(_frame);
+    }
+    expect(count, 1);
+    expect(
+      t
+          .widget<GlassRefreshIndicator>(find.byType(GlassRefreshIndicator))
+          .refreshing,
+      isTrue,
+    );
+    await gesture.up();
+    await t.pumpAndSettle();
+    expect(count, 1);
+  }, variant: ios);
+
+  testWidgets('a refresh that ends under a second pull waits for the finger', (
+    t,
+  ) async {
+    shaderEnv();
+    var count = 0;
+    final completer = Completer<void>();
+    await t.pumpWidget(
+      _host(
+        GlassRefresh(
+          onRefresh: () {
+            count++;
+            return completer.future;
+          },
+          child: _list,
+        ),
+      ),
+    );
+    await t.pump();
+    await _pullPast(t);
+    await t.pump(const Duration(seconds: 1));
+    final gesture = await t.startGesture(
+      t.getCenter(find.byType(Scrollable).first),
+    );
+    for (var i = 0; i < 90; i++) {
+      if (i == 20) completer.complete();
+      await gesture.moveBy(Offset(0, i < 30 ? 30 : (i.isEven ? 2 : -2)));
+      await t.pump(_frame);
+    }
+    GlassRefreshIndicator indicator() =>
+        t.widget(find.byType(GlassRefreshIndicator));
+    expect(count, 1);
+    expect(indicator().refreshing, isTrue);
+    await gesture.up();
+    await t.pumpAndSettle();
+    expect(count, 1);
+    expect(indicator().refreshing, isFalse);
   }, variant: ios);
 
   testWidgets('a short pull does not refresh', (t) async {
@@ -428,10 +558,8 @@ void main() {
     await t.pump();
     await _pullPast(t);
     await t.pump();
-    final spinner = t.widget<CupertinoActivityIndicator>(
-      find.byType(CupertinoActivityIndicator),
-    );
-    expect(spinner.animating, isFalse);
+    final spinner = t.widget<RefreshSpinner>(find.byType(RefreshSpinner));
+    expect(spinner.animate, isFalse);
     completer.complete();
     await t.pumpAndSettle();
   }, variant: ios);
@@ -518,18 +646,15 @@ void main() {
       ),
       findsNothing,
     );
+    expect(t.getSize(find.byType(RefreshSpinner)), const Size.square(30));
+    // The spokes darken one by one, not the spinner as a whole.
     expect(
-      t.getSize(find.byType(CupertinoActivityIndicator)),
-      const Size.square(30),
-    );
-    // The spokes fade in with the pull.
-    final opacity = t.widget<Opacity>(
       find.descendant(
         of: find.byType(GlassRefreshIndicator),
         matching: find.byType(Opacity),
       ),
+      findsNothing,
     );
-    expect(opacity.opacity, 0.5);
   }, variant: ios);
 
   testWidgets('RTL: the indicator stays centred', (t) async {

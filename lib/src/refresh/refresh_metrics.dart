@@ -82,4 +82,54 @@ abstract final class RefreshMetrics {
   /// it moving rather than from rest, whatever the finger's speed (0.69
   /// and 0.73 in the two takes, finger moving down at release).
   static const double bounceLaunch = 0.71;
+
+  /// The spinner's spokes.
+  static const int spokeCount = 8;
+
+  /// The turning spinner's head spoke, as a share of the full colour the
+  /// pull ends on; each spoke behind it is [spokeStep] fainter. Measured
+  /// on iOS 26.4 (SwiftUI `.refreshable`, 60 fps recording).
+  static const double headSpoke = 0.577;
+
+  /// See [headSpoke].
+  static const double spokeStep = 0.082;
+
+  /// The critically damped spring (in 1/s) that takes the spokes from the
+  /// full colour to the turning spinner, through half a turn, once the
+  /// refresh starts. Measured with [headSpoke]: within 0.03 in opacity
+  /// and 7 degrees for the first 0.8 s.
+  static const double spinSettle = 6;
+
+  /// Each spoke's opacity by the pull's share of the threshold, measured
+  /// from a slow pull (iOS 26.4) and the same on the way back up.
+  static const List<(double, List<double>)> _reveal = [
+    (0.25, [0, 0, 0, 0, 0, 0, 0, 0]),
+    (0.354, [0.14, 0.021, 0, 0, 0, 0, 0, 0]),
+    (0.46, [0.27, 0.073, 0, 0, 0, 0, 0, 0]),
+    (0.556, [0.43, 0.2, 0, 0, 0, 0, 0, 0]),
+    (0.651, [0.6, 0.37, 0.12, 0, 0, 0, 0, 0]),
+    (0.698, [0.67, 0.46, 0.22, 0.01, 0, 0, 0, 0]),
+    (0.746, [0.75, 0.56, 0.36, 0.16, 0, 0, 0, 0]),
+    (0.799, [0.83, 0.68, 0.51, 0.38, 0.22, 0.073, 0, 0]),
+    (0.831, [0.86, 0.73, 0.61, 0.48, 0.36, 0.23, 0.1, 0]),
+    (0.862, [0.89, 0.79, 0.68, 0.58, 0.47, 0.37, 0.26, 0.17]),
+    (0.889, [0.91, 0.84, 0.76, 0.67, 0.6, 0.51, 0.42, 0.35]),
+    (0.915, [0.94, 0.88, 0.81, 0.76, 0.68, 0.62, 0.56, 0.5]),
+    (0.958, [0.97, 0.93, 0.89, 0.85, 0.82, 0.79, 0.75, 0.7]),
+    (1, [1, 0.97, 0.94, 0.94, 0.91, 0.89, 0.87, 0.86]),
+  ];
+
+  /// The opacity of spoke [index] (clockwise from the top) at [progress].
+  static double spokeReveal(int index, double progress) {
+    var (from, before) = _reveal.first;
+    if (progress <= from) return before[index];
+    for (final (to, after) in _reveal.skip(1)) {
+      if (progress <= to) {
+        final share = (progress - from) / (to - from);
+        return before[index] + (after[index] - before[index]) * share;
+      }
+      (from, before) = (to, after);
+    }
+    return before[index];
+  }
 }
