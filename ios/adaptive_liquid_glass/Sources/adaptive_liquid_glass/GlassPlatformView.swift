@@ -93,6 +93,12 @@ final class GlassPlatformView: NSObject, FlutterPlatformView {
   }
 }
 
+/// Rounds a pushed coordinate to 1/1024 pt. Dart subtracts the view's global
+/// position from the shape's, so while both scroll the same place comes out
+/// a few 1e-14 apart each frame; compared exactly, that would redraw the
+/// glass on every frame of a scroll that moved nothing inside the view.
+private func snapped(_ v: Double) -> Double { (v * 1024).rounded() / 1024 }
+
 /// One shape of a `setShapes` payload.
 @available(iOS 26.0, *)
 struct GlassSpec: Identifiable, Equatable {
@@ -124,9 +130,9 @@ struct GlassSpec: Identifiable, Equatable {
   init(fallbackId: Int, _ s: [String: Any], masks: [Int: UIImage] = [:]) {
     id = s["id"] as? Int ?? fallbackId
     frame = CGRect(
-      x: s["x"] as? Double ?? 0, y: s["y"] as? Double ?? 0,
-      width: s["w"] as? Double ?? 0, height: s["h"] as? Double ?? 0)
-    radius = s["radius"] as? Double ?? 0
+      x: snapped(s["x"] as? Double ?? 0), y: snapped(s["y"] as? Double ?? 0),
+      width: snapped(s["w"] as? Double ?? 0), height: snapped(s["h"] as? Double ?? 0))
+    radius = snapped(s["radius"] as? Double ?? 0)
     capsule = s["capsule"] as? Bool ?? false
     clear = (s["variant"] as? Int ?? 0) == 1
     tint = s["tint"] as? Int
@@ -135,7 +141,7 @@ struct GlassSpec: Identifiable, Equatable {
     opacity = s["opacity"] as? Double ?? 1
     if let g = s["glow"] as? [Double], g.count >= 5, g[3] > 0 {
       glow = GlassGlow(
-        center: CGPoint(x: g[0], y: g[1]), peak: g[2], sigma: g[3], lift: g[4],
+        center: CGPoint(x: snapped(g[0]), y: snapped(g[1])), peak: g[2], sigma: g[3], lift: g[4],
         saturation: g.count > 5 ? g[5] : 1, frost: g.count > 7 ? g[6] : 0,
         frostWhite: g.count > 7 ? g[7] : 1)
     } else {
@@ -147,7 +153,9 @@ struct GlassSpec: Identifiable, Equatable {
     var parsedFills: [GlassFill] = []
     var k = 0
     while k + 5 < f.count {
-      let frame = CGRect(x: f[k], y: f[k + 1], width: f[k + 2], height: f[k + 3])
+      let frame = CGRect(
+        x: snapped(f[k]), y: snapped(f[k + 1]),
+        width: snapped(f[k + 2]), height: snapped(f[k + 3]))
       let style: Int = Int(f[k + 5])
       parsedFills.append(
         GlassFill(id: parsedFills.count, frame: frame, opacity: f[k + 4], style: style))
@@ -160,7 +168,9 @@ struct GlassSpec: Identifiable, Equatable {
     while k + 8 < g.count {
       let key: Int = Int(g[k + 4])
       if let image: UIImage = masks[key] {
-        let frame = CGRect(x: g[k], y: g[k + 1], width: g[k + 2], height: g[k + 3])
+        let frame = CGRect(
+          x: snapped(g[k]), y: snapped(g[k + 1]),
+          width: snapped(g[k + 2]), height: snapped(g[k + 3]))
         let color: Int = Int(g[k + 5])
         let vibrant: Bool = g[k + 8] != 0
         parsedGlyphs.append(
@@ -357,7 +367,7 @@ struct GlassHostView: View {
     GlassEffectContainer(spacing: model.spacing) {
       ZStack(alignment: .topLeading) {
         if model.visible {
-          ForEach(model.shapes) { shapeView($0) }
+          ForEach(model.shapes) { GlassShapeView(spec: $0, unions: unions).equatable() }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -377,6 +387,20 @@ struct GlassHostView: View {
     let pressed = model.shapes.compactMap { $0.glow?.saturation }
     return pressed.count == model.shapes.count ? pressed.max() ?? 1 : 1
   }
+}
+
+/// One shape's glass. Equatable, so a push that changes one shape of a batch
+/// leaves the others' bodies alone.
+@available(iOS 26.0, *)
+struct GlassShapeView: View, Equatable {
+  let spec: GlassSpec
+  let unions: Namespace.ID
+
+  nonisolated static func == (a: GlassShapeView, b: GlassShapeView) -> Bool {
+    a.spec == b.spec && a.unions == b.unions
+  }
+
+  var body: some View { shapeView(spec) }
 
   @ViewBuilder private func shapeView(_ s: GlassSpec) -> some View {
     let base = ZStack(alignment: .topLeading) {
@@ -520,7 +544,8 @@ final class SwiftUIGlass {
     configured = true
     // UIKit traits under the host follow the app's brightness too, not the
     // system's (the SwiftUI colour scheme alone leaves them on the system).
-    host.overrideUserInterfaceStyle = dark ? .dark : .light
+    // Only on a change: pushes come every frame of an animation.
+    if model.dark != dark { host.overrideUserInterfaceStyle = dark ? .dark : .light }
     // Flutter animates; SwiftUI must not add its own transitions on top.
     var t = Transaction(animation: nil)
     t.disablesAnimations = true
@@ -627,6 +652,11 @@ final class GlassRootView: UIView {
   override func didMoveToWindow() {
     super.didMoveToWindow()
     onWindowChange?()
+    if window == nil {
+      // Frames off screen do not count: the wait starts over on return.
+      link?.invalidate()
+      link = nil
+    }
     start()
   }
 
