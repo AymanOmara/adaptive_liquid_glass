@@ -39,6 +39,7 @@ class _GlassPopoverAnchorState extends State<GlassPopoverAnchor> {
   Size _size = Size.zero;
 
   Future<void> _show() async {
+    if (_open) return;
     _size = (context.findRenderObject()! as RenderBox).size;
     final route = showGlassPopover<void>(
       context: context,

@@ -1,5 +1,5 @@
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
 import '../core/cupertino_l10n.dart';
@@ -53,7 +53,7 @@ class GlassMenuAnchor extends StatefulWidget {
 }
 
 class _GlassMenuAnchorState extends State<GlassMenuAnchor>
-    with SingleTickerProviderStateMixin
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver
     implements GlassMenuControllerHost {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
@@ -89,11 +89,25 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   /// How far a centred menu moves sideways to stay on screen.
   double _shift = 0;
 
+  /// The overlay the menu is drawn in, on screen.
+  Rect? _overlay;
+
   @override
   void initState() {
     super.initState();
     _open = AnimationController.unbounded(vsync: this);
     widget.controller?.attach(this);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!_portal.isShowing) return;
+    // A rotation or resize moves the opener: place the menu again once the
+    // page has been laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _portal.isShowing) setState(_place);
+    });
   }
 
   @override
@@ -107,6 +121,7 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller?.detach(this);
     _highlighted.dispose();
     _open.dispose();
@@ -121,11 +136,15 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
       ? Offset(_shift, -MenuMetrics.pickerOffset)
       : Offset.zero;
 
-  void _show() {
+  /// Where the menu hangs from, for the opener as it is laid out now.
+  void _place() {
     final box = context.findRenderObject()! as RenderBox;
-    _openerSize = box.size;
     final centre = box.localToGlobal(box.size.center(Offset.zero));
     final screen = MediaQuery.sizeOf(context);
+    _overlay = overlayRect(context);
+    final bounds = (Offset.zero & screen).intersect(
+      _overlay ?? Offset.zero & screen,
+    );
     _shift = 0;
     if (widget.placement == GlassMenuPlacement.centred) {
       _target = Alignment.center;
@@ -133,17 +152,25 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
       // An opener near a side would push the menu off screen.
       const half = MenuMetrics.width / 2;
       const margin = MenuMetrics.screenMargin;
-      if (screen.width >= MenuMetrics.width + 2 * margin) {
-        final x = centre.dx.clamp(margin + half, screen.width - margin - half);
+      if (bounds.width >= MenuMetrics.width + 2 * margin) {
+        final x = centre.dx.clamp(
+          bounds.left + margin + half,
+          bounds.right - margin - half,
+        );
         _shift = x - centre.dx;
       }
     } else {
       final below = centre.dy < screen.height * 0.6;
-      final x = centre.dx > screen.width / 2 ? 1.0 : -1.0;
+      final x = centre.dx > bounds.center.dx ? 1.0 : -1.0;
       // The menu opens over the button, from the button's own corner.
       _target = _follower = Alignment(x, below ? -1 : 1);
     }
     _anchorY = box.localToGlobal(_target.alongSize(box.size)).dy + _offset.dy;
+  }
+
+  void _show() {
+    _openerSize = (context.findRenderObject()! as RenderBox).size;
+    _place();
     _highlighted.value = null;
     setState(_portal.show);
     if (_reduceMotion) {
@@ -241,8 +268,8 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   );
 
   Widget _menu(BuildContext context) {
-    final span = menuSpan(context);
-    return Stack(
+    final span = menuSpan(context, _overlay);
+    final stack = Stack(
       children: [
         // Tapping outside closes the menu without reaching the page. For
         // assistive tech it is a labelled dismiss target, as a modal
@@ -298,6 +325,12 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
           ),
         ),
       ],
+    );
+    // Escape closes it, as a route's barrier does. The focus is taken only
+    // when nothing has it, so a field being typed in keeps the keyboard.
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _hide},
+      child: Focus(autofocus: true, includeSemantics: false, child: stack),
     );
   }
 }

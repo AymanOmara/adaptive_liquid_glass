@@ -157,7 +157,7 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
       _submenu = item;
       _submenuBottom = math.max(
         panel.size.height,
-        menuSpan(context).bottom - top,
+        menuSpan(context, overlayRect(context)).bottom - top,
       );
       _submenuTop = y * MenuMetrics.recededScale - MenuMetrics.verticalPadding;
     });
