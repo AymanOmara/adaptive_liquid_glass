@@ -284,7 +284,9 @@ class _AlertFieldsState extends State<_AlertFields> {
   void _submitted(int i) {
     if (i < _focus.length - 1) {
       _focus[i + 1].requestFocus();
-    } else if (widget.valid.value) {
+    } else if (widget.valid.value &&
+        // A second Return while the alert closes must not pop the page.
+        (ModalRoute.isCurrentOf(context) ?? true)) {
       Navigator.of(context).pop(widget.confirm);
     }
   }

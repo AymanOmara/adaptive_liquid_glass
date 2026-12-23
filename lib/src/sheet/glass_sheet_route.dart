@@ -108,7 +108,15 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
         mode: mode,
         contentSurface: contentSurface,
         scrollable: scrollable,
-        onDismiss: () => Navigator.of(context).pop(),
+        onDismiss: () {
+          // A drag can end after the app closed the sheet, or pushed
+          // something over it: never pop another route.
+          if (isCurrent) {
+            navigator?.pop();
+          } else if (isActive) {
+            navigator?.removeRoute(this);
+          }
+        },
         child: Builder(builder: builder),
       ),
     );

@@ -234,7 +234,12 @@ class _ZoomDragDismissState extends State<ZoomDragDismiss>
   Future<void> _dismiss([ZoomFrame? from]) async {
     if (_dismissing) return;
     final route = widget.route;
-    if (!route.isCurrent) return;
+    if (!route.isCurrent) {
+      // Something was pushed over the page mid-drag: do not leave it
+      // where the finger let go.
+      if (_drag != null) _springBack();
+      return;
+    }
     _dismissing = true;
     route.dismissFrom = from;
     await Navigator.maybePop(context);

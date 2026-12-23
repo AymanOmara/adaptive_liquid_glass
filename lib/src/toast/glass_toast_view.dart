@@ -19,6 +19,7 @@ class GlassToastView extends StatefulWidget {
     required this.request,
     required this.material,
     required this.onClosed,
+    required this.onAbandoned,
   });
 
   /// What the toast shows.
@@ -29,6 +30,10 @@ class GlassToastView extends StatefulWidget {
 
   /// Called once the toast has finished leaving the screen.
   final VoidCallback onClosed;
+
+  /// Called when the toast leaves the tree without having closed: its
+  /// overlay went away.
+  final VoidCallback onAbandoned;
 
   @override
   State<GlassToastView> createState() => _GlassToastViewState();
@@ -45,6 +50,7 @@ class _GlassToastViewState extends State<GlassToastView>
   bool _entered = false;
   bool _closing = false;
   bool _closed = false;
+  bool _acted = false;
 
   bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
 
@@ -112,6 +118,15 @@ class _GlassToastViewState extends State<GlassToastView>
     }
   }
 
+  /// Runs the action once: a second tap while the toast leaves is not a
+  /// second press.
+  void _act(VoidCallback action) {
+    if (_acted) return;
+    _acted = true;
+    action();
+    _close();
+  }
+
   void _finished() {
     if (_closed) return;
     _closed = true;
@@ -147,6 +162,7 @@ class _GlassToastViewState extends State<GlassToastView>
     _timer?.cancel();
     widget.request.animateOut = null;
     _show.dispose();
+    if (!_closed) widget.onAbandoned();
     super.dispose();
   }
 
@@ -202,6 +218,7 @@ class _GlassToastViewState extends State<GlassToastView>
       child: Semantics(
         container: true,
         liveRegion: true,
+        onDismiss: _close,
         child: LiquidGlass(
           glass: request.glass,
           mode: request.mode,
@@ -245,10 +262,7 @@ class _GlassToastViewState extends State<GlassToastView>
                     button: true,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        action.onPressed();
-                        _close();
-                      },
+                      onTap: () => _act(action.onPressed),
                       child: Padding(
                         padding: const EdgeInsets.all(
                           ToastMetrics.actionPadding,
@@ -278,7 +292,11 @@ class _GlassToastViewState extends State<GlassToastView>
 
   Widget _materialLayout(BuildContext context) {
     return Positioned(
-      bottom: MediaQuery.paddingOf(context).bottom + ToastMetrics.materialInset,
+      // Above the keyboard, which covers the bottom inset.
+      bottom:
+          MediaQuery.paddingOf(context).bottom +
+          MediaQuery.viewInsetsOf(context).bottom +
+          ToastMetrics.materialInset,
       left: ToastMetrics.materialInset,
       right: ToastMetrics.materialInset,
       child: AnimatedBuilder(
@@ -317,6 +335,7 @@ class _GlassToastViewState extends State<GlassToastView>
     return Semantics(
       container: true,
       liveRegion: true,
+      onDismiss: _close,
       child: Material(
         color: scheme.inverseSurface,
         elevation: ToastMetrics.materialElevation,
@@ -346,10 +365,7 @@ class _GlassToastViewState extends State<GlassToastView>
               ),
               if (action != null)
                 TextButton(
-                  onPressed: () {
-                    action.onPressed();
-                    _close();
-                  },
+                  onPressed: () => _act(action.onPressed),
                   style: TextButton.styleFrom(
                     foregroundColor: scheme.inversePrimary,
                   ),

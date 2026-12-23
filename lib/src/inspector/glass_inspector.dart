@@ -99,10 +99,26 @@ class _GlassInspectorState extends State<GlassInspector> {
 
   bool _syncScheduled = false;
 
+  /// Keeps the child's state as it moves between the two layouts.
+  final GlobalKey _childKey = GlobalKey();
+
   @override
   void didUpdateWidget(GlassInspector oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.isPresented != widget.isPresented) _scheduleSync();
+    _refreshSheet();
+  }
+
+  /// The sheet is another route: rebuild it with the owner's new content,
+  /// after the frame.
+  void _refreshSheet() {
+    final route = _route;
+    if (route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(_route, route) && route.isActive) {
+        route.changedExternalState();
+      }
+    });
   }
 
   @override
@@ -224,7 +240,8 @@ class _GlassInspectorState extends State<GlassInspector> {
         } else if (widget.isPresented != _open && compact) {
           _scheduleSync();
         }
-        if (compact) return widget.child;
+        final child = KeyedSubtree(key: _childKey, child: widget.child);
+        if (compact) return child;
         return GlassModeBuilder(
           mode: widget.mode,
           builder: (context, mode) {
@@ -233,17 +250,17 @@ class _GlassInspectorState extends State<GlassInspector> {
               children: [
                 Expanded(
                   // The column covers the trailing safe area.
-                  child: widget.isPresented
-                      ? MediaQuery(
-                          data: media.removePadding(
-                            removeLeft:
-                                Directionality.of(context) == TextDirection.rtl,
-                            removeRight:
-                                Directionality.of(context) == TextDirection.ltr,
-                          ),
-                          child: widget.child,
-                        )
-                      : widget.child,
+                  child: MediaQuery(
+                    data: media.removePadding(
+                      removeLeft:
+                          widget.isPresented &&
+                          Directionality.of(context) == TextDirection.rtl,
+                      removeRight:
+                          widget.isPresented &&
+                          Directionality.of(context) == TextDirection.ltr,
+                    ),
+                    child: child,
+                  ),
                 ),
                 _column(context, mode),
               ],

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../core/glass_colors.dart';
@@ -61,11 +63,13 @@ class GlassPopoverRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
+    final padding = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final page = iosPageText(
       CustomSingleChildLayout(
         delegate: GlassPopoverLayout(
           anchor: anchor,
-          padding: MediaQuery.paddingOf(context),
+          padding: padding.copyWith(bottom: math.max(padding.bottom, keyboard)),
           overlap: overlap,
         ),
         // Its own route scope, so screen readers start inside it.
@@ -105,6 +109,10 @@ class GlassPopoverRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    // Reduce Motion: fade without scaling.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return FadeTransition(opacity: animation, child: child);
+    }
     final curve = CurvedAnimation(parent: animation, curve: Curves.easeOut);
     return FadeTransition(
       opacity: curve,

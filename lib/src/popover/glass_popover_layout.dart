@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import 'popover_metrics.dart';
@@ -45,10 +47,14 @@ class GlassPopoverLayout extends SingleChildLayoutDelegate {
         below + childSize.height <= size.height - padding.bottom - m;
     final y = fitsBelow
         ? below
-        : (anchor.bottom - overlap - childSize.height).clamp(
-            padding.top + m,
-            size.height,
-          );
+        // Never under the bottom inset: the anchor itself may be behind
+        // the keyboard.
+        : math
+              .min(
+                anchor.bottom - overlap - childSize.height,
+                size.height - padding.bottom - m - childSize.height,
+              )
+              .clamp(padding.top + m, size.height);
     return Offset(x, y);
   }
 

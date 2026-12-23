@@ -67,6 +67,9 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
   _TipRoute? _route;
   bool _opening = false;
 
+  /// Whether the page holding [GlassPopoverTip.child] is the top route.
+  bool _onTop = true;
+
   GlassTipController get _controller =>
       widget.controller ?? (_local ??= GlassTipController());
 
@@ -78,14 +81,43 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A tip on a covered page waits: it would open over the other one.
+    _onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (_onTop) _scheduleOpen();
+  }
+
+  @override
   void didUpdateWidget(GlassPopoverTip oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _update();
     final old = oldWidget.controller ?? _local;
     if (!identical(old, _controller)) {
       old?.removeListener(_changed);
       _controller.addListener(_changed);
       _changed();
     }
+  }
+
+  /// Hands the open bubble the widget's new content.
+  void _update() {
+    final route = _route;
+    if (route == null ||
+        (identical(route.tip, widget.tip) &&
+            route.closeLabel == widget.closeLabel &&
+            route.mode == widget.mode)) {
+      return;
+    }
+    // After the frame: the route cannot be rebuilt during this build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(_route, route) || !route.isActive) return;
+      route
+        ..tip = widget.tip
+        ..closeLabel = widget.closeLabel
+        ..mode = widget.mode
+        ..changedExternalState();
+    });
   }
 
   @override
@@ -115,7 +147,7 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
   }
 
   void _open() {
-    if (_route != null || _controller.isDismissed) return;
+    if (_route != null || !_onTop || _controller.isDismissed) return;
     final box = context.findRenderObject() as RenderBox?;
     final navigator = Navigator.maybeOf(context);
     if (box == null || !box.hasSize || navigator == null) return;
@@ -177,9 +209,9 @@ class _TipRoute extends PopupRoute<void> {
   });
 
   final Rect anchor;
-  final GlassTip tip;
-  final String closeLabel;
-  final GlassRenderMode? mode;
+  GlassTip tip;
+  String closeLabel;
+  GlassRenderMode? mode;
   final VoidCallback onClose;
   final TextDirection textDirection;
   final CapturedThemes capturedThemes;

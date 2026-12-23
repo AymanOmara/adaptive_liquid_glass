@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart' show VerticalDragGestureRecognizer;
 import 'package:flutter/physics.dart';
 
@@ -220,6 +221,21 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     _spring(target, -v);
   }
 
+  /// The screen changed size (a rotation, a resized window): stay at the
+  /// same detent, which now has another height.
+  void _follow(List<double> old) {
+    final h = _height.value;
+    var rest = 0;
+    for (var i = 1; i < old.length; i++) {
+      if ((old[i] - h).abs() < (old[rest] - h).abs()) rest = i;
+    }
+    final target = _stops[rest];
+    // After the frame: the controller's listeners cannot rebuild during it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _height.value = target;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -277,13 +293,19 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
             ? SheetMetrics.grabberTop +
                   (widget.grabberSize?.height ?? SheetMetrics.grabberHeight)
             : 0);
-    _stops = [
+    final heights = [
       for (final d in widget.detents)
         d.resolve(size, top, chrome: chrome).clamp(0.0, cap),
-    ]..sort();
+    ];
+    final old = _stops;
+    _stops = [...heights]..sort();
     if (!_placed) {
-      _height.value = _stops[widget.initialDetent.clamp(0, _stops.length - 1)];
+      // initialDetent counts in the order the detents were given.
+      _height.value =
+          heights[widget.initialDetent.clamp(0, heights.length - 1)];
       _placed = true;
+    } else if (old.length == _stops.length && !listEquals(old, _stops)) {
+      _follow(old);
     }
     final medium = GlassSheetDetent.medium.resolve(size, top);
     final large = GlassSheetDetent.large.resolve(size, top);

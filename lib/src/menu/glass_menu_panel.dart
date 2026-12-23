@@ -76,17 +76,27 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
   @override
   void didUpdateWidget(covariant GlassMenuPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_submenu != null && !_contains(widget.items, _submenu!)) {
-      _submenu = null;
-      _recede.value = 0;
+    if (_submenu case final open?) {
+      // A parent that rebuilds hands over new item objects: stay on the
+      // submenu with the same label, showing its new rows.
+      _submenu =
+          _find(widget.items, (i) => identical(i, open)) ??
+          _find(widget.items, (i) => i.isSubmenu && i.label == open.label);
+      if (_submenu == null) _recede.value = 0;
     }
   }
 
-  static bool _contains(List<GlassMenuItem> items, GlassMenuItem item) =>
-      items.any(
-        (i) =>
-            identical(i, item) || (i.isSection && _contains(i.children, item)),
-      );
+  static GlassMenuItem? _find(
+    List<GlassMenuItem> items,
+    bool Function(GlassMenuItem) test,
+  ) {
+    for (final item in items) {
+      if (test(item)) return item;
+      final inside = item.isSection ? _find(item.children, test) : null;
+      if (inside != null) return inside;
+    }
+    return null;
+  }
 
   @override
   void dispose() {

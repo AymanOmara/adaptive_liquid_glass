@@ -79,6 +79,10 @@ class GlassDialogRoute extends PopupRoute<GlassDialogAction> {
   @override
   Duration get transitionDuration => const Duration(milliseconds: 250);
 
+  /// Keeps the content's state (what was typed) when the card starts or
+  /// stops scrolling as a whole.
+  final GlobalKey _contentKey = GlobalKey();
+
   @override
   Widget buildPage(
     BuildContext context,
@@ -99,7 +103,9 @@ class GlassDialogRoute extends PopupRoute<GlassDialogAction> {
               message: message,
               messageSpan: messageSpan,
               icon: icon,
-              content: content,
+              content: content == null
+                  ? null
+                  : KeyedSubtree(key: _contentKey, child: content!),
               platformOrder: platformOrder,
               actions: actions,
               confirmation: confirmation,

@@ -112,8 +112,17 @@ class GlassDialogCard extends StatelessWidget {
     ];
     final alertText = !confirmation || message != null;
     // At larger Dynamic Type the buttons grow too, so the whole card
-    // scrolls; otherwise only its text does.
-    final scrollsWhole = scale > 1;
+    // scrolls, as it does over the keyboard or with more buttons than fit
+    // the screen (below); otherwise only its text does.
+    final mustScroll = scale > 1 || MediaQuery.viewInsetsOf(context).bottom > 0;
+    // The card's height without its text and content, which give way.
+    final rows = side ? 1 : ordered.length;
+    final fixedHeight =
+        DialogMetrics.titleTop +
+        DialogMetrics.buttonsGap +
+        rows * DialogMetrics.buttonHeight +
+        (rows - 1) * DialogMetrics.buttonSpacing +
+        DialogMetrics.padding;
     final text = Padding(
       padding: EdgeInsetsDirectional.symmetric(
         horizontal: alertText ? DialogMetrics.textInset : 0,
@@ -160,7 +169,7 @@ class GlassDialogCard extends StatelessWidget {
         ],
       ),
     );
-    final card = GlassGroup(
+    Widget card(bool scrollsWhole) => GlassGroup(
       mode: mode,
       child: LiquidGlass(
         mode: mode,
@@ -222,6 +231,10 @@ class GlassDialogCard extends StatelessWidget {
         ),
       ),
     );
+    final sized = LayoutBuilder(
+      builder: (context, constraints) =>
+          card(mustScroll || fixedHeight > constraints.maxHeight),
+    );
     return SizedBox(
       width: confirmation
           ? DialogMetrics.dialogWidth
@@ -243,9 +256,9 @@ class GlassDialogCard extends StatelessWidget {
                   ),
                 ],
               ),
-              child: card,
+              child: sized,
             )
-          : card,
+          : sized,
     );
   }
 

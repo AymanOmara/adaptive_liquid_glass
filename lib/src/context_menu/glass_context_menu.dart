@@ -124,8 +124,12 @@ class _GlassContextMenuState extends State<GlassContextMenu>
     _scale.value = 1;
   }
 
+  /// With no rows to show there is no menu, as with SwiftUI's empty
+  /// `.contextMenu`.
+  bool get _empty => menuSections(widget.items).isEmpty;
+
   void _down() {
-    if (_effective() == EffectiveGlassMode.material) return;
+    if (_empty || _effective() == EffectiveGlassMode.material) return;
     _ticker.stop();
     _pressing = true;
     _pressedFor = 0;
@@ -158,26 +162,31 @@ class _GlassContextMenuState extends State<GlassContextMenu>
   }
 
   Future<void> _open(Offset at, double pressedScale) async {
-    if (!mounted) return;
+    if (!mounted || _empty) return;
     HapticFeedback.heavyImpact();
     final effective = _effective();
     final box = context.findRenderObject()! as RenderBox;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
     GlassMenuItem? chosen;
     if (effective == EffectiveGlassMode.material) {
-      final screen = MediaQuery.sizeOf(context);
+      // In the overlay's coordinates: a nested navigator's does not start
+      // at the screen's corner.
+      final overlay =
+          Navigator.of(context).overlay!.context.findRenderObject()!
+              as RenderBox;
+      final local = overlay.globalToLocal(at);
       chosen = await showMenu<GlassMenuItem>(
         context: context,
-        position: RelativeRect.fromLTRB(
-          at.dx,
-          at.dy,
-          screen.width - at.dx,
-          screen.height - at.dy,
-        ),
+        position: RelativeRect.fromSize(local & Size.zero, overlay.size),
         items: _popupItems(widget.items),
       );
     } else {
       final navigator = Navigator.of(context);
+      final rect =
+          box.localToGlobal(
+            Offset.zero,
+            ancestor: navigator.overlay!.context.findRenderObject(),
+          ) &
+          box.size;
       chosen = await navigator.push(
         GlassContextMenuRoute(
           preview: widget.child,

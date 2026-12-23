@@ -54,12 +54,25 @@ class ToastQueue {
       request: request,
       material: request.material,
       onClosed: () => _closed(request),
+      onAbandoned: () => _abandoned(request),
     );
     final entry = OverlayEntry(
       builder: (_) => request.capturedThemes?.wrap(view) ?? view,
     );
     _entry = entry;
     _overlay.insert(entry);
+  }
+
+  /// The overlay went away with [request] on it: complete it and the
+  /// waiting ones, which can no longer show.
+  void _abandoned(ToastRequest request) {
+    if (_current != request) return;
+    _entry = null;
+    _current = null;
+    request.complete();
+    for (final waiting in List.of(_pending)) {
+      remove(waiting);
+    }
   }
 
   void _closed(ToastRequest request) {

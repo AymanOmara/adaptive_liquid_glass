@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart'
     show
@@ -76,18 +78,33 @@ GlassToastHandle showGlassToast(
   if (effective == EffectiveGlassMode.material) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger != null) {
-      if (replace) messenger.clearSnackBars();
-      return _SnackBarHandle(
+      final waiting = _waitingSnackBars[messenger] ??= <_SnackBarHandle>{};
+      if (replace) {
+        // Cleared snack bars never report closing: complete them here.
+        for (final handle in List.of(waiting)) {
+          handle.drop();
+        }
+        messenger.clearSnackBars();
+      }
+      final handle = _SnackBarHandle(waiting);
+      waiting.add(handle);
+      handle.attach(
         messenger.showSnackBar(
           SnackBar(
-            content: Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon),
-                  const SizedBox(width: ToastMetrics.iconGap),
-                ],
-                Expanded(child: Text(message)),
-              ],
+            // Built only once this snack bar's turn comes.
+            content: Builder(
+              builder: (context) {
+                handle.onShown();
+                return Row(
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon),
+                      const SizedBox(width: ToastMetrics.iconGap),
+                    ],
+                    Expanded(child: Text(message)),
+                  ],
+                );
+              },
             ),
             action: action == null
                 ? null
@@ -96,10 +113,13 @@ GlassToastHandle showGlassToast(
                     onPressed: action.onPressed,
                   ),
             duration: duration ?? const Duration(days: 365),
+            // With an action a SnackBar would otherwise stay for good.
+            persist: duration == null,
             behavior: SnackBarBehavior.floating,
           ),
         ),
       );
+      return handle;
     }
   }
   // The navigator's own context sits above its overlay, so a lookup
@@ -158,20 +178,58 @@ GlassToastHandle showGlassToastOn(
   replace: replace,
 );
 
+/// Each messenger's snack bar toasts still waiting their turn.
+final Expando<Set<_SnackBarHandle>> _waitingSnackBars =
+    Expando<Set<_SnackBarHandle>>();
+
 /// Wraps the `ScaffoldMessenger`'s controller as a [GlassToastHandle].
 class _SnackBarHandle implements GlassToastHandle {
-  _SnackBarHandle(this._controller);
+  _SnackBarHandle(this._waiting);
 
-  final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _controller;
+  final Set<_SnackBarHandle> _waiting;
+  final Completer<void> _done = Completer<void>();
+  late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason>
+  _controller;
+  bool _shown = false;
   bool _dismissed = false;
 
-  @override
-  void dismiss() {
-    if (_dismissed) return;
-    _dismissed = true;
-    _controller.close();
+  void attach(
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason> controller,
+  ) {
+    _controller = controller;
+    controller.closed.then((_) => drop());
+  }
+
+  /// The snack bar is on screen; one dismissed while it waited closes
+  /// at once.
+  void onShown() {
+    if (_shown) return;
+    _shown = true;
+    _waiting.remove(this);
+    if (_dismissed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _controller.close());
+    }
+  }
+
+  /// Completes [closed] for a snack bar that is gone.
+  void drop() {
+    _waiting.remove(this);
+    if (!_done.isCompleted) _done.complete();
   }
 
   @override
-  Future<void> get closed => _controller.closed.then((_) {});
+  void dismiss() {
+    if (_dismissed || _done.isCompleted) return;
+    _dismissed = true;
+    // The messenger can only close the snack bar on screen: a waiting one
+    // completes now and closes as soon as its turn comes.
+    if (_shown) {
+      _controller.close();
+    } else {
+      drop();
+    }
+  }
+
+  @override
+  Future<void> get closed => _done.future;
 }

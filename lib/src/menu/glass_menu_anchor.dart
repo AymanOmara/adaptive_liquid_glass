@@ -65,6 +65,9 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   /// Whether a close is animating: gliding stops for it.
   bool _closing = false;
 
+  /// [open] ran during the close: open again once it has ended.
+  bool _reopen = false;
+
   // Created in initState: a lazy one first read in dispose would create
   // its ticker on a deactivated element.
   late final AnimationController _open;
@@ -141,17 +144,27 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   }
 
   Future<void> _hide() async {
-    if (!_portal.isShowing) return;
+    _reopen = false;
+    // A close under way is left to finish: restarting its animation would
+    // strand the first caller, and with it the chosen item.
+    if (!_portal.isShowing || _closing) return;
     _closing = true;
     _highlighted.value = null;
     if (!_reduceMotion) {
       await _open.animateTo(0, duration: MenuMetrics.close);
     }
     _closing = false;
-    if (mounted) setState(_portal.hide);
+    if (!mounted) return;
+    setState(_portal.hide);
+    if (_reopen) {
+      _reopen = false;
+      _show();
+    }
   }
 
   Future<void> _choose(GlassMenuItem item) async {
+    // The first choice wins; taps while it closes choose nothing.
+    if (_closing) return;
     await _hide();
     item.onSelected?.call();
   }
@@ -161,7 +174,11 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
 
   @override
   void open() {
-    if (!_portal.isShowing) _show();
+    if (_closing) {
+      _reopen = true;
+    } else if (!_portal.isShowing) {
+      _show();
+    }
   }
 
   @override
