@@ -54,6 +54,11 @@ import 'sheet_scroll.dart';
 /// follows `BottomSheetThemeData.dragHandleSize` (Material 3's 32 x 4),
 /// so [grabberSize] does not apply there.
 ///
+/// A glass sheet stays above the keyboard, as SwiftUI's does: it rises (no
+/// higher than the large detent), its content is inset by the keyboard,
+/// and it returns to its detent afterwards, so content needs no
+/// `viewInsets` padding of its own.
+///
 /// A glass sheet samples the page behind it, so at a partial detent the
 /// page shows, blurred, through the content. [contentSurface] makes the
 /// sheet opaque in that colour at every detent (on the Material path it is

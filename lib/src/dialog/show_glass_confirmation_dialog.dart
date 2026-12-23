@@ -16,7 +16,7 @@ import 'material_dialog_action_label.dart';
 /// with a secondary title and its [actions] stacked.
 ///
 /// As on iOS 26, a [GlassButtonRole.cancel] action is not drawn: a tap
-/// outside the card takes it. The returned future completes with the
+/// outside the card takes it (when it is the only action it is drawn). The returned future completes with the
 /// chosen action (the cancel action on a tap outside), after its
 /// `onPressed` has run. On the Material path it is a Material 3
 /// [AlertDialog] with the actions stacked.
@@ -42,6 +42,10 @@ Future<GlassDialogAction?> showGlassConfirmationDialog({
   for (final a in actions) {
     if (a.role == GlassButtonRole.cancel) cancel = a;
   }
+  final others = [
+    for (final a in actions)
+      if (a.role != GlassButtonRole.cancel) a,
+  ];
   GlassDialogAction? chosen;
   if (effective == EffectiveGlassMode.material) {
     chosen = await showDialog<GlassDialogAction>(
@@ -63,10 +67,8 @@ Future<GlassDialogAction?> showGlassConfirmationDialog({
     chosen = await navigator.push(
       GlassDialogRoute(
         title: title,
-        actions: [
-          for (final a in actions)
-            if (a.role != GlassButtonRole.cancel) a,
-        ],
+        // A cancel action on its own is drawn, or the card has no button.
+        actions: others.isEmpty ? actions : others,
         confirmation: true,
         mode: mode,
         capturedThemes: InheritedTheme.capture(

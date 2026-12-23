@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart' show VerticalDragGestureRecognizer;
@@ -16,6 +18,12 @@ import 'sheet_scroll.dart';
 /// drag between them, and is dismissed by a drag (or fling) below the
 /// lowest. Without detents it is as tall as its content and only drags
 /// down to dismiss.
+///
+/// The sheet stays above the keyboard: it rises by the keyboard's height,
+/// no higher than the large detent, its content is inset by it (so the
+/// content's `MediaQuery.viewInsets.bottom` is zero), and it returns to
+/// its detent when the keyboard goes. Dragging it down puts the keyboard
+/// away.
 class GlassSheetFrame extends StatefulWidget {
   /// Creates the frame.
   const GlassSheetFrame({
@@ -100,6 +108,10 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
   List<double> _stops = const [];
   double _contentHeight = 0;
 
+  /// The keyboard's height, and the highest a sheet may rise over it.
+  double _keyboard = 0;
+  double _limit = 0;
+
   bool get _sized => widget.detents.isEmpty;
 
   bool get _reduceMotion =>
@@ -123,11 +135,24 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
   @override
   bool get sheetExpanded => _sized
       ? _height.value <= 0.5
-      : _stops.isEmpty || _height.value >= _stops.last - 0.5;
+      : _stops.isEmpty || _raised(_height.value) >= _raised(_stops.last) - 0.5;
+
+  /// The height on screen of a sheet resting [height] tall: the keyboard
+  /// pushes it up as far as the large detent.
+  double _raised(double height) =>
+      math.max(height, math.min(height + _keyboard, _limit));
+
+  /// A drag down puts the keyboard away: the sheet cannot follow the
+  /// finger while the keyboard holds it up.
+  void _closeKeyboard() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (_keyboard > 0 && focus is! FocusScopeNode) focus?.unfocus();
+  }
 
   @override
   double sheetDragBy(double dy) {
     _height.stop();
+    if (dy > 0) _closeKeyboard();
     if (_sized) {
       // The sheet is offset down by _height; it rises no higher than 0.
       final next = _height.value + dy;
@@ -138,13 +163,15 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
       _height.value = next;
       return 0;
     }
-    final next = _height.value - dy;
+    // How much further up the sheet can visibly go: less with the keyboard
+    // holding it up, and then the rest of the drag is the list's.
     final top = _stops.last;
-    if (next > top) {
+    final room = _raised(top) - _raised(_height.value);
+    if (-dy > room) {
       _height.value = top;
-      return top - next;
+      return dy + room;
     }
-    _height.value = next;
+    _height.value -= dy;
     return 0;
   }
 
@@ -156,9 +183,18 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     ),
   );
 
-  Widget get _child => widget.scrollable
-      ? SheetScrollScope(controller: _scroll, child: widget.child)
-      : widget.child;
+  /// The content, inset by the keyboard. Its own `viewInsets` are cleared
+  /// so that nothing inside makes room for the keyboard a second time.
+  Widget _child(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: _keyboard),
+    child: MediaQuery.removeViewInsets(
+      context: context,
+      removeBottom: true,
+      child: widget.scrollable
+          ? SheetScrollScope(controller: _scroll, child: widget.child)
+          : widget.child,
+    ),
+  );
 
   void _spring(double target, double velocity) {
     if (_reduceMotion) {
@@ -181,6 +217,7 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
 
   void _drag(DragUpdateDetails d) {
     _height.stop();
+    if (d.delta.dy > 0) _closeKeyboard();
     if (_sized) {
       // Down only, with resistance upwards.
       final next = _height.value + d.delta.dy;
@@ -245,6 +282,8 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     final cap = factor == null
         ? size.height
         : (factor * size.height).clamp(0.0, size.height);
+    _keyboard = media.viewInsets.bottom;
+    _limit = size.height - top;
     final gestures = <Type, GestureRecognizerFactory>{
       if (widget.enableDrag)
         VerticalDragGestureRecognizer:
@@ -265,7 +304,7 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: cap < size.height - top ? cap : size.height - top,
+              maxHeight: math.min(cap + _keyboard, _limit),
             ),
             child: RawGestureDetector(
               gestures: gestures,
@@ -279,7 +318,7 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
                   glass: widget.glass,
                   mode: widget.mode,
                   contentSurface: widget.contentSurface,
-                  child: _child,
+                  child: _child(context),
                 ),
               ),
             ),
@@ -313,6 +352,10 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
       animation: _height,
       builder: (context, _) {
         final h = _height.value.clamp(0.0, cap);
+        // Below its lowest detent the sheet slides down whole, as iOS's
+        // does: shrinking it would squeeze its content.
+        final shown = math.max(_raised(h), _raised(_stops.first));
+        final sunk = shown - _raised(h);
         final expansion = sheetExpansion(
           h,
           _stops,
@@ -321,21 +364,24 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
         );
         return Align(
           alignment: Alignment.bottomCenter,
-          child: SizedBox(
-            height: h,
-            width: size.width,
-            child: RawGestureDetector(
-              gestures: gestures,
-              behavior: HitTestBehavior.opaque,
-              child: GlassSheet(
-                showGrabber: widget.showGrabber,
-                cornerRadius: widget.cornerRadius,
-                grabberSize: widget.grabberSize,
-                expansion: expansion,
-                glass: widget.glass,
-                mode: widget.mode,
-                contentSurface: widget.contentSurface,
-                child: _child,
+          child: Transform.translate(
+            offset: Offset(0, sunk),
+            child: SizedBox(
+              height: shown,
+              width: size.width,
+              child: RawGestureDetector(
+                gestures: gestures,
+                behavior: HitTestBehavior.opaque,
+                child: GlassSheet(
+                  showGrabber: widget.showGrabber,
+                  cornerRadius: widget.cornerRadius,
+                  grabberSize: widget.grabberSize,
+                  expansion: expansion,
+                  glass: widget.glass,
+                  mode: widget.mode,
+                  contentSurface: widget.contentSurface,
+                  child: _child(this.context),
+                ),
               ),
             ),
           ),

@@ -135,6 +135,10 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    // iOS cross-fades under Reduce Motion instead of sliding.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return FadeTransition(opacity: curve, child: child);
+    }
     return SlideTransition(
       position: Tween(
         begin: const Offset(0, 1),

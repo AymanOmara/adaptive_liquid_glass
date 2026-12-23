@@ -112,9 +112,13 @@ class GlassDialogCard extends StatelessWidget {
     ];
     final alertText = !confirmation || message != null;
     // At larger Dynamic Type the buttons grow too, so the whole card
-    // scrolls, as it does over the keyboard or with more buttons than fit
-    // the screen (below); otherwise only its text does.
-    final mustScroll = scale > 1 || MediaQuery.viewInsetsOf(context).bottom > 0;
+    // scrolls, as it does over the keyboard, with a content widget (whose
+    // height is not known here) or with more buttons than fit the screen
+    // (below); otherwise only its text does.
+    final mustScroll =
+        content != null ||
+        scale > 1 ||
+        MediaQuery.viewInsetsOf(context).bottom > 0;
     // The card's height without its text and content, which give way.
     final rows = side ? 1 : ordered.length;
     final fixedHeight =

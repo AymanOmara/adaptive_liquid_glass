@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 
+import '../core/cupertino_l10n.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_render_mode.dart';
 import '../core/ios_page_text.dart';
@@ -98,19 +99,26 @@ class GlassDialogRoute extends PopupRoute<GlassDialogAction> {
         ),
         child: SafeArea(
           child: Center(
-            child: GlassDialogCard(
-              title: title,
-              message: message,
-              messageSpan: messageSpan,
-              icon: icon,
-              content: content == null
-                  ? null
-                  : KeyedSubtree(key: _contentKey, child: content!),
-              platformOrder: platformOrder,
-              actions: actions,
-              confirmation: confirmation,
-              mode: mode,
-              onAction: (a) => Navigator.of(context).pop(a),
+            // Screen readers announce the alert and keep to it.
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: cupertinoL10n(context).alertDialogLabel,
+              child: GlassDialogCard(
+                title: title,
+                message: message,
+                messageSpan: messageSpan,
+                icon: icon,
+                content: content == null
+                    ? null
+                    : KeyedSubtree(key: _contentKey, child: content!),
+                platformOrder: platformOrder,
+                actions: actions,
+                confirmation: confirmation,
+                mode: mode,
+                onAction: (a) => Navigator.of(context).pop(a),
+              ),
             ),
           ),
         ),
