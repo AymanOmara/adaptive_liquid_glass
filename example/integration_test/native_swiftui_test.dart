@@ -261,4 +261,99 @@ void main() {
     }
     expect(error, isA<MissingPluginException>());
   });
+
+  testWidgets('scrolling a page of native glass redraws none of it', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    // Members off whole points, so positions carry rounding noise.
+    Widget page(double first) => MediaQuery(
+      data: const MediaQueryData(size: Size(402, 874)),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SingleChildScrollView(
+          controller: scroll,
+          child: Column(
+            children: [
+              const SizedBox(height: 260.3),
+              for (var i = 0; i < 6; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10.7),
+                  child: GlassGroup(
+                    spacing: 12,
+                    mode: GlassRenderMode.native,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LiquidGlass(
+                          child: SizedBox(
+                            width: i == 0 ? first : 120.1,
+                            height: 50,
+                          ),
+                        ),
+                        const SizedBox(width: 8.3),
+                        const LiquidGlass(
+                          shape: GlassShape.rect(16),
+                          child: SizedBox(width: 60, height: 50),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 1200),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(120.1));
+    await settle(tester);
+
+    Future<Map<int, Map<Object?, Object?>>> states() async => {
+      for (final r in tester.allRenderObjects.whereType<RenderUiKitView>())
+        r.viewController.id: await state(
+          MethodChannel(
+            'adaptive_liquid_glass/native_glass_${r.viewController.id}',
+          ),
+        ),
+    };
+    final before = await states();
+    expect(before, hasLength(6));
+    for (final s in before.values) {
+      expect(s['visible'], true);
+      // Debug builds only: null would make the comparison below pass.
+      expect(s['publishes'], isA<int>());
+    }
+
+    // Every row stays on screen, so no view is dropped or made again.
+    for (var i = 1; i <= 60; i++) {
+      scroll.jumpTo(i * 3.1370001);
+      await tester.pump();
+    }
+    await settle(tester);
+    expect(scroll.offset, greaterThan(180));
+    final after = await states();
+    expect(after.keys, before.keys);
+    var pushes = 0;
+    for (final MapEntry(key: id, value: s) in after.entries) {
+      pushes += (s['pushes']! as int) - (before[id]!['pushes']! as int);
+      expect(s['publishes'], before[id]!['publishes'], reason: 'view $id');
+      expect(s['generation'], before[id]!['generation']);
+      expect(s['settled'], before[id]!['settled']);
+    }
+    // Messages Dart sent for nothing; the glass ignored them (above).
+    // ignore: avoid_print
+    print('SCROLL redundant setShapes: $pushes (6 views, 60 frames)');
+
+    // The counter does move when a shape does, and only for its view.
+    await tester.pumpWidget(page(150));
+    await settle(tester);
+    final grown = await states();
+    final changed = [
+      for (final id in after.keys)
+        if (grown[id]!['publishes'] != after[id]!['publishes']) id,
+    ];
+    expect(changed, hasLength(1));
+  });
 }

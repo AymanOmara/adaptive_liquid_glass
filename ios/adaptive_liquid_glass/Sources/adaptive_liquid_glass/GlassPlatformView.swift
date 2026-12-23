@@ -1,3 +1,4 @@
+import Combine
 import Flutter
 import SwiftUI
 import UIKit
@@ -501,10 +502,20 @@ final class SwiftUIGlass {
   private weak var root: GlassRootView?
   /// False until the creation payload has been applied.
   private var configured = false
+  #if DEBUG
+  /// Payloads received, and changes SwiftUI was told of (for `debugState`):
+  /// a payload that changes nothing must not add to the second.
+  private var pushes = 0
+  private var publishes = 0
+  private var publishWatch: AnyCancellable?
+  #endif
 
   init(root: GlassRootView) {
     self.root = root
     host = Self.makeHost(model, in: root)
+    #if DEBUG
+    publishWatch = model.objectWillChange.sink { [weak self] in self?.publishes += 1 }
+    #endif
   }
 
   private static func makeHost(
@@ -523,6 +534,9 @@ final class SwiftUIGlass {
   }
 
   func apply(_ args: [String: Any]) {
+    #if DEBUG
+    pushes += 1
+    #endif
     let m = args["masks"] as? [Any] ?? []
     let scale = root?.window?.screen.scale ?? UIScreen.main.scale
     for k in stride(from: 0, to: m.count - 3, by: 4) {
@@ -611,7 +625,7 @@ final class SwiftUIGlass {
   func debugState() -> [String: Any] {
     let v = host.view!
     let insets = v.safeAreaInsets
-    return [
+    var state: [String: Any] = [
       "hosted": v.superview != nil,
       "hostFrame": [v.frame.minX, v.frame.minY, v.frame.width, v.frame.height],
       "safeArea": [insets.top, insets.left, insets.bottom, insets.right],
@@ -628,6 +642,11 @@ final class SwiftUIGlass {
       },
       "unions": model.shapes.map { $0.union ?? -1 },
     ]
+    #if DEBUG
+    state["pushes"] = pushes
+    state["publishes"] = publishes
+    #endif
+    return state
   }
 }
 

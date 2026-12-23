@@ -13,14 +13,16 @@ import XCTest
 
 class RunnerTests: XCTestCase {
 
-  func testGetPlatformVersion() {
+  func testGetEnvironmentReportsTheSystemVersion() {
     let plugin = AdaptiveLiquidGlassPlugin()
 
-    let call = FlutterMethodCall(methodName: "getPlatformVersion", arguments: [])
+    let call = FlutterMethodCall(methodName: "getEnvironment", arguments: nil)
 
     let resultExpectation = expectation(description: "result block must be called.")
     plugin.handle(call) { result in
-      XCTAssertEqual(result as! String, "iOS " + UIDevice.current.systemVersion)
+      XCTAssertEqual(
+        (result as? [String: Any])?["iosMajorVersion"] as? Int,
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
       resultExpectation.fulfill()
     }
     waitForExpectations(timeout: 1)
@@ -217,6 +219,25 @@ final class PickerPresentationTests: XCTestCase {
     try? await Task.sleep(nanoseconds: 300_000_000)
     XCTAssertNil(root.presentedViewController)
   }
+
+  func testAPresentationThatReachesTheScreenReportsTrue() async {
+    var shown: Bool?
+    GlassPhotosPicker.presentWhenSettled(UIViewController(), from: root, unless: { false }) {
+      shown = $0
+    }
+    await waitUntil { shown != nil }
+    XCTAssertEqual(shown, true)
+  }
+
+  /// UIKit drops it with only a log line.
+  func testAPresentationFromAWindowlessControllerReportsFalse() async {
+    var shown: Bool?
+    GlassPhotosPicker.presentWhenSettled(
+      UIViewController(), from: UIViewController(), unless: { false }
+    ) { shown = $0 }
+    await waitUntil { shown != nil }
+    XCTAssertEqual(shown, false)
+  }
 }
 
 /// The session's single reply: sent at once (not after the dismissal) so an
@@ -311,6 +332,44 @@ final class PickerReplyTests: XCTestCase {
     assertSingleEmptyReply(cancelled: false)
   }
 
+  /// A picker presented the way `pickPhotos` does, on screen.
+  private func pickedSession() async throws -> GlassPhotosPicker {
+    let session = try XCTUnwrap(
+      GlassPhotosPicker.present(
+        arguments: nil, result: { self.replies.append($0) }, importName: "import",
+        onEvent: nil, onFinish: { self.finishes += 1 }))
+    await waitUntil { session.shown && self.root.transitionCoordinator == nil }
+    XCTAssertTrue(session.shown)
+    XCTAssertTrue(root.presentedViewController is PHPickerViewController)
+    return session
+  }
+
+  /// No delegate hears of a dismissal by the app: the next `pickPhotos` asks
+  /// `answerIfGone`, which must also work while something holds the picker.
+  func testADismissalByTheAppIsAnsweredOnceByTheNextPick() async throws {
+    let session = try await pickedSession()
+    let held = try XCTUnwrap(root.presentedViewController)
+    session.answerIfGone() // still on screen
+    XCTAssertEqual(replies.count, 0)
+    root.dismiss(animated: false)
+    await waitUntil { held.presentingViewController == nil }
+    session.answerIfGone()
+    assertSingleEmptyReply(cancelled: false)
+    session.answerIfGone()
+    session.cancel()
+    assertSingleEmptyReply(cancelled: false)
+  }
+
+  /// Nobody asks again: the picker's release answers.
+  func testADismissalByTheAppIsAnsweredOnceThePickerIsReleased() async throws {
+    let session = try await pickedSession()
+    root.dismiss(animated: false)
+    await waitUntil { !self.replies.isEmpty }
+    assertSingleEmptyReply(cancelled: false)
+    session.answerIfGone()
+    assertSingleEmptyReply(cancelled: false)
+  }
+
   func testARePickRightAfterCancelPresentsOnceTheDismissalEnds() async {
     let (session, picker) = await shownSession()
     session.picker(picker, didFinishPicking: [])
@@ -325,3 +384,143 @@ final class PickerReplyTests: XCTestCase {
   }
 }
 
+/// A provider whose load never calls back by itself, even when cancelled.
+private final class StalledProvider: NSItemProvider, @unchecked Sendable {
+  private(set) var completion: ((URL?, Error?) -> Void)?
+  var onLoad: (() -> Void)?
+
+  override func loadFileRepresentation(
+    forTypeIdentifier typeIdentifier: String,
+    completionHandler: @escaping (URL?, Error?) -> Void
+  ) -> Progress {
+    completion = completionHandler
+    onLoad?()
+    return Progress(totalUnitCount: 1)
+  }
+}
+
+final class StalledImportTests: XCTestCase {
+  private func copies() -> Set<String> {
+    Set((try? FileManager.default.contentsOfDirectory(atPath: GlassPhotosPicker.directory.path)) ?? [])
+  }
+
+  func testCancelDuringAStalledLoadEndsTheImport() async throws {
+    let provider = StalledProvider()
+    provider.registerFileRepresentation(
+      forTypeIdentifier: UTType.jpeg.identifier, fileOptions: [], visibility: .all
+    ) { _ in nil }
+    let loading = expectation(description: "the load started")
+    provider.onLoad = { loading.fulfill() }
+    let before = copies()
+
+    let ended = expectation(description: "the import ended")
+    let task = Task {
+      defer { ended.fulfill() }
+      do {
+        _ = try await GlassPhotosPicker.importItem(
+          provider, index: 0, options: .init([:]), limits: .init()
+        ) { _ in }
+        XCTFail("expected CancellationError")
+      } catch {
+        XCTAssertTrue(error is CancellationError, "\(error)")
+      }
+    }
+    await fulfillment(of: [loading], timeout: 5)
+    task.cancel()
+    await fulfillment(of: [ended], timeout: 5)
+
+    // A callback that still comes is ignored: no second resume, no copy.
+    let late = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString + ".jpg")
+    try Data([0]).write(to: late)
+    defer { try? FileManager.default.removeItem(at: late) }
+    try XCTUnwrap(provider.completion)(late, nil)
+    XCTAssertEqual(copies(), before)
+  }
+}
+
+@MainActor
+final class NativeGlassUpdateTests: XCTestCase {
+  private func wait(_ seconds: Double) async {
+    try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+  }
+
+  @available(iOS 26.0, *)
+  private func payload(x: Double) -> [String: Any] {
+    [
+      "spacing": 8.0, "dark": false,
+      "shapes": [["id": 1, "x": x, "y": 24.0, "w": 120.0, "h": 50.0, "radius": 25.0] as [String: Any]],
+    ]
+  }
+
+  /// What a scroll sends for a shape that stays put in its view: its global
+  /// position less the view's, a few 1e-14 off.
+  func testRoundingNoiseDoesNotRepublishTheModel() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("native glass needs iOS 26") }
+    let root = GlassRootView(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
+    let glass = SwiftUIGlass(root: root)
+    func count(_ key: String) -> Int { glass.debugState()[key] as? Int ?? -1 }
+    glass.apply(payload(x: 37))
+    let first = count("publishes")
+    XCTAssertGreaterThan(first, 0)
+
+    let noisy = (0..<200).map { i -> Double in
+      let scrolled = 500 + Double(i) * 0.7310001
+      return (37 + scrolled) - scrolled
+    }
+    XCTAssertTrue(noisy.contains { $0 != 37 }, "the offsets make no noise")
+    for x in noisy { glass.apply(payload(x: x)) }
+    XCTAssertEqual(count("pushes"), 201)
+    XCTAssertEqual(count("publishes"), first)
+
+    glass.apply(payload(x: 37.25)) // a real move still gets through
+    XCTAssertEqual(count("publishes"), first + 1)
+  }
+
+  func testTheSettleWaitRestartsWhenTheViewLeavesTheWindow() async throws {
+    let scene = try XCTUnwrap(
+      UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene)
+    let parent = UIViewController()
+    window.rootViewController = parent
+    window.makeKeyAndVisible()
+    defer { window.isHidden = true }
+
+    let root = GlassRootView(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
+    var settled = 0
+    root.onSettled = { settled += 1 }
+    parent.view.addSubview(root)
+    root.removeFromSuperview() // before the first display frame
+    await wait(0.5)
+    XCTAssertEqual(settled, 0, "frames off screen were counted")
+
+    parent.view.addSubview(root)
+    await wait(0.5)
+    XCTAssertEqual(settled, 1)
+    XCTAssertEqual(root.settledCount, 1)
+  }
+}
+
+final class PrivacyManifestTests: XCTestCase {
+  /// CocoaPods and SwiftPM bundle it under different names, so search.
+  func testTheBuiltAppCarriesThePluginsManifest() throws {
+    let roots = [Bundle(for: AdaptiveLiquidGlassPlugin.self), Bundle.main].map(\.bundleURL)
+    let manifests = roots.flatMap { root -> [URL] in
+      let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
+      return (files?.allObjects as? [URL] ?? []).filter {
+        $0.lastPathComponent == "PrivacyInfo.xcprivacy"
+          && $0.deletingLastPathComponent().lastPathComponent.hasPrefix("adaptive_liquid_glass")
+      }
+    }
+    let url = try XCTUnwrap(manifests.first, "no manifest in the built app")
+    let plist = try XCTUnwrap(
+      PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        as? [String: Any])
+    let apis = try XCTUnwrap(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+    let bootTime = apis.first {
+      $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategorySystemBootTime"
+    }
+    XCTAssertEqual(bootTime?["NSPrivacyAccessedAPITypeReasons"] as? [String], ["35F9.1"])
+    XCTAssertEqual(plist["NSPrivacyTracking"] as? Bool, false)
+  }
+}

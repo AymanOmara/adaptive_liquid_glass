@@ -50,7 +50,7 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
   private weak var pickerController: PHPickerViewController?
   private var importTask: Task<Void, Never>?
   /// The picker reached the screen.
-  private var shown = false
+  private(set) var shown = false
   /// Main-thread state for `progress`.
   private var throttle = ProgressThrottle()
   private var completed = 0
@@ -346,7 +346,7 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
 
   /// Loads, copies and converts one item into its own session directory;
   /// removes that directory if it fails or is cancelled.
-  nonisolated private static func importItem(
+  nonisolated static func importItem(
     _ provider: NSItemProvider, index: Int, options: Options, limits: Limits,
     report: @escaping @Sendable (Double?) async -> Void
   ) async throws -> [String: Any] {
