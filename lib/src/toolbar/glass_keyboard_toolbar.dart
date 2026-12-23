@@ -156,6 +156,9 @@ class _GlassKeyboardToolbarState extends State<GlassKeyboardToolbar>
   @override
   Widget build(BuildContext context) => OverlayPortal(
     controller: _portal,
+    // The keyboard's height is from the screen's bottom: a nested
+    // navigator's overlay may already end above it.
+    overlayLocation: OverlayChildLocation.rootOverlay,
     overlayChildBuilder: _bar,
     child: Focus(
       canRequestFocus: false,

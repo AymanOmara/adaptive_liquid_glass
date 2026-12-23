@@ -242,13 +242,14 @@ class GlassPlainListSection extends StatelessWidget {
   Widget _glassRow(BuildContext context, Widget row, Color? separator) {
     // The group's last visible row varies, so it draws its own hairline.
     if (row is GlassDisclosureGroup) {
-      return DisclosureSeparatorScope(child: row);
+      return DisclosureSeparatorScope(key: listRowKey(row), child: row);
     }
     final color = CupertinoDynamicColor.resolve(
       separator ?? GlassColors.plainListSeparator,
       context,
     );
     return Stack(
+      key: listRowKey(row),
       children: [
         row,
         // The hairline overlays the row's bottom edge, adding no height.
@@ -307,19 +308,21 @@ class GlassPlainListSection extends StatelessWidget {
 
   Widget _materialRow(BuildContext context, int i, Color? separator) {
     final row = children[i];
-    if (i == children.length - 1) return row;
+    // The last row is wrapped too, so it keeps its state when rows follow.
     return Column(
+      key: listRowKey(row),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         row,
-        Divider(
-          height: 1,
-          color: separator,
-          indent: hasLeading(row)
-              ? ListMetrics.materialLeadingInset
-              : ListMetrics.materialInset,
-        ),
+        if (i < children.length - 1)
+          Divider(
+            height: 1,
+            color: separator,
+            indent: hasLeading(row)
+                ? ListMetrics.materialLeadingInset
+                : ListMetrics.materialInset,
+          ),
       ],
     );
   }

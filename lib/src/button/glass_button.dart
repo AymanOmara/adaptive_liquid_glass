@@ -248,22 +248,7 @@ class GlassButton extends StatelessWidget {
       child: _content(m),
     );
     if (loading) {
-      content = Stack(
-        alignment: Alignment.center,
-        children: [
-          Opacity(opacity: 0, alwaysIncludeSemantics: true, child: content),
-          _ring == null
-              ? CupertinoActivityIndicator(
-                  radius: m.fontSize * 0.5,
-                  color: labelColor,
-                )
-              : CupertinoActivityIndicator.partiallyRevealed(
-                  radius: m.fontSize * 0.5,
-                  color: labelColor,
-                  progress: _ring!,
-                ),
-        ],
-      );
+      content = _spinning(content, m, labelColor);
     } else if (onPressed == null) {
       content = Opacity(opacity: 0.5, child: content);
     }
@@ -357,7 +342,8 @@ class GlassButton extends StatelessWidget {
         ),
       ),
     );
-    if (!active || loading) content = Opacity(opacity: 0.5, child: content);
+    if (loading) content = _spinning(content, m, color);
+    if (!active) content = Opacity(opacity: 0.5, child: content);
     return MergeSemantics(
       child: Semantics(
         label: semanticLabel,
@@ -365,7 +351,7 @@ class GlassButton extends StatelessWidget {
         button: active ? null : true,
         enabled: active ? null : false,
         child: GlassPressable(
-          onPressed: active && !loading ? effectiveOnPressed : null,
+          onPressed: active ? effectiveOnPressed : null,
           child: ConstrainedBox(
             constraints: _iconOnly
                 ? BoxConstraints.tightFor(
@@ -384,6 +370,22 @@ class GlassButton extends StatelessWidget {
       ),
     );
   }
+
+  /// The activity indicator in [content]'s place, which keeps its size and
+  /// label.
+  Widget _spinning(Widget content, GlassButtonMetrics m, Color? color) => Stack(
+    alignment: Alignment.center,
+    children: [
+      Opacity(opacity: 0, alwaysIncludeSemantics: true, child: content),
+      _ring == null
+          ? CupertinoActivityIndicator(radius: m.fontSize * 0.5, color: color)
+          : CupertinoActivityIndicator.partiallyRevealed(
+              radius: m.fontSize * 0.5,
+              color: color,
+              progress: _ring!,
+            ),
+    ],
+  );
 
   Widget _content(GlassButtonMetrics m) {
     if (child != null) return child!;

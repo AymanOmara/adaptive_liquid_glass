@@ -122,7 +122,10 @@ class GlassLabel extends StatelessWidget {
 
   String? get _titleText {
     final t = title;
-    return t is Text ? t.data : null;
+    if (t is! Text) return null;
+    return t.semanticsLabel ??
+        t.data ??
+        t.textSpan?.toPlainText(includePlaceholders: false);
   }
 
   Color _vibrant(BuildContext context, bool material) => material

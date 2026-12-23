@@ -93,6 +93,8 @@ class GlassSafeAreaBar extends StatefulWidget {
   State<GlassSafeAreaBar> createState() => _GlassSafeAreaBarState();
 }
 
+const _barKey = ValueKey('GlassSafeAreaBar.slot');
+
 class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
   Size _barSize = Size.zero;
 
@@ -165,14 +167,13 @@ class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
     }
     final page =
         widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor;
-    // The bar keeps the safe area on its own edge (it sits inside it) and
-    // loses the padding outer bars added on the others.
+    // The bar sits inside the safe area, so it must not pad for it again.
     final bar = MediaQuery(
       data: media.removePadding(
-        removeTop: widget.edge != GlassSafeAreaEdge.top,
-        removeBottom: widget.edge != GlassSafeAreaEdge.bottom,
-        removeLeft: !left,
-        removeRight: !right,
+        removeTop: true,
+        removeBottom: true,
+        removeLeft: true,
+        removeRight: true,
       ),
       child: MeasureSize(onSize: _measured, child: widget.bar),
     );
@@ -202,19 +203,24 @@ class _GlassSafeAreaBarState extends State<GlassSafeAreaBar> {
             child: TabBarScrollEdge(color: page),
           ),
         switch (widget.edge) {
+          // Keyed: the scroll edges above come and go, and the bar must
+          // not take over their place (and lose its state).
           GlassSafeAreaEdge.top => Positioned(
+            key: _barKey,
             left: padding.left,
             right: padding.right,
             top: padding.top,
             child: Align(alignment: Alignment(along, -1), child: bar),
           ),
           GlassSafeAreaEdge.bottom => Positioned(
+            key: _barKey,
             left: padding.left,
             right: padding.right,
             bottom: padding.bottom,
             child: Align(alignment: Alignment(along, 1), child: bar),
           ),
           _ => Positioned(
+            key: _barKey,
             top: padding.top,
             bottom: padding.bottom,
             left: left ? padding.left : null,

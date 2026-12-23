@@ -234,6 +234,9 @@ class _GlassTabBarState extends State<GlassTabBar>
             (_minimizer?.minimized ?? false)
         ? 1.0
         : 0.0;
+    // Minimizing would take a held bar from under the finger, leaving the
+    // press without an end: it waits for the release.
+    if (_held && target == 1) return;
     if (_reduceMotion) {
       _min.value = target;
       return;
@@ -368,6 +371,12 @@ class _GlassTabBarState extends State<GlassTabBar>
 
   bool _placed = false;
   bool _held = false;
+
+  /// The pressing pointer, whether it has lifted, and whether the press was
+  /// taken away (the system cancelled it, or a scroll claimed it).
+  int? _pointer;
+  bool _lifted = false;
+  bool _cancelled = false;
 
   /// Where the finger is, in visual slots.
   double _finger = 0;
@@ -578,6 +587,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   @override
   void didUpdateWidget(GlassTabBar old) {
     super.didUpdateWidget(old);
+    if (old.minimizeBehavior != widget.minimizeBehavior) _onMinimize();
     if (_held) return;
     if (old.selectedIndex != widget.selectedIndex) {
       final slot = _slot(widget.selectedIndex).toDouble();
@@ -703,8 +713,9 @@ class _GlassTabBarState extends State<GlassTabBar>
     }
     var slot = _nearestSlot;
     var index = _rtl ? _count - 1 - slot : slot;
-    // A spacer takes no selection: the lens goes back to the selected tab.
-    if (widget.items[index].isSpacer) {
+    // A spacer takes no selection, nor does a press taken away: the lens
+    // goes back to the selected tab.
+    if (_cancelled || widget.items[index].isSpacer) {
       index = widget.selectedIndex;
       slot = _slot(index);
     }
@@ -739,6 +750,8 @@ class _GlassTabBarState extends State<GlassTabBar>
       });
       WidgetsBinding.instance.ensureVisualUpdate();
     }
+    // A minimize that arrived during the press.
+    if (_minimizer?.minimized ?? false) _onMinimize();
   }
 
   /// Springs the pill (settling any lens) back to [GlassTabBar.selectedIndex].
@@ -1107,18 +1120,38 @@ class _GlassTabBarState extends State<GlassTabBar>
         onPanDown: _down,
         onPanUpdate: _drag,
         onPanEnd: (d) => _release(d.velocity.pixelsPerSecond.dx),
-        onPanCancel: () => _release(0),
-        child: AnimatedBuilder(
-          animation: Listenable.merge([
-            _x,
-            _press,
-            _grow,
-            _wobble,
-            _light,
-            _magnify,
-            _pillIn,
-          ]),
-          builder: (context, _) => _bar(_press.value, selected, indicator),
+        onPanCancel: () {
+          // A tap in a scroll view ends here too, with the finger lifted;
+          // a scroll claiming the press does not.
+          _cancelled |= !_lifted;
+          _release(0);
+        },
+        // Under the detector, so it hears the pointer first.
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (event) {
+            if (_held) return;
+            _pointer = event.pointer;
+            _lifted = _cancelled = false;
+          },
+          onPointerUp: (event) {
+            if (event.pointer == _pointer) _lifted = true;
+          },
+          onPointerCancel: (event) {
+            if (event.pointer == _pointer) _cancelled = true;
+          },
+          child: AnimatedBuilder(
+            animation: Listenable.merge([
+              _x,
+              _press,
+              _grow,
+              _wobble,
+              _light,
+              _magnify,
+              _pillIn,
+            ]),
+            builder: (context, _) => _bar(_press.value, selected, indicator),
+          ),
         ),
       ),
     );

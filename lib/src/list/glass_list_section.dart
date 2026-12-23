@@ -123,27 +123,36 @@ class GlassListSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           // The hairline overlays each row's bottom edge, adding no
-          // height, and skips the last row.
+          // height, and skips the last row. Each row is wrapped alike
+          // wherever it is, so it keeps its state as rows come and go.
           children: [
             for (var i = 0; i < children.length; i++)
-              i < children.length - 1 && children[i] is GlassDisclosureGroup
+              children[i] is GlassDisclosureGroup
                   // The group's last visible row varies, so it draws its
                   // own hairline below.
-                  ? DisclosureSeparatorScope(child: children[i])
-                  : i < children.length - 1
-                  ? Stack(
+                  ? DisclosureSeparatorScope(
+                      key: listRowKey(children[i]),
+                      draws: i < children.length - 1,
+                      child: children[i],
+                    )
+                  : Stack(
+                      key: listRowKey(children[i]),
+                      // The last row takes the section's constraints.
+                      fit: i < children.length - 1
+                          ? StackFit.loose
+                          : StackFit.passthrough,
                       children: [
                         children[i],
-                        PositionedDirectional(
-                          start: _separatorStart(children[i]),
-                          end: ListMetrics.separatorEnd,
-                          bottom: 0,
-                          height: ListMetrics.separatorThickness,
-                          child: ColoredBox(color: separator),
-                        ),
+                        if (i < children.length - 1)
+                          PositionedDirectional(
+                            start: _separatorStart(children[i]),
+                            end: ListMetrics.separatorEnd,
+                            bottom: 0,
+                            height: ListMetrics.separatorThickness,
+                            child: ColoredBox(color: separator),
+                          ),
                       ],
-                    )
-                  : children[i],
+                    ),
           ],
         ),
       ),

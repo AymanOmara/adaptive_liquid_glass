@@ -15,6 +15,7 @@ import '../core/ios_text.dart';
 import '../core/swiftui_spring.dart';
 import '../interaction/glass_pressable.dart';
 import '../list/glass_list_tile.dart';
+import '../list/list_leading.dart';
 import '../list/list_metrics.dart';
 import '../list/list_section_scope.dart';
 import 'disclosure_chevron.dart';
@@ -133,6 +134,9 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
   @override
   void didUpdateWidget(GlassDisclosureGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Cleared here: the tap recognizer is dropped during the build, too
+    // late for its cancel to rebuild the row.
+    if (!widget.enabled) _pressed = false;
     final wasExpanded = oldWidget.isExpanded ?? _internalExpanded;
     if (_expanded != wasExpanded) {
       _animateTo(_expanded);
@@ -240,9 +244,13 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _childrenMounted
-            ? _withSeparator(_labelRow(context), labelStart, separatorColor)
-            : _labelRow(context),
+        // Wrapped alike open or shut, so the row keeps its focus.
+        _withSeparator(
+          _labelRow(context),
+          labelStart,
+          separatorColor,
+          shown: _childrenMounted,
+        ),
         if (_childrenMounted)
           SizeTransition(
             sizeFactor: _sizeFactor,
@@ -275,14 +283,13 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (var i = 0; i < widget.children.length; i++)
-        i < widget.children.length - 1
-            ? _withSeparator(
-                _indented(widget.children[i]),
-                DisclosureMetrics.childIndent +
-                    _separatorStart(widget.children[i]),
-                separatorColor,
-              )
-            : _indented(widget.children[i]),
+        _withSeparator(
+          _indented(widget.children[i]),
+          DisclosureMetrics.childIndent + _separatorStart(widget.children[i]),
+          separatorColor,
+          shown: i < widget.children.length - 1,
+          key: listRowKey(widget.children[i]),
+        ),
     ],
   );
 
@@ -304,16 +311,26 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
 
   /// Overlays the hairline on a row's bottom edge, adding no height, as
   /// `GlassListSection` separates its rows.
-  Widget _withSeparator(Widget row, double start, Color color) => Stack(
+  Widget _withSeparator(
+    Widget row,
+    double start,
+    Color color, {
+    bool shown = true,
+    Key? key,
+  }) => Stack(
+    key: key,
+    // Without a hairline the row takes the column's constraints.
+    fit: shown ? StackFit.loose : StackFit.passthrough,
     children: [
       row,
-      PositionedDirectional(
-        start: start,
-        end: ListMetrics.separatorEnd,
-        bottom: 0,
-        height: ListMetrics.separatorThickness,
-        child: ColoredBox(color: color),
-      ),
+      if (shown)
+        PositionedDirectional(
+          start: start,
+          end: ListMetrics.separatorEnd,
+          bottom: 0,
+          height: ListMetrics.separatorThickness,
+          child: ColoredBox(color: color),
+        ),
     ],
   );
 

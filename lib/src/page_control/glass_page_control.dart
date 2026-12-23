@@ -82,6 +82,16 @@ class _GlassPageControlState extends State<GlassPageControl> {
   void initState() {
     super.initState();
     widget.controller?.addListener(_controllerChanged);
+    _readAfterLayout();
+  }
+
+  /// A controller has no page until its view is laid out, and laying out
+  /// notifies no one: a first page other than 0 is read after the frame.
+  void _readAfterLayout() {
+    if (widget.controller == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controllerChanged();
+    });
   }
 
   @override
@@ -92,6 +102,7 @@ class _GlassPageControlState extends State<GlassPageControl> {
       _lastControllerPage = null;
       _pending = null;
       widget.controller?.addListener(_controllerChanged);
+      _readAfterLayout();
     }
   }
 
@@ -121,7 +132,8 @@ class _GlassPageControlState extends State<GlassPageControl> {
   }
 
   int get _current =>
-      _pending ??
+      // Clamped: the count may shrink while the pages are on their way.
+      _pending?.clamp(0, widget.count - 1) ??
       _controllerPage ??
       widget.currentPage?.clamp(0, widget.count - 1) ??
       0;

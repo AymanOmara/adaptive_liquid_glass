@@ -65,7 +65,10 @@ class GlassScrollIndicators extends StatelessWidget {
   Widget build(BuildContext context) {
     // Flutter's own desktop scrollbar would draw a second bar (or one
     // where none is wanted).
+    // Keyed, so the scrollable keeps its position when the indicator that
+    // wraps it comes or goes.
     final quiet = ScrollConfiguration(
+      key: _ScrollableKey(context),
       behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
       child: child,
     );
@@ -99,4 +102,9 @@ class GlassScrollIndicators extends StatelessWidget {
             ),
     );
   }
+}
+
+/// One key per [GlassScrollIndicators] element.
+class _ScrollableKey extends GlobalObjectKey {
+  const _ScrollableKey(super.value);
 }

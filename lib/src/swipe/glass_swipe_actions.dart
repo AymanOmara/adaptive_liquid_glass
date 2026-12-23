@@ -103,6 +103,9 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   /// another closes it.
   late _SwipeGroup _active;
 
+  /// Keeps the row's state while the collapse wraps it.
+  final _rowKey = GlobalKey();
+
   /// The row's offset towards the trailing edge (negative reveals the
   /// trailing actions), in logical pixels.
   late final AnimationController _offset;
@@ -162,6 +165,10 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
 
   /// A full swipe has taken the row.
   bool _taken = false;
+
+  /// An action is being confirmed or is taking the row: its buttons still
+  /// show, but a second tap must not run it again.
+  bool _running = false;
 
   /// Finger travel still to drop before the row moves, past the touch
   /// slop the recognizer already took.
@@ -249,6 +256,8 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   @override
   void didUpdateWidget(GlassSwipeActions oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The open side's actions were taken away: nothing left to show.
+    if (_offset.value != 0 && _shown.isEmpty) _settle(0);
     if (widget.groupTag == oldWidget.groupTag) return;
     // An open row closes as it moves to its new group.
     _leaveGroup();
@@ -283,7 +292,9 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   }
 
   void _onActive() {
-    if (_active.value != this && _offset.value != 0) _settle(0);
+    // A row already closing (no drag target) is left alone: the active row
+    // may be leaving the tree, when nothing can be rebuilt.
+    if (_active.value != this && _offset.value != 0 && _drag != 0) _settle(0);
   }
 
   void _onScroll() {
@@ -537,7 +548,8 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   /// and moving outward fast enough.
   bool _takeIfFast(double velocity) {
     final offset = _offset.value;
-    if (!_pastFullSwipe ||
+    if (_running ||
+        !_pastFullSwipe ||
         velocity.sign != offset.sign ||
         velocity.abs() < SwipeMetrics.fullSwipeVelocity) {
       return false;
@@ -563,6 +575,16 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   }
 
   Future<void> _run(GlassSwipeAction action, {bool full = false}) async {
+    if (_running) return;
+    _running = true;
+    try {
+      await _perform(action, full);
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _perform(GlassSwipeAction action, bool full) async {
     final confirm = action.confirm;
     if (confirm != null) {
       // The row holds where it is while the app asks.
@@ -654,6 +676,7 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
               ),
             ),
       child: LayoutBuilder(
+        key: _rowKey,
         builder: (context, constraints) {
           _width = constraints.maxWidth;
           return GestureDetector(
@@ -705,13 +728,14 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
           child: Transform.translate(
             offset: Offset(_rtl ? -offset : offset, 0),
             // While open, a tap on the row closes it instead of reaching it.
-            child: open
-                ? GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _settle(0),
-                    child: AbsorbPointer(child: row),
-                  )
-                : row,
+            // Both wrappers stay when shut, so the row keeps its state.
+            child: GestureDetector(
+              behavior: open
+                  ? HitTestBehavior.opaque
+                  : HitTestBehavior.deferToChild,
+              onTap: open ? () => _settle(0) : null,
+              child: AbsorbPointer(absorbing: open, child: row),
+            ),
           ),
         ),
       ],
