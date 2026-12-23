@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../list/chevron_painter.dart';
 import 'disclosure_metrics.dart';
-
-part 'disclosure_chevron_painter.dart';
 
 /// Internal. The disclosure group's chevron: the list's stroked chevron,
 /// rotating a quarter turn to point down when the group expands.
@@ -27,7 +26,12 @@ class DisclosureChevron extends StatelessWidget {
     final chevron = SizedBox(
       width: DisclosureMetrics.chevronWidth,
       height: DisclosureMetrics.chevronHeight,
-      child: CustomPaint(painter: _ChevronPainter(color)),
+      child: CustomPaint(
+        painter: ChevronPainter(
+          color: color,
+          stroke: DisclosureMetrics.chevronStroke,
+        ),
+      ),
     );
     // The disclosure points into the content, so it mirrors in RTL; the
     // group then turns it the mirrored way to end pointing down either

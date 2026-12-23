@@ -50,7 +50,7 @@ void main() {
         }),
       ),
     );
-    expect(f.length, 736);
+    expect(f.length, 768);
     expect(f.sublist(0, 4), [1, 3, -2, 0]);
     expect(f.sublist(4, 8), [
       60,
@@ -557,7 +557,7 @@ void main() {
     // The inset is a length (x dpr 3).
     expect(f.sublist(432, 436), [0.5, 1, 12, 0.5]);
     expect(f.sublist(436, 440), [-3, 0, 0, 0]);
-    expect(f.sublist(440, 444), [3, 0.5, closeTo(0.047, 1e-9), 0]);
+    expect(f.sublist(440, 444), [3, 0.5, closeTo(0.047, 1e-9), anything]);
   });
 
   test('ambient colour packs into P after the M-O blocks (item 8)', () {
@@ -591,5 +591,47 @@ void main() {
     // variant's L at 300.
     expect(f.sublist(397, 400), [1.0, 0.5, 0.5]);
     expect(f.sublist(349, 352), [0, 0, 0]);
+  });
+
+  test('small material: uSmall per variant, flagged in R.w', () {
+    final c = GlassConstants.fromJson({
+      'regular': {
+        'smallMaterial': {
+          'saturation': 2,
+          'toneKnots': [0, 1, 2, 3, 4, 5, 6, 7, 8],
+          'toneLumaMix': 0.5,
+          'fillColor': '#FF0000',
+          'fillOpacity': 0.25,
+          'ambientLift': 0.75,
+        },
+      },
+    });
+    final f = packGlassUniforms(
+      frame([s(const Rect.fromLTWH(0, 0, 9, 9))], constants: c),
+    );
+    expect(f[443], 1);
+    expect(f.sublist(736, 752), [
+      for (var i = 0; i < 9; i++) i,
+      2,
+      0.5,
+      0.75,
+      1,
+      0,
+      0,
+      0.25,
+    ]);
+    // Clear has none: off, with its own tone and fill to blend toward.
+    final clear = c.clear;
+    expect(f[447], 0);
+    expect(f.sublist(752, 768), [
+      ...clear.toneKnots,
+      clear.saturation,
+      clear.toneLumaMix,
+      clear.ambientLift,
+      clear.fillColor.r,
+      clear.fillColor.g,
+      clear.fillColor.b,
+      clear.fillOpacity,
+    ]);
   });
 }

@@ -1,10 +1,10 @@
-import 'dart:ui' as ui;
+import '../shader/shader_program_loader.dart';
 
-import 'package:flutter/foundation.dart';
-
-/// Loads `tab_vibrancy.frag` once and shares it.
-class TabVibrancyProgram {
-  TabVibrancyProgram._();
+/// Loads `tab_vibrancy.frag` once and shares it. While [program] is `null`
+/// (loading, or a failed load) the labels
+/// keep flat colours.
+class TabVibrancyProgram extends ShaderProgramLoader {
+  TabVibrancyProgram._() : super(assetKey);
 
   /// The shared instance.
   static final TabVibrancyProgram instance = TabVibrancyProgram._();
@@ -12,45 +12,4 @@ class TabVibrancyProgram {
   /// Asset key of the shader inside this package.
   static const String assetKey =
       'packages/adaptive_liquid_glass/shaders/tab_vibrancy.frag';
-
-  final ValueNotifier<ui.FragmentProgram?> _program = ValueNotifier(null);
-  Future<void>? _loading;
-  bool _skipLoad = false;
-  int _debugLoadCalls = 0;
-
-  /// The loaded program, or `null` until [load] succeeds.
-  ValueListenable<ui.FragmentProgram?> get program => _program;
-
-  /// How many times [load] was called since [debugReset].
-  @visibleForTesting
-  int get debugLoadCalls => _debugLoadCalls;
-
-  /// Starts loading (idempotent). A failure leaves [program] `null` (the
-  /// labels then keep flat colours) and lets a later call retry.
-  Future<void> load() {
-    _debugLoadCalls++;
-    if (_skipLoad) return Future.value();
-    return _loading ??= ui.FragmentProgram.fromAsset(assetKey)
-        .then<void>((p) => _program.value = p)
-        .catchError((Object e, StackTrace s) {
-          _loading = null;
-          FlutterError.reportError(
-            FlutterErrorDetails(
-              exception: e,
-              stack: s,
-              library: 'adaptive_liquid_glass',
-              context: ErrorDescription('loading tab_vibrancy.frag'),
-            ),
-          );
-        });
-  }
-
-  /// Clears the loaded program. With [skipLoad], [load] does nothing.
-  @visibleForTesting
-  void debugReset({bool skipLoad = false}) {
-    _skipLoad = skipLoad;
-    _loading = null;
-    _program.value = null;
-    _debugLoadCalls = 0;
-  }
 }

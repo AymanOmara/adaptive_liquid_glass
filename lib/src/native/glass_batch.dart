@@ -48,6 +48,9 @@ import 'shader_glass_keep_out.dart';
 ///   Glass clipped away entirely, or not painted (`Offstage`, zero
 ///   opacity), is left out; other opacity between it and the batch is
 ///   applied to its glass.
+/// * **Shader glass**: once shader glass overlaps the batch (a shader tab bar
+///   over it, or a shader chip inside), all of its glass leaves: the view
+///   spans the whole batch and iOS would draw that shader glass grey.
 /// * **Overlays and other paths**: glass shown through an `OverlayPortal`
 ///   (menus, popovers) or a `CompositedTransformFollower`, in a different
 ///   brightness, or drawn by the shader or Material paths, is unaffected.
@@ -77,6 +80,24 @@ class _GlassBatchState extends State<GlassBatch> {
   /// Whether the view exists: only while some group draws through it.
   bool _hasClients = false;
 
+  @override
+  void initState() {
+    super.initState();
+    ShaderGlassKeepOut.instance.addListener(_onKeepOut);
+  }
+
+  /// Gives every group back once shader glass overlaps the batch: the one
+  /// view spans all of it, so it would grey that glass wherever it is.
+  void _onKeepOut() {
+    if (!mounted || _batch.closed) return;
+    final covers = nativeGlassWouldCover(
+      context.findRenderObject() as RenderBox?,
+      context: context,
+      descendants: true,
+    );
+    if (covers) _batch.close();
+  }
+
   void _onClients() {
     // Groups join while building, leave while unmounting and are given
     // back while painting, so this always runs inside some build or frame
@@ -85,6 +106,7 @@ class _GlassBatchState extends State<GlassBatch> {
     // always defer the rebuild to after the current frame.
     SchedulerBinding.instance
       ..addPostFrameCallback((_) {
+        _onKeepOut();
         if (!mounted || _hasClients == _batch.hasClients) return;
         setState(() => _hasClients = _batch.hasClients);
       })
@@ -93,6 +115,7 @@ class _GlassBatchState extends State<GlassBatch> {
 
   @override
   void dispose() {
+    ShaderGlassKeepOut.instance.removeListener(_onKeepOut);
     _batch.dispose();
     super.dispose();
   }
@@ -161,7 +184,7 @@ class GlassBatchScope extends InheritedWidget {
   /// it draws.
   static NativeGlassBatch? joinable(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<GlassBatchScope>();
-    if (scope == null) return null;
+    if (scope == null || scope.batch.closed) return null;
     if (!identical(Scrollable.maybeOf(context), scope.scrollable)) return null;
     if (GlassLayerOptOut.of(context)) return null;
     if (GlassGroupScope.maybeBrightnessOf(context) != scope.brightness) {
@@ -227,6 +250,23 @@ class NativeGlassBatch extends ChangeNotifier {
   /// Opacity animations between groups and the batch, listened to.
   Set<Listenable> _animations = {};
   bool _disposed = false;
+  bool _closed = false;
+
+  /// Whether the batch gave its groups back for good (see [close]).
+  bool get closed => _closed;
+
+  /// Gives every group back and takes no more: each draws its own view, or
+  /// shader glass where that would cover some.
+  void close() {
+    if (_disposed || _closed) return;
+    _closed = true;
+    final clients = [..._clients];
+    for (final c in clients) {
+      _detach(c);
+      c.eject();
+    }
+    if (clients.isNotEmpty) onClientsChanged();
+  }
 
   /// Whether any group draws through the batch.
   bool get hasClients => _clients.isNotEmpty;
@@ -237,7 +277,7 @@ class NativeGlassBatch extends ChangeNotifier {
 
   /// Adds [c].
   void add(NativeGlassBatchClient c) {
-    if (_disposed || _clients.contains(c)) return;
+    if (_disposed || _closed || _clients.contains(c)) return;
     _clients.add(c);
     final r = c.registry;
     _registries[c] = r;

@@ -322,6 +322,31 @@ void main() {
     expect(inScene(layer.painter!), isTrue);
   }, variant: android);
 
+  testWidgets('hidden glass leaves the layer and comes back', (t) async {
+    env();
+    final hidden = ValueNotifier(false);
+    addTearDown(hidden.dispose);
+    await t.pumpWidget(
+      app(
+        ValueListenableBuilder(
+          valueListenable: hidden,
+          builder: (_, offstage, child) =>
+              Offstage(offstage: offstage, child: child),
+          child: Center(child: button('page')),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final layer = backdrops(t).single.sharedLayer!;
+    expect(layer.debugLastPlan, hasLength(1));
+    hidden.value = true;
+    await t.pumpAndSettle();
+    expect(layer.debugLastPlan, isEmpty);
+    hidden.value = false;
+    await t.pumpAndSettle();
+    expect(layer.debugLastPlan, hasLength(1));
+  }, variant: android);
+
   // The sheet's glass is a sibling behind its content: on the layer the
   // glass draws after the route, so the content must be deferred too or
   // it ends up blurred beneath it.

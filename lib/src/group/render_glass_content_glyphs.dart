@@ -2,28 +2,27 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../shader/raster_snapshot_gate.dart';
 import 'glass_entry.dart';
 import 'glass_registry.dart';
+import 'registry_refresh.dart';
 
 /// See [GlassContentGlyphs].
-class RenderGlassContentGlyphs extends RenderProxyBox {
+class RenderGlassContentGlyphs extends RenderProxyBox with RegistryRefresh {
   /// Creates the render object.
   RenderGlassContentGlyphs({
     required this._entry,
-    required this.registry,
+    required GlassRegistry? registry,
     required this._enabled,
     required this._color,
     required this._gain,
     required this._reference,
     required this._vibrant,
     required this._devicePixelRatio,
-  });
-
-  /// The registry to refresh when the glyphs change.
-  GlassRegistry? registry;
+  }) {
+    this.registry = registry;
+  }
 
   GlassEntry? _entry;
 
@@ -34,7 +33,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
     if (attached) _entry?.glyphs.remove(this);
     _entry = value;
     if (attached) _entry?.glyphs.add(this);
-    _changed();
+    refreshRegistry();
   }
 
   bool _enabled;
@@ -46,7 +45,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
     _enabled = value;
     _drop();
     super.markNeedsPaint();
-    _changed();
+    refreshRegistry();
   }
 
   Color _color;
@@ -56,7 +55,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
   set color(Color value) {
     if (value == _color) return;
     _color = value;
-    _changed();
+    refreshRegistry();
   }
 
   double _gain;
@@ -66,7 +65,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
   set gain(double value) {
     if (value == _gain) return;
     _gain = value;
-    _changed();
+    refreshRegistry();
   }
 
   double _reference;
@@ -76,7 +75,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
   set reference(double value) {
     if (value == _reference) return;
     _reference = value;
-    _changed();
+    refreshRegistry();
   }
 
   bool _vibrant;
@@ -86,7 +85,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
   set vibrant(bool value) {
     if (value == _vibrant) return;
     _vibrant = value;
-    _changed();
+    refreshRegistry();
   }
 
   double _devicePixelRatio;
@@ -142,7 +141,6 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
   Size? _maskBoxSize;
   // Counts rasterisations, so a slow read-back never replaces a newer one.
   int _generation = 0;
-  Matrix4? _lastTransform;
 
   @override
   void markNeedsPaint() {
@@ -157,29 +155,17 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
     _stale = true;
   }
 
-  void _changed() {
-    if (!attached) return;
-    final r = registry;
-    if (r == null) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (attached) r.markNeedsPaint();
-    });
-    SchedulerBinding.instance.ensureVisualUpdate();
-  }
-
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _entry?.glyphs.add(this);
     RasterSnapshotGate.instance.addListener(markNeedsPaint);
-    _changed();
   }
 
   @override
   void detach() {
     _entry?.glyphs.remove(this);
     RasterSnapshotGate.instance.removeListener(markNeedsPaint);
-    registry?.markNeedsPaint();
     super.detach();
   }
 
@@ -197,7 +183,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
     if (!_active || child.needsCompositing) {
       if (_mask != null) {
         _drop();
-        _changed();
+        refreshRegistry();
       }
       _hidden.layer = null;
       super.paint(context, offset);
@@ -207,9 +193,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
     // Flutter draws the glyphs until native glass has their first mask; a
     // later mask replaces the last one there a frame on.
     if (_mask == null) super.paint(context, offset);
-    final t = getTransformTo(null);
-    if (_lastTransform != t) _changed();
-    _lastTransform = t;
+    refreshRegistryIfMoved();
   }
 
   void _rasterise(PaintingContext context, Offset offset, RenderBox child) {
@@ -248,7 +232,7 @@ class RenderGlassContentGlyphs extends RenderProxyBox {
       _maskKey = ++_nextKey;
       // The glyphs are unchanged: hide them without rasterising again.
       super.markNeedsPaint();
-      _changed();
+      refreshRegistry();
     });
   }
 }

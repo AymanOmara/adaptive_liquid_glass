@@ -20,9 +20,30 @@ const GlassConstants _standard = GlassConstants(
     toneLumaMix: 0.6,
     ambientMix: 0.18,
     ambientReach: 60,
-    smallToneKnots: [0, 0.1, 0.2, 0.3, 0.5, 0.611, 0.7142, 0.8538, 0.974],
+    smallToneKnots: [0, 0.1, 0.2, 0.3, 0.445, 0.5865, 0.6709, 0.7914, 0.9922],
     smallSizeLo: 32,
     smallSizeHi: 34,
+    // Fitted 2026-12-23 to `.glassEffect()` at 40 and 56 pt over flat greys
+    // and colours, stripes, text, a gradient and a photo (iOS 26.4). Below
+    // page level 0.2 iOS turns light glass dark, which this does not follow.
+    smallMaterial: GlassSmallMaterial(
+      saturation: 1.3461,
+      toneKnots: [
+        0.0,
+        0.3737,
+        0.4237,
+        0.5377,
+        0.6247,
+        0.6784,
+        0.7454,
+        0.7729,
+        0.8078,
+      ],
+      toneLumaMix: 0.1566,
+      fillColor: Color(0xFFFEFEFE),
+      fillOpacity: 0.5707,
+      ambientLift: 0.2275,
+    ),
     lensBand: 18.2615,
     lensStrength: -2.6351,
     lensDecay: 6.1712,
@@ -87,8 +108,7 @@ const GlassConstants _standard = GlassConstants(
     frostWideMixCentre: 0.908,
     frostWideSizeRef: 79.2109,
     frostWideSizeDrop: 2.7378,
-    // Task g13: fitted tone LUT plus a small-shape tone curve (steeper
-    // SwiftUI response below 32 pt half shorter side).
+    // Task g13: fitted tone LUT.
     toneKnots: [
       0,
       0.1917,
@@ -100,9 +120,29 @@ const GlassConstants _standard = GlassConstants(
       0.8537,
       0.9861,
     ],
-    smallToneKnots: [0, 0.0675, 0.3273, 0.4709, 0.8295, 0.92, 0.96, 0.985, 1],
     smallSizeLo: 32,
     smallSizeHi: 34,
+    // Fitted 2026-12-23 to `.glassEffect()` at 40 and 56 pt and to bar items
+    // over flat greys and colours, stripes, text, a gradient and a photo
+    // (iOS 26.4): #131313 over black.
+    smallMaterial: GlassSmallMaterial(
+      saturation: 2.1889,
+      toneKnots: [
+        0.2022,
+        0.3752,
+        0.5277,
+        0.9058,
+        1.1154,
+        1.3812,
+        1.4547,
+        1.9387,
+        2.0639,
+      ],
+      toneLumaMix: 0.8874,
+      fillColor: Color(0xFF080808),
+      fillOpacity: 0.7609,
+      ambientLift: 0.5587,
+    ),
     toneLift: 0.7708,
     toneLiftKnee: 0.9995,
     toneLiftSizeRef: 48.0387,

@@ -1,7 +1,7 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
+import 'package:adaptive_liquid_glass/src/core/ring_painter.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/progress/progress_metrics.dart';
-import 'package:adaptive_liquid_glass/src/progress/progress_ring_painter.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -154,8 +154,8 @@ void main() {
     );
     expect(t.getSize(paint), const Size(20, 20));
     final painter = t.widget<CustomPaint>(paint).painter;
-    expect(painter, isA<ProgressRingPainter>());
-    expect((painter as ProgressRingPainter).value, moreOrLessEquals(0.5));
+    expect(painter, isA<RingPainter>());
+    expect((painter as RingPainter).fraction, moreOrLessEquals(0.5));
   }, variant: ios);
 
   testWidgets("an indeterminate ring: iOS's activity spinner", (t) async {

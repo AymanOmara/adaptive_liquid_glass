@@ -100,17 +100,70 @@ EdgeInsets nativeOverhangFor(
 /// draws shader glass instead, which composites with its neighbour.
 ///
 /// Shader glass inside the group ([box]'s own descendants) is its own and
-/// never blocks it.
-bool nativeGlassWouldCover(RenderBox? box) {
+/// never blocks it, unless [descendants] is set. With [context] (the
+/// group's), glass on a page below the group's own (the tab bar under a
+/// sheet) does not block it either: iOS only moves what is painted after
+/// the native view.
+bool nativeGlassWouldCover(
+  RenderBox? box, {
+  BuildContext? context,
+  bool descendants = false,
+}) {
   if (box == null || !box.attached || !box.hasSize) return false;
+  final entries = ShaderGlassKeepOut.instance.entries;
+  if (entries.isEmpty) return false;
   final self = MatrixUtils.transformRect(
     box.getTransformTo(null),
     Offset.zero & box.size,
   );
-  for (final e in ShaderGlassKeepOut.instance.entries) {
-    if (!self.overlaps(e.value)) continue;
-    if (_isWithin(e.key, box)) continue;
+  for (final MapEntry(key: owner, value: rect) in entries) {
+    if (!self.overlaps(rect)) continue;
+    if (!descendants && _isWithin(owner, box)) continue;
+    if (context != null && _pageOf(owner, box, context) == _Page.below) {
+      continue;
+    }
     return true;
+  }
+  return false;
+}
+
+/// Whether shader glass floats over a scroll view around [context], as a
+/// shader tab bar over the page it belongs to.
+///
+/// Whatever the scroll view holds can pass under that glass. Deciding for
+/// the whole scroll view, instead of as each group gets there, keeps the
+/// bar from turning grey on the way, keeps native views from being created
+/// and dropped while scrolling, and spares the groups a chain of switches
+/// (one group's shader glass would cover its native neighbours, and so on).
+///
+/// Glass inside the scroll view moves with the content and doesn't count,
+/// nor does glass on another page (a sheet's, or a page sliding past).
+bool shaderGlassFloatsOverScroll(BuildContext context) {
+  final entries = ShaderGlassKeepOut.instance.entries;
+  if (entries.isEmpty) return false;
+  final self = context.findRenderObject();
+  if (self == null) return false;
+  var scrollable = context.findAncestorStateOfType<ScrollableState>();
+  while (scrollable != null) {
+    final view = scrollable.context.findRenderObject();
+    // An overlay opened from a scroll view (a menu) is not in it.
+    if (view is RenderBox &&
+        view.attached &&
+        view.hasSize &&
+        _isWithin(self, view)) {
+      final viewport = MatrixUtils.transformRect(
+        view.getTransformTo(null),
+        Offset.zero & view.size,
+      );
+      for (final MapEntry(key: owner, value: rect) in entries) {
+        if (viewport.overlaps(rect) &&
+            !_isWithin(owner, view) &&
+            _pageOf(owner, view, context) == _Page.same) {
+          return true;
+        }
+      }
+    }
+    scrollable = scrollable.context.findAncestorStateOfType<ScrollableState>();
   }
   return false;
 }
@@ -120,6 +173,46 @@ bool _isWithin(Object owner, RenderObject ancestor) {
   if (owner is! RenderObject) return false;
   for (RenderObject? n = owner; n != null; n = n.parent) {
     if (identical(n, ancestor)) return true;
+  }
+  return false;
+}
+
+/// Where some glass is relative to a box: on its page, or on an [Overlay]
+/// entry (a route, a sheet, a menu) painted before or after the box's.
+enum _Page { same, below, above }
+
+/// [owner]'s page relative to [box], which is at or around [context].
+_Page _pageOf(Object owner, RenderObject box, BuildContext context) {
+  if (owner is! RenderObject) return _Page.same;
+  // The child leading to [box], for each of its ancestors.
+  final toBox = Map<RenderObject, RenderObject>.identity();
+  for (RenderObject n = box; n.parent != null; n = n.parent!) {
+    toBox[n.parent!] = n;
+  }
+  for (RenderObject n = owner; n.parent != null; n = n.parent!) {
+    final parent = n.parent!;
+    final mine = toBox[parent];
+    if (mine == null) continue;
+    // [parent] is the nearest common ancestor.
+    if (identical(mine, n) || !_isOverlay(parent, context)) return _Page.same;
+    var below = false;
+    var found = false;
+    parent.visitChildren((c) {
+      if (found) return;
+      if (identical(c, n)) below = found = true;
+      if (identical(c, mine)) found = true;
+    });
+    return below ? _Page.below : _Page.above;
+  }
+  return _Page.same;
+}
+
+/// Whether [box] renders an [Overlay] around [context].
+bool _isOverlay(RenderObject box, BuildContext context) {
+  var overlay = context.findAncestorStateOfType<OverlayState>();
+  while (overlay != null) {
+    if (identical(overlay.context.findRenderObject(), box)) return true;
+    overlay = overlay.context.findAncestorStateOfType<OverlayState>();
   }
   return false;
 }

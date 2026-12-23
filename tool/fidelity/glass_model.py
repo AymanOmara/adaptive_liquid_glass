@@ -46,6 +46,7 @@ VARIANT_DEFAULTS = {
     "smallToneKnots": [i / 8 for i in range(9)],
     "smallSizeLo": 0.0,
     "smallSizeHi": 0.0,
+    "smallMaterial": None,
     "postJacobianMax": 4.0,
     "ambientMix": 0.0,
     "ambientReach": 0.0,
@@ -84,6 +85,12 @@ VARIANT_DEFAULTS = {
 }
 
 
+# A set that changes one of these without a smallMaterial drops the base's, as
+# GlassVariantConstants.fromJson does.
+MATERIAL_KEYS = {"saturation", "toneKnots", "smallToneKnots", "toneLumaMix", "fillColor",
+                 "fillOpacity", "ambientLift", "toneLift", "dim"}
+
+
 def resolve_constants(constants):
     """`constants` with every missing key filled from standard_constants.json,
     with GlassConstants.fromJson's partial-override semantics (per variant set,
@@ -96,6 +103,8 @@ def resolve_constants(constants):
             out[k] = {**v, **(given or {})}
             if k in ("regular", "clear", "regularDark", "clearDark"):
                 out[k] = {**VARIANT_DEFAULTS, **out[k]}
+                if given and "smallMaterial" not in given and MATERIAL_KEYS & given.keys():
+                    out[k]["smallMaterial"] = None
         else:
             out[k] = v if given is None else given
     # Model-only experiment keys (`_name`) pass through; Dart has no such keys.
@@ -742,6 +751,7 @@ def render_window(background, scene, constants, scale=3.0, blur_scale=None,
     col[:, 0] += (r2 + core_off[:, 0] - col[:, 0]) * tm
     col[:, 2] += (b2 + core_off[:, 2] - col[:, 2]) * tm
 
+    frosted = col
     Dm, Bm, tim = D[m], B[m], tint[m]
     # Item 8 round 3 (Gemini terms 1-3). Linear light (Q.x >= 0.5): the
     # colour stage below runs on linear values; the tone LUTs keep their
@@ -792,6 +802,40 @@ def render_window(background, scene, constants, scale=3.0, blur_scale=None,
     fsm = np.broadcast_to(fill_scale, g["d"].shape)[m][:, None]
     col = col + (dec(Dm[:, :3]) - col) * (Bm[:, 2:3] * fsm)
     col = col * (1.0 - Bm[:, 3:4])
+    # Small shapes' own material (GlassSmallMaterial), over the same size
+    # window: saturation, luma-keyed tone, fill, then a lift by the average
+    # luma under the shape. Unmixed variants only; tab bars' ambientLift is
+    # not modelled.
+    sets = [constants[n + ("Dark" if scene["brightness"] == "dark" else "")]
+            for n in ("regular", "clear")]
+    for v, share in zip(sets, (1.0 - cm1, cm1)):
+        s = v.get("smallMaterial")
+        if not s:
+            continue
+        w = share * np.clip((v["smallSizeHi"] * scale - hmm)
+                            / max((v["smallSizeHi"] - v["smallSizeLo"]) * scale, 1e-3), 0.0, 1.0)
+        if not np.any(w > 0):
+            continue
+        rects = np.stack([np.asarray(s_["rect"], np.float64) for s_ in shapes])
+        rc = sum(np.broadcast_to(w_, g["d"].shape)[m][:, None] * r_
+                 for w_, r_ in zip(weights, rects))
+        avg = 0.0
+        for i in range(AMBIENT_GRID):
+            for j in range(AMBIENT_GRID):
+                avg = avg + _sample(tex, tx0, ty0, rc[:, 0] + rc[:, 2] * (i + 0.5) / AMBIENT_GRID,
+                                    rc[:, 1] + rc[:, 3] * (j + 0.5) / AMBIENT_GRID)
+        lift = np.maximum((avg / AMBIENT_GRID ** 2 * LUMA).sum(-1, keepdims=True) - 0.2, 0.0)
+        kn = np.repeat(np.asarray(s["toneKnots"], np.float64)[:, None], len(frosted), 1)
+        y = (frosted * LUMA).sum(-1, keepdims=True)
+        sc_ = y + (frosted - y) * s["saturation"]
+        y = (sc_ * LUMA).sum(-1, keepdims=True)
+        keyed = sc_ + tone_apply(np.repeat(y.T, 3, 0), kn).T - y
+        toned = tone_apply(sc_.T, kn).T
+        toned = toned + (keyed - toned) * s["toneLumaMix"]
+        pre = (toned * LUMA).sum(-1, keepdims=True)
+        sc_ = toned + (parse_hex(s["fillColor"]) - toned) * s["fillOpacity"] * fsm
+        sc_ = sc_ + s["ambientLift"] * lift * (1.0 - 0.6 * pre)
+        col = col + (dec(sc_) - col) * w[:, None]
     # Small-shape tone curve (Task g13, measured on the reference simulator):
     # shapes whose half shorter side is at most ~32 pt use a second, steeper
     # tone LUT after the fill wash and dim, weighted from 1 at smallSizeLo

@@ -98,6 +98,12 @@ class GlassMemberState extends State<GlassMember>
   /// Scroll positions between this member and its group's scrollable.
   final List<Listenable> _scrolls = [];
 
+  /// Keeps the content's state when the render path changes: each path
+  /// wraps it differently.
+  final GlobalKey _contentKey = GlobalKey(debugLabel: 'GlassMember content');
+
+  Widget get _content => KeyedSubtree(key: _contentKey, child: widget.child);
+
   GlassPressController? _press;
 
   GlassPressController _pressController(GlassGroupScope scope) => _press ??=
@@ -253,12 +259,12 @@ class GlassMemberState extends State<GlassMember>
           mode: widget.mode,
           adaptiveForeground: widget.adaptiveForeground,
           onPressed: widget.onPressed,
-          child: widget.child,
+          child: _content,
         ),
       );
     }
     if (widget.glass.variant == GlassVariant.identity) {
-      return _pressable(widget.child);
+      return _pressable(_content);
     }
     return switch (scope.rendering) {
       GlassMemberRendering.material => MaterialGlass(
@@ -268,7 +274,7 @@ class GlassMemberState extends State<GlassMember>
         adaptiveForeground: widget.adaptiveForeground,
         onPressed: widget.onPressed,
         pressable: true,
-        child: widget.child,
+        child: _content,
       ),
       // The button wraps the clipped surface so its focus ring shows.
       GlassMemberRendering.degraded => _pressable(
@@ -330,9 +336,9 @@ class GlassMemberState extends State<GlassMember>
   Widget _styled(BuildContext context) => widget.adaptiveForeground
       ? GlassLabelStyle(
           color: GlassForeground.labelColorOf(context),
-          child: widget.child,
+          child: _content,
         )
-      : widget.child;
+      : _content;
 
   /// Always present, so toggling `onPressed` keeps the child mounted.
   Widget _pressable(Widget child) => GlassPressable(

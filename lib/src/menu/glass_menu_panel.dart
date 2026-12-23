@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart' show RenderShiftedBox, BoxParentData;
 
 import '../core/glass_colors.dart';
 import '../core/glass_render_mode.dart';
@@ -10,12 +13,13 @@ import '../liquid_glass.dart';
 import '../picker/picker_metrics.dart';
 import 'glass_menu_item.dart';
 import 'glass_menu_row.dart';
+import 'menu_fit.dart';
 import 'menu_metrics.dart';
 import 'menu_sections.dart';
 
 /// The glass panel of a menu: its rows on a [MenuMetrics.width] card, in
 /// sections with dividers between them, and an open submenu's card over
-/// the receded menu.
+/// the receded menu. Rows that don't fit the height it is given scroll.
 class GlassMenuPanel extends StatefulWidget {
   /// Creates the panel; [onChoose] runs when an action row is tapped.
   const GlassMenuPanel({
@@ -61,8 +65,15 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
   /// The open submenu; kept while it closes.
   GlassMenuItem? _submenu;
 
-  /// The submenu card's top in the panel.
+  /// The submenu card's top in the panel, where it fits.
   double _submenuTop = 0;
+
+  /// How far down the panel the card may reach before it moves up instead.
+  double _submenuBottom = double.infinity;
+
+  /// Keeps the menu's rows, and how far they are scrolled, as a submenu
+  /// opens over them.
+  final GlobalKey _scroll = GlobalKey(debugLabel: 'GlassMenuPanel rows');
 
   /// The rows that respond to a finger, in order: the menu's, or the open
   /// submenu's (its own row first). Rebuilt with every build.
@@ -141,8 +152,13 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
     // The menu recedes from its top: the submenu's own row lands on the
     // receded row.
     final y = row.localToGlobal(Offset.zero, ancestor: panel).dy;
+    final top = panel.localToGlobal(Offset.zero).dy;
     setState(() {
       _submenu = item;
+      _submenuBottom = math.max(
+        panel.size.height,
+        menuSpan(context).bottom - top,
+      );
       _submenuTop = y * MenuMetrics.recededScale - MenuMetrics.verticalPadding;
     });
     if (_reduceMotion) {
@@ -177,16 +193,16 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
       child: LiquidGlass(
         mode: widget.mode,
         shape: const GlassShape.rect(MenuMetrics.cornerRadius),
-        padding: const EdgeInsets.symmetric(
-          vertical: MenuMetrics.verticalPadding,
-        ),
-        child: _highlightable(
-          (h) => _sections(
-            widget.items,
-            interactive: submenu == null,
-            highlight: h,
+        child: _scrolling(
+          key: _scroll,
+          child: _highlightable(
+            (h) => _sections(
+              widget.items,
+              interactive: submenu == null,
+              highlight: h,
+            ),
+            enabled: submenu == null,
           ),
-          enabled: submenu == null,
         ),
       ),
     );
@@ -226,10 +242,9 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
                       onTap: closeSubmenu,
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: _submenuTop.clamp(0, double.infinity),
-                    ),
+                  _SubmenuSlot(
+                    top: _submenuTop,
+                    bottom: _submenuBottom,
                     child: _card(submenu),
                   ),
                 ],
@@ -237,6 +252,20 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
       ),
     );
   }
+
+  /// Rows that scroll once they are taller than the panel may be, cut by
+  /// the card's corners.
+  Widget _scrolling({Key? key, required Widget child}) => ClipRRect(
+    borderRadius: BorderRadius.circular(MenuMetrics.cornerRadius),
+    child: SingleChildScrollView(
+      key: key,
+      primary: false,
+      padding: const EdgeInsets.symmetric(
+        vertical: MenuMetrics.verticalPadding,
+      ),
+      child: child,
+    ),
+  );
 
   Widget _highlightable(
     Widget Function(int? highlight) build, {
@@ -285,10 +314,7 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: MenuMetrics.verticalPadding,
-        ),
+      child: _scrolling(
         child: _highlightable(
           (h) => Column(
             mainAxisSize: MainAxisSize.min,
@@ -439,6 +465,66 @@ class GlassMenuPanelState extends State<GlassMenuPanel>
   }
 
   double get _inset => (widget.width - MenuMetrics.width) / 2;
+}
+
+/// Hangs an open submenu's card [top] from the panel's top, higher where it
+/// would pass [bottom], and as tall as the panel may be at most.
+class _SubmenuSlot extends SingleChildRenderObjectWidget {
+  const _SubmenuSlot({
+    required this.top,
+    required this.bottom,
+    required Widget super.child,
+  });
+
+  final double top;
+  final double bottom;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSubmenuSlot(top, bottom);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderSubmenuSlot).update(top, bottom);
+}
+
+class _RenderSubmenuSlot extends RenderShiftedBox {
+  _RenderSubmenuSlot(this._top, this._bottom) : super(null);
+
+  double _top, _bottom;
+
+  void update(double top, double bottom) {
+    if ((top, bottom) == (_top, _bottom)) return;
+    _top = top;
+    _bottom = bottom;
+    markNeedsLayout();
+  }
+
+  double _topFor(double height, BoxConstraints c) =>
+      math.max(0, math.min(_top, math.min(_bottom, c.maxHeight) - height));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final s = child!.getDryLayout(constraints.loosenHeight);
+    return constraints.constrain(
+      Size(s.width, _topFor(s.height, constraints) + s.height),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child!;
+    child.layout(constraints.loosenHeight, parentUsesSize: true);
+    final top = _topFor(child.size.height, constraints);
+    (child.parentData! as BoxParentData).offset = Offset(0, top);
+    size = constraints.constrain(
+      Size(child.size.width, top + child.size.height),
+    );
+  }
+}
+
+extension on BoxConstraints {
+  BoxConstraints get loosenHeight => copyWith(minHeight: 0);
 }
 
 Widget _divider(BuildContext context) => Padding(

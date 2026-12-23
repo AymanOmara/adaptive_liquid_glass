@@ -1,6 +1,7 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_environment.dart';
 import 'package:adaptive_liquid_glass/src/group/glass_member.dart';
+import 'package:adaptive_liquid_glass/src/navigation/nav_bar_content.dart';
 import 'package:adaptive_liquid_glass/src/navigation/nav_bar_metrics.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
@@ -50,6 +51,19 @@ void main() {
     expect(
       const GlassNavigationBar().preferredSize.height,
       NavBarMetrics.barHeight,
+    );
+  }, variant: ios);
+
+  testWidgets('buttons sit in the top 44 pt of the bar, as SwiftUI', (t) async {
+    shaderEnv();
+    await t.pumpWidget(page(actions: twoActions()));
+    final bar = t.getTopLeft(find.byType(NavBarContent)).dy;
+    final button = t.getRect(find.byType(GlassButton).last);
+    expect(button.top - bar, moreOrLessEquals(0, epsilon: 0.01));
+    expect(button.height, NavBarMetrics.itemHeight);
+    expect(
+      t.getCenter(find.text('Inbox')).dy - bar,
+      moreOrLessEquals(NavBarMetrics.itemHeight / 2, epsilon: 0.5),
     );
   }, variant: ios);
 
@@ -169,7 +183,9 @@ void main() {
           )
           .first,
     );
-    expect(cell.size, const Size.square(NavBarMetrics.bareItemSize));
+    // SwiftUI's bare cell is 46 pt: in `-controls navbarpills` its avatar is
+    // centred 39 pt from the screen edge and the pill before it ends at 74.
+    expect(cell.size, const Size(46, NavBarMetrics.itemHeight));
     expect(800 - cell.right, moreOrLessEquals(NavBarMetrics.edgeInset));
     final more = t.getRect(find.byType(GlassButton).at(1));
     expect(cell.left - more.right, moreOrLessEquals(NavBarMetrics.groupGap));

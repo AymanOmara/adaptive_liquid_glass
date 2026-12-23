@@ -80,7 +80,11 @@ void main() {
     expect(c.regularDark.blurSigma, 8.2468);
     expect(c.regularDark.toneKnots[1], 0.1917);
     expect(c.regularDark.toneKnots[5], 0.6408);
-    expect(c.regularDark.smallToneKnots[4], 0.8295);
+    expect(
+      c.regularDark.smallToneKnots,
+      GlassVariantConstants.identityToneKnots,
+    );
+    expect(c.regularDark.smallMaterial!.fillOpacity, 0.7609);
     expect(c.regularDark.smallSizeLo, 32);
     expect(c.regularDark.smallSizeHi, 34);
     expect(c.regularDark.toneLift, 0.7708);
@@ -272,10 +276,7 @@ void main() {
     );
     expect(GlassConstants.standard.regular.smallSizeLo, 32);
     expect(GlassConstants.standard.regular.smallSizeHi, 34);
-    expect(
-      GlassConstants.standard.regularDark.smallToneKnots,
-      isNot(GlassVariantConstants.identityToneKnots),
-    );
+    expect(GlassConstants.standard.regularDark.smallMaterial, isNotNull);
     expect(GlassConstants.standard.regularDark.smallSizeLo, 32);
     expect(GlassConstants.standard.regularDark.smallSizeHi, 34);
     for (final v in [
@@ -317,5 +318,49 @@ void main() {
       bad.clear.smallToneKnots,
       GlassConstants.standard.clear.smallToneKnots,
     );
+  });
+
+  group('small material', () {
+    const base = GlassConstants.standard;
+
+    test('round-trips, also when absent', () {
+      final json = base.regularDark.toJson();
+      expect(json['smallMaterial'], isA<Map<String, Object?>>());
+      expect(
+        GlassVariantConstants.fromJson(json, base.clear),
+        base.regularDark,
+      );
+      expect(base.clear.toJson().containsKey('smallMaterial'), isFalse);
+      expect(
+        GlassVariantConstants.fromJson(base.clear.toJson(), base.regularDark),
+        base.clear,
+      );
+    });
+
+    test('a new tone or fill drops it, so small shapes follow the change', () {
+      GlassVariantConstants dark(Map<String, Object?> j) =>
+          GlassVariantConstants.fromJson(j, base.regularDark);
+      expect(dark({'fillOpacity': 0.2}).smallMaterial, isNull);
+      expect(dark({'toneKnots': base.clear.toneKnots}).smallMaterial, isNull);
+      expect(dark({'smallMaterial': null}).smallMaterial, isNull);
+      expect(dark({'blurSigma': 3}).smallMaterial, isNotNull);
+    });
+
+    test('is part of equality', () {
+      final off = GlassVariantConstants.fromJson({
+        'smallMaterial': null,
+      }, base.regularDark);
+      expect(off, isNot(base.regularDark));
+      expect(off.hashCode, isNot(base.regularDark.hashCode));
+    });
+
+    test('an incomplete one is rejected', () {
+      expect(
+        () => GlassVariantConstants.fromJson({
+          'smallMaterial': {'saturation': 1},
+        }, base.regular),
+        throwsFormatException,
+      );
+    });
   });
 }

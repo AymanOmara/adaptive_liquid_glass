@@ -342,8 +342,11 @@ class GlassButton extends StatelessWidget {
         ),
       ),
     );
-    if (loading) content = _spinning(content, m, color);
-    if (!active) content = Opacity(opacity: 0.5, child: content);
+    if (loading) {
+      content = _spinning(content, m, color);
+    } else if (!active) {
+      content = Opacity(opacity: 0.5, child: content);
+    }
     return MergeSemantics(
       child: Semantics(
         label: semanticLabel,

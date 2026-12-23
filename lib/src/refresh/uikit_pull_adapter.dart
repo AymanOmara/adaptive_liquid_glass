@@ -85,14 +85,18 @@ class UIKitPullAdapter {
   }
 
   bool _hits(Offset global) {
-    final box = _scrollable?.context.findRenderObject();
+    final scrollable = _scrollable;
+    // A child that swaps its list for something else (an empty state) does
+    // not rebuild GlassRefresh, so this can still hold the old list.
+    if (scrollable == null || !scrollable.mounted) return false;
+    final box = scrollable.context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return false;
     return (Offset.zero & box.size).contains(box.globalToLocal(global));
   }
 
   void _onScroll() {
     final position = _position!;
-    if (!position.hasPixels) return;
+    if (!position.hasPixels || !position.hasContentDimensions) return;
     final before = _last;
     final now = position.pixels;
     _last = now;
@@ -141,6 +145,8 @@ class UIKitPullAdapter {
   }
 
   void _release(VelocityTracker finger) {
+    // The list can be replaced while a finger holds it (see [_hits]).
+    if (!(_scrollable?.mounted ?? false)) return;
     final position = _position;
     if (position is! ScrollPositionWithSingleContext || !position.hasPixels) {
       return;

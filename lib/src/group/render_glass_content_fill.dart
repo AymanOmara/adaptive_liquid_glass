@@ -1,22 +1,21 @@
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 
 import 'glass_entry.dart';
 import 'glass_fill_style.dart';
 import 'glass_registry.dart';
+import 'registry_refresh.dart';
 
 /// See [GlassContentFill].
-class RenderGlassContentFill extends RenderProxyBox {
+class RenderGlassContentFill extends RenderProxyBox with RegistryRefresh {
   /// Creates the render object.
   RenderGlassContentFill({
     required this._entry,
-    required this.registry,
+    required GlassRegistry? registry,
     required this._style,
     required this._opacity,
-  });
-
-  /// The registry to refresh when the fill changes.
-  GlassRegistry? registry;
+  }) {
+    this.registry = registry;
+  }
 
   GlassEntry? _entry;
 
@@ -27,7 +26,7 @@ class RenderGlassContentFill extends RenderProxyBox {
     if (attached) _entry?.fills.remove(this);
     _entry = value;
     if (attached) _entry?.fills.add(this);
-    _changed();
+    refreshRegistry();
   }
 
   GlassFillStyle _style;
@@ -37,7 +36,7 @@ class RenderGlassContentFill extends RenderProxyBox {
   set style(GlassFillStyle value) {
     if (value == _style) return;
     _style = value;
-    _changed();
+    refreshRegistry();
   }
 
   double _opacity;
@@ -47,32 +46,18 @@ class RenderGlassContentFill extends RenderProxyBox {
   set opacity(double value) {
     if (value == _opacity) return;
     _opacity = value;
-    _changed();
-  }
-
-  Matrix4? _lastTransform;
-
-  void _changed() {
-    if (!attached) return;
-    final r = registry;
-    if (r == null) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (attached) r.markNeedsPaint();
-    });
-    SchedulerBinding.instance.ensureVisualUpdate();
+    refreshRegistry();
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _entry?.fills.add(this);
-    _changed();
   }
 
   @override
   void detach() {
     _entry?.fills.remove(this);
-    registry?.markNeedsPaint();
     super.detach();
   }
 
@@ -80,15 +65,12 @@ class RenderGlassContentFill extends RenderProxyBox {
   void performLayout() {
     final old = hasSize ? size : null;
     super.performLayout();
-    if (old != size) _changed();
+    if (old != size) refreshRegistry();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     super.paint(context, offset);
-    // Moved (the pill slides with the selection): push the new geometry.
-    final t = getTransformTo(null);
-    if (_lastTransform != t) _changed();
-    _lastTransform = t;
+    refreshRegistryIfMoved();
   }
 }

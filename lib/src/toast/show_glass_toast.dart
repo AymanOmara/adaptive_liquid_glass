@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart'
     show
         ScaffoldFeatureController,
         ScaffoldMessenger,
+        ScaffoldMessengerState,
+        ScaffoldState,
         SnackBar,
         SnackBarAction,
         SnackBarBehavior,
@@ -41,8 +43,8 @@ import 'toast_request.dart';
 /// it is announced to assistive tech as a live region.
 ///
 /// On the Material path it is a `SnackBar` through the nearest
-/// `ScaffoldMessenger` when there is one, otherwise a Material 3
-/// snackbar-styled surface in the overlay at the bottom.
+/// `ScaffoldMessenger` when it has a `Scaffold` to show it on, otherwise a
+/// Material 3 snackbar-styled surface in the overlay at the bottom.
 ///
 /// [context] need not be under a `Scaffold`: any context under the app's
 /// navigator works, and so does the navigator's own context, so a
@@ -77,7 +79,7 @@ GlassToastHandle showGlassToast(
   );
   if (effective == EffectiveGlassMode.material) {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger != null) {
+    if (messenger != null && _hasScaffold(messenger, context)) {
       final waiting = _waitingSnackBars[messenger] ??= <_SnackBarHandle>{};
       if (replace) {
         // Cleared snack bars never report closing: complete them here.
@@ -177,6 +179,30 @@ GlassToastHandle showGlassToastOn(
   mode: mode,
   replace: replace,
 );
+
+/// Whether [messenger] has a `Scaffold` to show a snack bar on: a
+/// `MaterialApp` always brings a messenger, which asserts without one.
+bool _hasScaffold(ScaffoldMessengerState messenger, BuildContext context) {
+  bool isIts(Element e) =>
+      e is StatefulElement &&
+      e.state is ScaffoldState &&
+      identical(e.findAncestorStateOfType<ScaffoldMessengerState>(), messenger);
+  final around = context.findAncestorStateOfType<ScaffoldState>()?.context;
+  if (around is Element && isIts(around)) return true;
+  // [context] can be above every scaffold (the navigator's own).
+  var found = false;
+  void visit(Element e) {
+    if (found) return;
+    if (isIts(e)) {
+      found = true;
+    } else {
+      e.visitChildren(visit);
+    }
+  }
+
+  messenger.context.visitChildElements(visit);
+  return found;
+}
 
 /// Each messenger's snack bar toasts still waiting their turn.
 final Expando<Set<_SnackBarHandle>> _waitingSnackBars =

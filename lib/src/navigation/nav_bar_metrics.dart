@@ -3,8 +3,12 @@ import '../button/glass_button_metrics.dart';
 /// iOS 26.4 navigation bar, measured from SwiftUI's `NavigationStack` on
 /// iPhone 17 Pro (`tool/reference/controls.json`).
 abstract final class NavBarMetrics {
-  /// The bar below the status bar; its items are centred in it.
+  /// The bar below the status bar.
   static const double barHeight = 46.33;
+
+  /// The top of the bar, which its buttons fill and its title is centred
+  /// in: SwiftUI's glass spans 62-106 pt under a 62 pt status bar.
+  static const double itemHeight = 44;
 
   /// Space between the screen edge and the leading/trailing items.
   static const double edgeInset = 16;
@@ -42,8 +46,9 @@ abstract final class NavBarMetrics {
   /// `ToolbarSpacer(.fixed)` (measured over `-controls navbarpills`).
   static const double groupGap = 12;
 
-  /// The cell of a bar item with no shared background.
-  static const double bareItemSize = 44;
+  /// The width of a bar item with no shared background, [itemHeight] tall
+  /// (the avatar of `-controls navbarpills`, the one item measured).
+  static const double bareItemWidth = 46;
 
   /// Inline title.
   static const double titleFontSize = 17;

@@ -3,6 +3,7 @@ import 'package:adaptive_liquid_glass/src/native/native_glass_layer.dart';
 import 'package:adaptive_liquid_glass/src/native/shader_glass_keep_out.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,5 +112,166 @@ void main() {
     );
     await settle(t);
     expect(find.byType(UiKitView), findsNothing);
+  }, variant: ios);
+
+  /// A scroll view of native glass with [over] floating over it.
+  Widget scrolling(
+    Widget over, {
+    ScrollController? controller,
+    Widget? inside,
+    bool batch = false,
+  }) {
+    final chips = Column(
+      children: [
+        for (var i = 0; i < 4; i++)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 300),
+            child: LiquidGlass(child: SizedBox(width: 90, height: 40)),
+          ),
+        ?inside,
+      ],
+    );
+    return host(
+      Stack(
+        children: [
+          Positioned.fill(
+            child: SingleChildScrollView(
+              controller: controller,
+              child: batch ? GlassBatch(child: chips) : chips,
+            ),
+          ),
+          over,
+        ],
+      ),
+    );
+  }
+
+  /// The native views asked for since [mockNative].
+  List<Object?> countViews(WidgetTester t) {
+    final created = <Object?>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (call) async {
+        if (call.method == 'create') created.add(call.arguments);
+        return null;
+      },
+    );
+    return created;
+  }
+
+  for (final batch in [false, true]) {
+    testWidgets('glass scrolling under a floating shader bar is shader glass '
+        'from the start (batch: $batch)', (t) async {
+      iosEnv();
+      mockNative(t);
+      final created = countViews(t);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await t.pumpWidget(
+        scrolling(_shaderBar(), controller: scroll, batch: batch),
+      );
+      for (final at in [0.0, 200.0, 400.0, 0.0]) {
+        scroll.jumpTo(at);
+        for (var i = 0; i < 3; i++) {
+          expect(find.byType(UiKitView), findsNothing);
+          await t.pump();
+        }
+      }
+      expect(created, isEmpty);
+    }, variant: ios);
+  }
+
+  testWidgets('it stays shader glass while the bar is hidden', (t) async {
+    iosEnv();
+    mockNative(t);
+    await t.pumpWidget(scrolling(_shaderBar()));
+    await settle(t);
+    await t.pumpWidget(scrolling(const SizedBox()));
+    await settle(t);
+    expect(find.byType(UiKitView), findsNothing);
+  }, variant: ios);
+
+  testWidgets('shader glass that scrolls along leaves far glass native', (
+    t,
+  ) async {
+    iosEnv();
+    mockNative(t);
+    await t.pumpWidget(
+      scrolling(
+        const SizedBox(),
+        inside: const LiquidGlassTheme(
+          data: LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
+          child: LiquidGlass(child: SizedBox(width: 90, height: 40)),
+        ),
+      ),
+    );
+    await settle(t);
+    expect(find.byType(UiKitView), findsNWidgets(4));
+  }, variant: ios);
+
+  testWidgets('glass on a page over a shader bar stays native', (t) async {
+    iosEnv();
+    mockNative(t);
+    Widget app({required bool sheet}) => host(
+      Overlay.wrap(
+        child: Stack(
+          children: [
+            _shaderBar(),
+            if (sheet)
+              OverlayPortal(
+                controller: OverlayPortalController()..show(),
+                overlayChildBuilder: (_) => const Positioned.fill(
+                  child: SingleChildScrollView(
+                    child: SizedBox(
+                      height: 2000,
+                      child: LiquidGlass(child: SizedBox(width: 90)),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await t.pumpWidget(app(sheet: false));
+    await settle(t);
+    await t.pumpWidget(app(sheet: true));
+    await settle(t);
+    expect(find.byType(UiKitView), findsOneWidget);
+  }, variant: ios);
+
+  testWidgets('a batch gives its glass back around shader glass', (t) async {
+    iosEnv();
+    mockNative(t);
+    Widget app(GlassRenderMode mode) => host(
+      GlassBatch(
+        child: Column(
+          children: [
+            const LiquidGlass(child: SizedBox(width: 90, height: 40)),
+            const SizedBox(height: 200),
+            const LiquidGlass(child: SizedBox(width: 90, height: 40)),
+            const SizedBox(height: 200),
+            GlassGroup(
+              mode: mode,
+              child: const LiquidGlass(child: SizedBox(width: 90, height: 40)),
+            ),
+          ],
+        ),
+      ),
+    );
+    await t.pumpWidget(app(GlassRenderMode.native));
+    await settle(t);
+    // The batch's view and the explicit group's.
+    expect(find.byType(UiKitView), findsNWidgets(2));
+    await t.pumpWidget(app(GlassRenderMode.shader));
+    await settle(t);
+    // One view each for the two apart from the shader glass.
+    expect(find.byType(UiKitView), findsNWidgets(2));
+    final shader = t.getRect(find.byType(LiquidGlass).last);
+    for (final e in find.byType(UiKitView).evaluate()) {
+      final box = e.renderObject! as RenderBox;
+      final view = box.localToGlobal(Offset.zero) & box.size;
+      expect(view.overlaps(shader), isFalse);
+    }
   }, variant: ios);
 }

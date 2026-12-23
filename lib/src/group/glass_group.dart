@@ -15,9 +15,11 @@ import '../foreground/foreground_brightness.dart';
 import '../foreground/glass_backdrop_source.dart';
 import '../foreground/glass_backdrop_sources.dart';
 import '../foreground/glass_foreground.dart';
+import '../foreground/sampled_foreground.dart';
 import '../layer/glass_layer_anchor.dart';
 import '../native/native_glass_layer.dart';
 import '../native/shader_glass_keep_out.dart';
+import '../navigation/nav_bar_glass.dart';
 import '../platform/glass_platform.dart';
 import '../shader/glass_backdrop.dart';
 import '../shader/glass_backdrop_config.dart';
@@ -96,6 +98,9 @@ class ImplicitGlassGroup extends InheritedWidget {
 class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   final GlassRegistry _registry = GlassRegistry();
   final List<Listenable> _motion = [];
+
+  /// Moves the content between the render paths' trees with its state.
+  final GlobalKey _contentKey = GlobalKey(debugLabel: 'GlassGroup content');
   bool _settled = false;
 
   /// The rendering of the last build.
@@ -167,14 +172,24 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   void _onEnvironment() => setState(() {});
 
   /// Whether a native view here would cover another group's shader glass,
-  /// greying it (see [nativeGlassWouldCover]). Geometry is only known once
-  /// laid out, so this is last frame's answer: a group that lands over
-  /// shader glass draws native for one frame, then shader.
+  /// greying it (see [nativeGlassWouldCover] and
+  /// [shaderGlassFloatsOverScroll]). Geometry is only known once laid out,
+  /// so this is last frame's answer: a group that lands over shader glass
+  /// draws native for one frame, then shader.
   bool _covers = false;
   bool _keepOutScheduled = false;
 
-  /// Re-measures after the frame: a group that moves (a scroll, a route)
-  /// over shader glass changes no keep-out rect, so nothing notifies us.
+  /// Whether [_covers] was measured. Until then a group in a scroll view
+  /// creates no native view, which could grey a bar floating over it.
+  bool _measured = false;
+
+  /// Set once shader glass floated over a scroll view around the group. It
+  /// stays, so a bar that hides and shows again (or a page that is covered
+  /// and comes back) doesn't make every group create its view again.
+  bool _underFloating = false;
+
+  /// Re-measures after the frame: a group that moves (a route) over shader
+  /// glass changes no keep-out rect, so nothing notifies us.
   void _scheduleKeepOut() {
     if (_keepOutScheduled) return;
     _keepOutScheduled = true;
@@ -185,11 +200,22 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   }
 
   void _onKeepOut() {
-    if (!mounted || !_active) return;
-    final next = nativeGlassWouldCover(
-      context.findRenderObject() as RenderBox?,
-    );
-    if (next != _covers) setState(() => _covers = next);
+    if (!mounted || !_active || _underFloating) return;
+    _underFloating = shaderGlassFloatsOverScroll(context);
+    final next =
+        _underFloating ||
+        nativeGlassWouldCover(
+          context.findRenderObject() as RenderBox?,
+          context: context,
+        );
+    if (next == _covers && _measured) return;
+    // Only a native group in a scroll view waits for the first measure.
+    final waits =
+        !_measured &&
+        _rendering == GlassMemberRendering.native &&
+        Scrollable.maybeOf(context) != null;
+    _measured = true;
+    if (next != _covers || waits) setState(() => _covers = next);
   }
 
   void _onSources() {
@@ -230,6 +256,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.attached || !box.hasSize) return;
     _sampling = true;
+    final sampler = _sampler;
     try {
       final region = MatrixUtils.transformRect(
         box.getTransformTo(null),
@@ -242,6 +269,8 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
       final shown = _sampled ?? GlassForeground.backgroundBrightnessOf(context);
       for (final b in GlassBackdropSources.instance.boundaries) {
         final l = await sampleLuminance(b, region);
+        // Sampling stopped meanwhile: the source may be gone.
+        if (!identical(sampler, _sampler)) return;
         if (l == null) continue;
         final next = foregroundBrightnessFor(l, current: shown);
         // A flip needs two samples in a row: content scrolling past would
@@ -343,6 +372,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = LiquidGlassTheme.of(context);
+    final constants = NavBarGlassScope.resolve(context, theme.constants);
     final environment = GlassPlatform.instance.environment.value;
     final mode = resolveGlassMode(
       requested: widget.mode ?? theme.defaultMode,
@@ -368,7 +398,8 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     };
     // A native view over another group's shader glass greys it: that group
     // draws shader glass too, which composites with its neighbour.
-    if (rendering == GlassMemberRendering.native || _covers) {
+    if (!_underFloating &&
+        (rendering == GlassMemberRendering.native || _covers)) {
       _scheduleKeepOut();
     }
     if (rendering == GlassMemberRendering.native && _covers) {
@@ -395,15 +426,15 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     }
     _rendering = rendering;
 
-    Widget content = widget.child;
-    final sampled = _sampled;
-    if (sampled != null) {
-      content = GlassForeground(backgroundBrightness: sampled, child: content);
-    }
+    final content = SampledForeground(
+      key: _contentKey,
+      brightness: _sampled ?? SampledForeground.maybeOf(context),
+      child: widget.child,
+    );
     GlassGroupScope scoped({required Widget child}) => GlassGroupScope(
       registry: _registry,
       rendering: rendering,
-      constants: theme.constants,
+      constants: constants,
       opaqueColor: opaque,
       brightness: brightness,
       settled: _settled,
@@ -419,6 +450,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
           registry: _registry,
           spacing: widget.spacing,
           batchable: ImplicitGlassGroup.marks(context, widget),
+          ready: _measured || Scrollable.maybeOf(context) == null,
           child: content,
         ),
       );
@@ -439,7 +471,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
           spacing: widget.spacing,
           lightAngle: theme.lightAngle,
           devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-          constants: theme.constants,
+          constants: constants,
           brightness: brightness!,
           highContrast: MediaQuery.highContrastOf(context),
           opaqueColor: opaque,

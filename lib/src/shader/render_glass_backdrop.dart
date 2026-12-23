@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../group/glass_registry.dart';
 import '../layer/glass_layer.dart';
@@ -12,6 +13,29 @@ import 'glass_frame_uniforms.dart';
 import 'glass_group_frame.dart';
 import 'glass_program.dart';
 import 'reused_shader.dart';
+
+/// Draws nothing; says when the glass painted beside it enters or leaves
+/// the scene.
+class _SceneMarker extends Layer {
+  _SceneMarker(this.onChange);
+
+  final VoidCallback onChange;
+
+  @override
+  void attach(Object owner) {
+    super.attach(owner);
+    onChange();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    onChange();
+  }
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {}
+}
 
 /// See [GlassBackdrop].
 class RenderGlassBackdrop extends RenderProxyBox {
@@ -27,6 +51,14 @@ class RenderGlassBackdrop extends RenderProxyBox {
   final LayerHandle<BackdropFilterLayer> _backdrop =
       LayerHandle<BackdropFilterLayer>();
   final _shader = reusedFragmentShader();
+  final LayerHandle<_SceneMarker> _marker = LayerHandle<_SceneMarker>();
+  bool _markerCheckScheduled = false;
+
+  /// Whether the glass left the scene while this stayed attached.
+  bool _hidden = false;
+
+  /// Where the glass was last painted here, in global coordinates.
+  Rect? _keepOut;
 
   /// The last computed frame (null when nothing was drawable).
   GlassBackdropDebugFrame? debugLastFrame;
@@ -91,6 +123,36 @@ class RenderGlassBackdrop extends RenderProxyBox {
     }
   }
 
+  /// Marks this paint in the scene. An ancestor that stops painting us
+  /// (`Offstage`, an inactive `IndexedStack` child, a covered route) tells
+  /// us nothing, but takes our layers out of the scene.
+  void _markInScene(PaintingContext context) =>
+      context.addLayer(_marker.layer ??= _SceneMarker(_onMarker));
+
+  // Repainting an ancestor takes the marker out and puts it back, so look
+  // once the frame is done.
+  void _onMarker() {
+    if (_markerCheckScheduled) return;
+    _markerCheckScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _markerCheckScheduled = false;
+      if (attached) _syncHidden();
+    });
+  }
+
+  void _syncHidden() {
+    final hidden = !(_marker.layer?.attached ?? false);
+    if (hidden) {
+      ShaderGlassKeepOut.instance.report(this, null);
+    } else if (_sharedLayer == null) {
+      // Back without a repaint, inside a retained repaint boundary.
+      ShaderGlassKeepOut.instance.report(this, _keepOut);
+    }
+    if (hidden == _hidden) return;
+    _hidden = hidden;
+    _sharedLayer?.markNeedsPaint();
+  }
+
   @override
   bool get alwaysNeedsCompositing => true;
 
@@ -115,6 +177,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
   void dispose() {
     _clip.layer = null;
     _backdrop.layer = null;
+    _marker.layer = null;
     _shader.clear();
     super.dispose();
   }
@@ -129,6 +192,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     final layer = _sharedLayer;
     if (layer != null) {
+      _markInScene(context);
       // The layer paints our glass and composites our content after the
       // route. Moved without a registry change (an ancestor re-laid us
       // out): refresh the layer one frame late, as RenderGlassMember does.
@@ -146,12 +210,11 @@ class RenderGlassBackdrop extends RenderProxyBox {
     }
     final frame = _buildFrame();
     debugLastFrame = frame;
-    ShaderGlassKeepOut.instance.report(
-      this,
-      frame == null
-          ? null
-          : MatrixUtils.transformRect(getTransformTo(null), frame.localBounds),
-    );
+    _keepOut = frame == null
+        ? null
+        : MatrixUtils.transformRect(getTransformTo(null), frame.localBounds);
+    ShaderGlassKeepOut.instance.report(this, _keepOut);
+    if (frame != null) _markInScene(context);
     final program = GlassProgram.instance.program.value;
     if (frame == null ||
         program == null ||

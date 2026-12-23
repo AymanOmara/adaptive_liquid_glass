@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 
 import 'glass_json.dart';
 import 'glass_motion_constants.dart';
+import 'glass_small_material.dart';
 import 'glass_variant.dart';
 import 'glass_variant_constants.dart';
 

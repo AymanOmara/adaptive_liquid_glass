@@ -2,13 +2,14 @@ import 'package:flutter/widgets.dart';
 
 import '../core/glass_brightness.dart';
 import '../core/glass_colors.dart';
+import 'sampled_foreground.dart';
 
 /// Brightness of the content behind the nearest glass group.
 ///
 /// Exported as helper API: apps read [labelColorOf] and
-/// [backgroundBrightnessOf] (the README documents them). `GlassGroup`
-/// inserts the scope itself; constructing one directly is supported but
-/// rarely needed.
+/// [backgroundBrightnessOf] (the README documents them), which also see the
+/// brightness a `GlassGroup` samples. Constructing the scope directly is
+/// supported but rarely needed.
 class GlassForeground extends InheritedWidget {
   /// Creates the scope.
   const GlassForeground({
@@ -23,9 +24,7 @@ class GlassForeground extends InheritedWidget {
   /// Sampled brightness, else the glass brightness (the theme's, else the
   /// platform's; see `glassBrightnessOf`).
   static Brightness backgroundBrightnessOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<GlassForeground>()
-          ?.backgroundBrightness ??
+      SampledForeground.maybeOf(context) ??
       glassBrightnessOf(context) ??
       MediaQuery.platformBrightnessOf(context);
 

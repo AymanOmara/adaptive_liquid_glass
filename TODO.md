@@ -198,16 +198,28 @@ capture; Android fonts, haptics, back gestures and physics stay platform-native.
   Features (see also 9):
 
 8- match the flutter shader with the native navigation bar
-  2026-11-08: new `-controls/-twin navbarphoto(dark)` scenes (inline bar,
-  leading button + 2-action capsule over photo.png; side_by_side.sh).
-  Fixed: a lone leading icon button is a 44-pt circle as SwiftUI's, not a
-  51.5 cell (NavBarMetrics.loneItem); leading |d| 47 -> 28 light, 39 -> 25
-  dark (rest is the CupertinoIcons glyph vs SF sidebar.left, and tone).
-  Open, region mean |d| shader vs native: capsule 23.5 light / 16.3 dark.
-  Light: ours darker (RGB 186/194/216 vs 195/207/230; iOS frosts whiter).
-  Dark: ours less saturated (blue 119 vs 130; iOS passes more backdrop).
-  Same tone/frost fit as items 4-5; untested whether a lone trailing
-  action is also a circle.
+  Done 2026-12-23 (iOS 26.4, lib/src/navigation/nav_bar_glass.dart). The bar
+  has its own material, fitted to a stock bar over photo.png and flat pages.
+  Interior mean |d| shader vs native, before -> after: photo light circle
+  5.3 -> 1.6, capsule 15.6 -> 4.1; dark 11.2 -> 0.5, 9.9 -> 2.5. Not used in
+  the fit: navbarpills light 16.3 -> 5.7 / 9.0 -> 4.8, dark 10.7 -> 5.9 /
+  5.9 -> 5.8.
+  Items were 1 pt low: the reference's bar_centre (85.17) is the ink centre
+  of the compose glyph; the glass spans 62-106 pt.
+  A lone trailing action is a 44-pt circle (done in 0.7.0).
+  Open: the lone pill of navbarpills sits 2 pt too far right (the bare
+  item's cell looks wider than 44 pt in SwiftUI).
+
+8b- dark small shader glass over dark pages is too light (found 2026-12-23)
+  SwiftUI's `.glassEffect()` at 34, 44 and 56 pt and its bar items read the
+  same over flat greys, dark mode, page 0 / .125 / .25 / .375 / .5 / .75:
+  19 / 28 / 42 / 70 / 89 / 103. Ours at 44 pt: 58 / 67 / 72 / 80 / 87 / 105
+  (56 pt on device: 42 over black, 64 over .25). Large shapes are right (17).
+  Tried: toneLift 0 with smallToneKnots [.04, .11, .365, .455, ...] matches
+  the greys (device 19 and 43) but a photo capsule goes 9.8 -> 17.2
+  (modelled). iOS keys the level on the average under the glass, so it needs
+  the bar's material (ambientLift) for every small shape, then a new
+  75-scene run.
 
 9- more SwiftUI components (docs/superpowers/notes/component-gap.md):
   ~~keyboard toolbar~~ (done: `GlassKeyboardToolbar`), ~~zoom

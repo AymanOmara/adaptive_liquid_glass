@@ -1,17 +1,15 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:material_ui/material_ui.dart' show Material, Theme;
+import 'package:material_ui/material_ui.dart' show Theme;
 
 import '../core/effective_glass_mode.dart';
-import '../core/glass.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
-import '../core/glass_shape.dart';
 import '../core/ios_text.dart';
-import '../liquid_glass.dart';
 import '../picker/glass_picker_item.dart';
 import 'wheel_picker_metrics.dart';
+import 'wheel_surface.dart';
 
 /// iOS 26's wheel picker, like SwiftUI's `Picker` with
 /// `.pickerStyle(.wheel)`: a drum of choices on a glass surface, the
@@ -156,13 +154,8 @@ class _GlassWheelPickerState<T> extends State<GlassWheelPicker<T>> {
     maxScaleFactor: WheelPickerMetrics.maxTextScale,
     child: GlassModeBuilder(
       mode: widget.mode,
-      builder: (context, effective) => _semantics(
-        _sized(
-          effective == EffectiveGlassMode.material
-              ? _material(context)
-              : _glass(context),
-        ),
-      ),
+      builder: (context, effective) =>
+          _semantics(_sized(_body(context, effective))),
     ),
   );
 
@@ -226,82 +219,33 @@ class _GlassWheelPickerState<T> extends State<GlassWheelPicker<T>> {
     ),
   );
 
-  /// The selection band across the centre, under the rows.
-  Widget _band(Widget band) => Align(
-    child: Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: WheelPickerMetrics.bandInset,
-      ),
-      child: SizedBox(
-        height: widget.itemExtent,
-        width: double.infinity,
-        child: IgnorePointer(child: ExcludeSemantics(child: band)),
-      ),
-    ),
-  );
-
-  Widget _glass(BuildContext context) {
-    final colour = CupertinoDynamicColor.resolve(
-      _enabled ? GlassColors.label : GlassColors.tertiaryLabel,
-      context,
-    );
-    final wheel = _wheel(
-      IOSText.style(WheelPickerMetrics.fontSize, color: colour),
-    );
-    if (!widget.surface) return wheel;
-    return LiquidGlass(
-      shape: const GlassShape.rect(WheelPickerMetrics.surfaceRadius),
-      mode: widget.mode,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _band(
-            LiquidGlass(
-              glass: Glass.clear,
-              shape: const GlassShape.rect(WheelPickerMetrics.bandRadius),
-              mode: widget.mode,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          wheel,
-        ],
-      ),
+  /// The rows' text style: SwiftUI's on glass, the theme's on the Material
+  /// path.
+  TextStyle _style(BuildContext context, EffectiveGlassMode effective) {
+    if (effective != EffectiveGlassMode.material) {
+      return IOSText.style(
+        WheelPickerMetrics.fontSize,
+        color: CupertinoDynamicColor.resolve(
+          _enabled ? GlassColors.label : GlassColors.tertiaryLabel,
+          context,
+        ),
+      );
+    }
+    final theme = Theme.of(context);
+    final colour = theme.colorScheme.onSurface;
+    return (theme.textTheme.titleLarge ?? const TextStyle()).copyWith(
+      color: _enabled ? colour : colour.withValues(alpha: 0.38),
     );
   }
 
-  Widget _material(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final colour = _enabled
-        ? scheme.onSurface
-        : scheme.onSurface.withValues(alpha: 0.38);
-    final style = (theme.textTheme.titleLarge ?? const TextStyle()).copyWith(
-      color: colour,
-    );
-    final wheel = _wheel(style);
+  Widget _body(BuildContext context, EffectiveGlassMode effective) {
+    final wheel = _wheel(_style(context, effective));
     if (!widget.surface) return wheel;
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: const BorderRadius.all(
-        Radius.circular(WheelPickerMetrics.surfaceRadius),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _band(
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(WheelPickerMetrics.bandRadius),
-                ),
-              ),
-            ),
-          ),
-          wheel,
-        ],
-      ),
+    return WheelSurface(
+      effective: effective,
+      mode: widget.mode,
+      bandHeight: widget.itemExtent,
+      child: wheel,
     );
   }
 }

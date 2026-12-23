@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import 'glass_json.dart';
+import 'glass_small_material.dart';
 
 /// Per-variant rendering constants (lengths in logical px).
 @immutable
@@ -33,6 +34,7 @@ class GlassVariantConstants {
     this.smallToneKnots = identityToneKnots,
     this.smallSizeLo = 0,
     this.smallSizeHi = 0,
+    this.smallMaterial,
     this.postJacobianMax = 4,
     this.ambientMix = 0,
     this.ambientReach = 0,
@@ -80,7 +82,36 @@ class GlassVariantConstants {
     required this.tintStrength,
   });
 
-  /// Reads keys present in [j]; missing keys come from [base].
+  /// The keys [smallMaterial] replaces on small shapes.
+  static const _materialKeys = {
+    'saturation',
+    'toneKnots',
+    'smallToneKnots',
+    'toneLumaMix',
+    'fillColor',
+    'fillOpacity',
+    'ambientLift',
+    'toneLift',
+    'dim',
+  };
+
+  /// `smallMaterial` from [j]. A set that changes the tone or fill without
+  /// naming one drops [base]'s, so the change reaches small shapes too.
+  static GlassSmallMaterial? _smallMaterial(
+    Map<String, Object?> j,
+    GlassVariantConstants base,
+  ) {
+    if (j.containsKey('smallMaterial')) {
+      final m = j['smallMaterial'] as Map?;
+      return m == null
+          ? null
+          : GlassSmallMaterial.fromJson(m.cast<String, Object?>());
+    }
+    return j.keys.any(_materialKeys.contains) ? null : base.smallMaterial;
+  }
+
+  /// Reads keys present in [j]; missing keys come from [base], except that
+  /// new tone or fill values without a `smallMaterial` turn that off.
   factory GlassVariantConstants.fromJson(
     Map<String, Object?> j,
     GlassVariantConstants base,
@@ -112,6 +143,7 @@ class GlassVariantConstants {
     smallToneKnots: GlassJson.knots(j, 'smallToneKnots', base.smallToneKnots),
     smallSizeLo: GlassJson.number(j, 'smallSizeLo', base.smallSizeLo),
     smallSizeHi: GlassJson.number(j, 'smallSizeHi', base.smallSizeHi),
+    smallMaterial: _smallMaterial(j, base),
     postJacobianMax: GlassJson.number(
       j,
       'postJacobianMax',
@@ -281,6 +313,10 @@ class GlassVariantConstants {
   /// off; the weight is linear in between. The feature is off when this is
   /// <= 0 (Task g13).
   final double smallSizeHi;
+
+  /// Material of small shapes, over the same size window as
+  /// [smallToneKnots]; null keeps this variant's own tone and fill.
+  final GlassSmallMaterial? smallMaterial;
 
   /// Largest stretch of the post-lens blur taps through the lens's Jacobian
   /// (fidelity group 4: SwiftUI's clear-glass blur stays ~1.1-1.4 pt into the
@@ -489,6 +525,7 @@ class GlassVariantConstants {
     'smallToneKnots': smallToneKnots,
     'smallSizeLo': smallSizeLo,
     'smallSizeHi': smallSizeHi,
+    'smallMaterial': ?smallMaterial?.toJson(),
     'postJacobianMax': postJacobianMax,
     'ambientMix': ambientMix,
     'ambientReach': ambientReach,
@@ -536,13 +573,28 @@ class GlassVariantConstants {
     'tintStrength': tintStrength,
   };
 
-  @override
-  bool operator ==(Object other) =>
-      other is GlassVariantConstants &&
-      GlassJson.equals(other.toJson(), toJson());
+  /// Hashes by instance: shared layers key their passes on these constants
+  /// at every paint, and they never change once made.
+  static final _hashes = Expando<int>();
 
   @override
-  int get hashCode => Object.hashAll(
-    toJson().values.map((v) => v is List ? Object.hashAll(v) : v),
+  bool operator ==(Object other) =>
+      identical(other, this) ||
+      other is GlassVariantConstants &&
+          other.hashCode == hashCode &&
+          other.smallMaterial == smallMaterial &&
+          GlassJson.equals(
+            other.toJson()..remove('smallMaterial'),
+            toJson()..remove('smallMaterial'),
+          );
+
+  @override
+  int get hashCode => _hashes[this] ??= Object.hash(
+    smallMaterial,
+    Object.hashAll(
+      (toJson()..remove('smallMaterial')).values.map(
+        (v) => v is List ? Object.hashAll(v) : v,
+      ),
+    ),
   );
 }

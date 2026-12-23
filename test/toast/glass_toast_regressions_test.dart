@@ -40,6 +40,37 @@ void main() {
     expect(find.text('Deleted'), findsNothing);
   }, variant: android);
 
+  testWidgets('a Material app without a Scaffold gets the overlay toast', (
+    t,
+  ) async {
+    shaderEnv();
+    final navigator = GlobalKey<NavigatorState>();
+    await t.pumpWidget(
+      MaterialApp(navigatorKey: navigator, home: const SizedBox()),
+    );
+    showGlassToast(navigator.currentContext!, message: 'Saved');
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Saved'), findsOneWidget);
+    await t.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('Saved'), findsNothing);
+  }, variant: android);
+
+  testWidgets("from the navigator's context it finds the page's Scaffold", (
+    t,
+  ) async {
+    shaderEnv();
+    final navigator = GlobalKey<NavigatorState>();
+    await t.pumpWidget(
+      MaterialApp(navigatorKey: navigator, home: const Scaffold()),
+    );
+    showGlassToast(navigator.currentContext!, message: 'Saved');
+    await t.pump();
+    expect(find.byType(SnackBar), findsOneWidget);
+    await t.pumpAndSettle(const Duration(seconds: 1));
+  }, variant: android);
+
   testWidgets('a waiting Material toast can be dismissed', (t) async {
     shaderEnv();
     final context = await _context(t);

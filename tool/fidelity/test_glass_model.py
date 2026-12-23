@@ -422,6 +422,7 @@ def test_tone_lift_lifts_small_dark_shapes_only():
     bg = np.full((2622, 1206, 3), 0.1)
     base = json.loads(json.dumps(STANDARD))
     base["regularDark"]["toneLift"] = 0.0  # neutral reference
+    base["regularDark"]["smallMaterial"] = None  # it replaces toneLift
     c = json.loads(json.dumps(base))
     c["regularDark"].update(toneLift=0.4, toneLiftKnee=0.5, toneLiftSizeRef=50.0)
     small = _scene("regular-capsule-photo-dark")  # halfMin 28 pt

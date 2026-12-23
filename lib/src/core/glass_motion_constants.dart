@@ -170,10 +170,16 @@ class GlassMotionConstants {
     'dragStretchDistance': dragStretchDistance,
   };
 
-  @override
-  bool operator ==(Object other) =>
-      other is GlassMotionConstants && mapEquals(other.toJson(), toJson());
+  /// Hashes by instance, as [GlassVariantConstants]'.
+  static final _hashes = Expando<int>();
 
   @override
-  int get hashCode => Object.hashAll(toJson().values);
+  bool operator ==(Object other) =>
+      identical(other, this) ||
+      other is GlassMotionConstants &&
+          other.hashCode == hashCode &&
+          mapEquals(other.toJson(), toJson());
+
+  @override
+  int get hashCode => _hashes[this] ??= Object.hashAll(toJson().values);
 }

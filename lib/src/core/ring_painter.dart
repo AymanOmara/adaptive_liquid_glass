@@ -2,19 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// The circular indicator's track circle and progress arc. Internal.
-class ProgressRingPainter extends CustomPainter {
+/// A track circle and the arc filling it from the top: the circular
+/// progress indicator and the capacity gauge. Internal.
+class RingPainter extends CustomPainter {
   /// Creates a ring painter.
-  ProgressRingPainter({
-    required this.value,
+  RingPainter({
+    required this.fraction,
     required this.color,
     required this.track,
     required this.stroke,
     this.rtl = false,
   });
 
-  /// The progress, 0 to 1.
-  final double value;
+  /// The arc's share of the ring, 0 to 1.
+  final double fraction;
 
   /// The arc's colour.
   final Color color;
@@ -38,19 +39,19 @@ class ProgressRingPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round;
     canvas.drawCircle(ring.center, radius, paint..color = track);
-    if (value <= 0) return;
+    if (fraction <= 0) return;
     canvas.drawArc(
       ring,
       -math.pi / 2,
-      (rtl ? -1 : 1) * value * 2 * math.pi,
+      (rtl ? -1 : 1) * fraction * 2 * math.pi,
       false,
       paint..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(ProgressRingPainter old) =>
-      old.value != value ||
+  bool shouldRepaint(RingPainter old) =>
+      old.fraction != fraction ||
       old.color != color ||
       old.track != track ||
       old.stroke != stroke ||

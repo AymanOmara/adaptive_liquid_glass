@@ -276,4 +276,79 @@ void main() {
   testWidgets('mid grey keeps the dark appearance\'s light labels', (t) async {
     expect(await midGrey(t, Brightness.dark), Brightness.dark);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  // Every group carries a brightness scope; without a sample of its own it
+  // must not change what labels see.
+  testWidgets('an unsampled group passes the outer brightness through', (
+    t,
+  ) async {
+    GlassPlatform.instance.debugEnvironment = iosEnv;
+    late BuildContext inherited, themed, explicit;
+    Widget grab(void Function(BuildContext) f) => Builder(
+      builder: (c) {
+        f(c);
+        return const SizedBox(width: 10, height: 10);
+      },
+    );
+    Widget tree(Brightness outer) => host(
+      t,
+      Column(
+        children: [
+          GlassForeground(
+            backgroundBrightness: outer,
+            child: LiquidGlass(child: grab((c) => inherited = c)),
+          ),
+          LiquidGlass(
+            child: CupertinoTheme(
+              data: const CupertinoThemeData(brightness: Brightness.dark),
+              child: grab((c) => themed = c),
+            ),
+          ),
+          LiquidGlass(
+            child: GlassForeground(
+              backgroundBrightness: Brightness.dark,
+              child: grab((c) => explicit = c),
+            ),
+          ),
+        ],
+      ),
+    );
+    await t.pumpWidget(tree(Brightness.dark));
+    expect(GlassForeground.backgroundBrightnessOf(inherited), Brightness.dark);
+    expect(GlassForeground.backgroundBrightnessOf(themed), Brightness.dark);
+    expect(GlassForeground.backgroundBrightnessOf(explicit), Brightness.dark);
+    await t.pumpWidget(tree(Brightness.light));
+    expect(GlassForeground.backgroundBrightnessOf(inherited), Brightness.light);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a sample in flight when its source goes is dropped', (t) async {
+    GlassPlatform.instance.debugEnvironment = iosEnv;
+    late BuildContext inner;
+    Widget tree(Color? source) => host(
+      t,
+      Stack(
+        children: [
+          if (source != null)
+            Positioned.fill(
+              key: ValueKey(source),
+              child: GlassBackdropSource(child: ColoredBox(color: source)),
+            ),
+          glass((c) => inner = c),
+        ],
+      ),
+    );
+    await t.pumpWidget(tree(const Color(0xFF000000)));
+    // Fires the sampler; its readback waits for real async time.
+    await t.pump(const Duration(milliseconds: 260));
+    await t.pumpWidget(tree(null));
+    await t.pump();
+    await t.pumpWidget(tree(const Color(0xFFFFFFFF)));
+    await t.pump();
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await t.pump();
+    expect(GlassForeground.backgroundBrightnessOf(inner), Brightness.light);
+    await t.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

@@ -8,10 +8,10 @@ import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
 import '../core/glass_system_colors.dart';
+import '../core/ring_painter.dart';
 import '../liquid_glass.dart';
 import 'glass_progress_style.dart';
 import 'progress_metrics.dart';
-import 'progress_ring_painter.dart';
 
 /// iOS 26's progress indicator, like SwiftUI's `ProgressView`: a linear
 /// bar on a glass track, or a circular one (a ring when the value is
@@ -297,8 +297,8 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
             ? Duration.zero
             : ProgressMetrics.valueAnimation,
         builder: (_, v, _) => CustomPaint(
-          painter: ProgressRingPainter(
-            value: v,
+          painter: RingPainter(
+            fraction: v,
             color: colour,
             track: CupertinoDynamicColor.resolve(
               widget.trackColor ?? GlassColors.progressTrack,

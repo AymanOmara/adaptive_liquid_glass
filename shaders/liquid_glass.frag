@@ -30,7 +30,7 @@ uniform vec4 uVar[36];     // per variant (regular A-L, then clear A-L, then
                            //   P(ambient mix, ambient reach px, luma-keyed tone mix, shadow y offset px) (item 8;
                            //   P.z item 8 round 3)
                            //   Q(sideways dispersion, ellipse normal mix, backdrop inset px, ambient lift), regular then clear
-                           //   R(backdrop reach px, band split drop, press lift, -), regular then clear
+                           //   R(backdrop reach px, band split drop, press lift, small material on), regular then clear
 // Shared glass layer (docs/superpowers/plans/2026-10-15-shared-glass-layer.md):
 // one pass may draw several groups. Shapes of a group are contiguous; the
 // smooth union and the attribute blend run within a group, groups combine
@@ -44,6 +44,10 @@ uniform vec4 uClip[24];    // clip x0, y0, x1, y1 px
 // a shape that needs more adds the rest here (the Gaussians compose:
 // sigma_shape^2 = sigma_input^2 + extra^2).
 uniform vec4 uBlur[24];    // extra sigma x px, extra sigma y px, taps, -
+// Material of small shapes, regular then clear (GlassSmallMaterial), on
+// where R.w is set: 9 tone knots, saturation, luma-keyed tone mix, ambient
+// lift, fill rgb, fill opacity.
+uniform vec4 uSmall[8];
 // uTexture is the backdrop already blurred by ImageFilter.blur (composed
 // before this shader). FlutterFragCoord is screen-global; uSize is the
 // blurred input's size, which may exceed the screen on the right/bottom, so
@@ -153,6 +157,15 @@ vec3 toneLut(vec3 c, vec4 a, vec4 b, float k8) {
       + (vec3(b.z) - vec3(b.y)) * clamp(c8 - 5.0, 0.0, 1.0)
       + (vec3(b.w) - vec3(b.z)) * clamp(c8 - 6.0, 0.0, 1.0)
       + (vec3(k8) - vec3(b.w)) * clamp(c8 - 7.0, 0.0, 1.0);
+}
+
+// [c] through the tone LUT, `keyed` of the way toward moving its luma only
+// and carrying the chroma along unchanged.
+vec3 toneKeyed(vec3 c, vec4 a, vec4 b, float k8, float keyed) {
+  vec3 toned = toneLut(c, a, b, k8);
+  if (keyed == 0.0) return toned;
+  float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return mix(toned, c + vec3(toneLut(vec3(y), a, b, k8).x - y), keyed);
 }
 
 // The largest smin weight h = max(k - |a - b|, 0) / k met while folding the
@@ -510,6 +523,36 @@ void main() {
     if (A.w < 0.0) col.g = mix(col.g, sm.g, dw);
   }
 
+  // Small-shape weight: 1 at a half shorter side of O.y (smallSizeLo), 0
+  // at O.z (smallSizeHi); off when smallSizeHi <= 0.
+  float sw = O.z > 0.0
+      ? clamp((O.z - halfMin) / max(O.z - O.y, 1e-3), 0.0, 1.0) : 0.0;
+  // Average luma of the backdrop under the glass, for the ambient lifts:
+  // 5 x 5 taps of the blurred texture over the blended rect.
+  float sm = sw * R4.w;
+  float al = 0.0;
+  if (Q4.w != 0.0 || sm > 0.0) {
+    for (int i = 0; i < 5; i++) {
+      for (int j = 0; j < 5; j++) {
+        al += dot(tex(rcB.xy + rcB.zw * (vec2(float(i), float(j)) + 0.5) * 0.2).rgb,
+            vec3(0.2126, 0.7152, 0.0722));
+      }
+    }
+    al = max(al * 0.04 - 0.2, 0.0);
+  }
+  vec3 smallCol = vec3(0.0);
+  if (sm > 0.0) {
+    vec4 S0 = mix(uSmall[0], uSmall[4], clearMix);
+    vec4 S1 = mix(uSmall[1], uSmall[5], clearMix);
+    vec4 S2 = mix(uSmall[2], uSmall[6], clearMix);
+    vec4 S3 = mix(uSmall[3], uSmall[7], clearMix);
+    smallCol = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, S2.y);
+    smallCol = toneKeyed(smallCol, S0, S1, S2.x, S2.z);
+    float pre = dot(smallCol, vec3(0.2126, 0.7152, 0.0722));
+    smallCol = mix(smallCol, S3.rgb, S3.a * fillScale);
+    smallCol += S2.w * al * (1.0 - 0.6 * pre);
+  }
+
   float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(luma), col, D.w);
 
@@ -518,13 +561,7 @@ void main() {
   // SwiftUI's flat-grey response places it); identity knots reproduce col.
   // Luma-keyed tone (item 8 round 3, Gemini term 3): P.z of the way toward
   // moving luma through the LUT and carrying the chroma along unchanged.
-  vec3 toned = toneLut(col, G, H, I.x);
-  if (P.z != 0.0) {
-    float y = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    vec3 keyed = col + vec3(toneLut(vec3(y), G, H, I.x).x - y);
-    toned = mix(toned, keyed, P.z);
-  }
-  col = toned;
+  col = toneKeyed(col, G, H, I.x, P.z);
 
   // Small-shape shadow lift (Task 17d / 8b, fitted): SwiftUI lifts the dark
   // end behind small dark glass. + I.w x size x max(0, 1 - col / K.x)^2,
@@ -542,29 +579,15 @@ void main() {
   // text and photos): the whole glass lightens with the average luma of
   // the backdrop under it beyond 0.2, less where the backdrop behind a
   // pixel is already light: + Q.w x max(avg - 0.2, 0) x (1 - 0.6 x luma).
-  // avg = 5 x 5 taps of the blurred texture over the blended rect.
-  if (Q4.w != 0.0) {
-    float al = 0.0;
-    for (int i = 0; i < 5; i++) {
-      for (int j = 0; j < 5; j++) {
-        al += dot(tex(rcB.xy + rcB.zw * (vec2(float(i), float(j)) + 0.5) * 0.2).rgb,
-            vec3(0.2126, 0.7152, 0.0722));
-      }
-    }
-    al *= 0.04;
-    col += Q4.w * max(al - 0.2, 0.0) * (1.0 - 0.6 * preFill);
-  }
+  col += Q4.w * al * (1.0 - 0.6 * preFill);
+  col = mix(col, smallCol, sm);
 
   // Small-shape tone curve (Task g13, measured on the reference simulator):
   // SwiftUI switches small shapes (half shorter side <= ~32 pt) to a
   // steeper tone response. Applied after the fill wash and dim, weighted
   // from 1 at O.y (smallSizeLo) to 0 at O.z (smallSizeHi); off when
   // smallSizeHi <= 0.
-  float sw = 0.0;
-  if (O.z > 0.0) {
-    sw = clamp((O.z - halfMin) / max(O.z - O.y, 1e-3), 0.0, 1.0);
-    col = mix(col, toneLut(col, M, N, O.x), sw);
-  }
+  if (sw > 0.0) col = mix(col, toneLut(col, M, N, O.x), sw);
 
   col = mix(col, tint.rgb, tint.a);
 

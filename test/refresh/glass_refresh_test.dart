@@ -45,6 +45,62 @@ void main() {
   setUp(() => GlassProgram.instance.debugReset(skipLoad: true));
   tearDown(() => GlassPlatform.instance.debugReset());
 
+  testWidgets('a touch after the list below was replaced does not throw', (
+    t,
+  ) async {
+    shaderEnv();
+    final empty = ValueNotifier(false);
+    addTearDown(empty.dispose);
+    await t.pumpWidget(
+      _host(
+        GlassRefresh(
+          onRefresh: () async {},
+          // Rebuilds on its own, as under a BlocBuilder: GlassRefresh is
+          // not told that its scrollable is gone.
+          child: ValueListenableBuilder(
+            valueListenable: empty,
+            builder: (_, isEmpty, _) =>
+                isEmpty ? const ColoredBox(color: Color(0xFFFFFFFF)) : _list,
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    empty.value = true;
+    await t.pump();
+    await t.tapAt(t.getCenter(find.byType(GlassRefresh)));
+    expect(t.takeException(), isNull);
+
+    // And the next list is followed again.
+    empty.value = false;
+    await t.pump();
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -40));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  }, variant: ios);
+
+  testWidgets('a scroll reported before the first layout is ignored', (
+    t,
+  ) async {
+    shaderEnv();
+    await t.pumpWidget(
+      _host(GlassRefresh(onRefresh: () async {}, child: _list)),
+    );
+    final context = t.element(find.text('Row 0'));
+    ScrollStartNotification(
+      metrics: FixedScrollMetrics(
+        minScrollExtent: null,
+        maxScrollExtent: null,
+        pixels: null,
+        viewportDimension: null,
+        axisDirection: AxisDirection.down,
+        devicePixelRatio: 1,
+      ),
+      context: context,
+    ).dispatch(t.element(find.byType(Scrollable).first));
+    expect(t.takeException(), isNull);
+  }, variant: ios);
+
   testWidgets('pull past the threshold calls onRefresh once', (t) async {
     shaderEnv();
     var count = 0;
@@ -681,6 +737,39 @@ void main() {
     );
     completer.complete();
     await t.pumpAndSettle();
+  }, variant: ios);
+
+  testWidgets('a list replaced while a finger holds its pull lets go', (
+    t,
+  ) async {
+    shaderEnv();
+    final empty = ValueNotifier(false);
+    addTearDown(empty.dispose);
+    await t.pumpWidget(
+      _host(
+        GlassRefresh(
+          onRefresh: () async {},
+          child: ValueListenableBuilder(
+            valueListenable: empty,
+            builder: (_, isEmpty, _) =>
+                isEmpty ? const SizedBox.expand() : _list,
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    final finger = await t.startGesture(
+      t.getCenter(find.byType(Scrollable).first),
+    );
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 20));
+      await t.pump(_frame);
+    }
+    empty.value = true;
+    await t.pump();
+    await finger.up();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
   }, variant: ios);
 
   testWidgets('announces refreshing', (t) async {

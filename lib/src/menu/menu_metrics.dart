@@ -47,6 +47,10 @@ abstract final class MenuMetrics {
   /// (estimated, not measured).
   static const double screenMargin = 16;
 
+  /// The least gap between a menu and the screen's top and bottom, where
+  /// the safe area leaves less.
+  static const double edgeMargin = 8;
+
   /// The space between the label and the menu's trailing edge.
   static const double trailingPadding = 16;
 

@@ -1,3 +1,9 @@
+## 0.10.2
+
+- `GlassRefresh` no longer throws on the next touch after its child swapped the list for something else (an empty state under a builder of its own), nor when a list reports a scroll before its first layout.
+- Navigation bar items sit where SwiftUI's do. The buttons and inline title were 1 pt low.
+- Shader glass in navigation bars is drawn in the measured iOS 26.4 bar material: over a black page it is now as dark as iOS's (#131313, it was a visible grey), over white as white, and over pictures it keeps the page's colour. Glass elsewhere, menus opened from the bar and an app's own `GlassConstants` are unchanged.
+
 ## 0.10.1
 
 - `GlassRefresh`: the spinner stays on screen for as long as the finger is down. When `onRefresh` completed mid-pull (at once, for one that only adds a bloc event) the spinner vanished under the finger and pulling on started the refresh again. Now, as with SwiftUI's `.refreshable`, a pull refreshes once, the spinner keeps turning until the released content is back at its place, and grabbing the content before that is still the same refresh.

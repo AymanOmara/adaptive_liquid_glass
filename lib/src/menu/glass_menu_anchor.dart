@@ -7,11 +7,13 @@ import '../core/glass_colors.dart';
 import '../core/glass_render_mode.dart';
 import '../layer/glass_layer.dart';
 import '../layer/glass_layer_scope.dart';
+import '../navigation/nav_bar_glass.dart';
 import 'glass_menu_controller.dart';
 import 'glass_menu_controller_host.dart';
 import 'glass_menu_item.dart';
 import 'glass_menu_panel.dart';
 import 'glass_menu_placement.dart';
+import 'menu_fit.dart';
 import 'menu_metrics.dart';
 
 /// Opens a glass menu of [items] from whatever [builder] draws; the
@@ -81,6 +83,9 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   /// The opener's size, kept while the menu stands in for it.
   Size _openerSize = Size.zero;
 
+  /// Where on screen the menu hangs from, down the page.
+  double _anchorY = 0;
+
   /// How far a centred menu moves sideways to stay on screen.
   double _shift = 0;
 
@@ -111,6 +116,11 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
+  /// From the opener's point to the menu's.
+  Offset get _offset => widget.placement == GlassMenuPlacement.centred
+      ? Offset(_shift, -MenuMetrics.pickerOffset)
+      : Offset.zero;
+
   void _show() {
     final box = context.findRenderObject()! as RenderBox;
     _openerSize = box.size;
@@ -133,6 +143,7 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
       // The menu opens over the button, from the button's own corner.
       _target = _follower = Alignment(x, below ? -1 : 1);
     }
+    _anchorY = box.localToGlobal(_target.alongSize(box.size)).dy + _offset.dy;
     _highlighted.value = null;
     setState(_portal.show);
     if (_reduceMotion) {
@@ -220,64 +231,73 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
       // The menu follows its anchor through a CompositedTransformFollower
       // and paints above the route's shared glass layer. Its local shader
       // layer below travels with the follower; native batching stays out.
-      overlayChildBuilder: (context) => GlassLayerOptOut(child: _menu(context)),
+      // Opened from a navigation bar, it is not drawn in the bar's material.
+      overlayChildBuilder: (context) =>
+          GlassLayerOptOut(child: NavBarGlassScope.none(child: _menu(context))),
       child: _portal.isShowing
           ? SizedBox.fromSize(size: _openerSize)
           : widget.builder(context, _show),
     ),
   );
 
-  Widget _menu(BuildContext context) => Stack(
-    children: [
-      // Tapping outside closes the menu without reaching the page. For
-      // assistive tech it is a labelled dismiss target, as a modal
-      // barrier is.
-      Positioned.fill(
-        child: Semantics(
-          label: cupertinoL10n(context).modalBarrierDismissLabel,
-          onTap: _hide,
-          onDismiss: _hide,
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            behavior: HitTestBehavior.opaque,
+  Widget _menu(BuildContext context) {
+    final span = menuSpan(context);
+    return Stack(
+      children: [
+        // Tapping outside closes the menu without reaching the page. For
+        // assistive tech it is a labelled dismiss target, as a modal
+        // barrier is.
+        Positioned.fill(
+          child: Semantics(
+            label: cupertinoL10n(context).modalBarrierDismissLabel,
             onTap: _hide,
-            child: const ColoredBox(color: GlassColors.transparent),
-          ),
-        ),
-      ),
-      // Positioned, so the follower is the menu's size.
-      Positioned(
-        left: 0,
-        top: 0,
-        child: CompositedTransformFollower(
-          link: _link,
-          targetAnchor: _target,
-          followerAnchor: _follower,
-          offset: widget.placement == GlassMenuPlacement.centred
-              ? Offset(_shift, -MenuMetrics.pickerOffset)
-              : Offset.zero,
-          child: AnimatedBuilder(
-            animation: _open,
-            builder: (context, child) => Opacity(
-              opacity: _open.value.clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: 0.3 + 0.7 * _open.value,
-                alignment: _follower,
-                child: child,
-              ),
-            ),
-            child: GlassLayerScope(
-              child: GlassMenuPanel(
-                key: _panel,
-                items: widget.items,
-                mode: widget.mode,
-                onChoose: _choose,
-                highlighted: _highlighted,
-              ),
+            onDismiss: _hide,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              behavior: HitTestBehavior.opaque,
+              onTap: _hide,
+              child: const ColoredBox(color: GlassColors.transparent),
             ),
           ),
         ),
-      ),
-    ],
-  );
+        // Positioned, so the follower is the menu's size.
+        Positioned(
+          left: 0,
+          top: 0,
+          child: CompositedTransformFollower(
+            link: _link,
+            targetAnchor: _target,
+            followerAnchor: _follower,
+            offset: _offset,
+            child: MenuFit(
+              top: span.top,
+              bottom: span.bottom,
+              anchor: _anchorY,
+              alignmentY: _follower.y,
+              child: AnimatedBuilder(
+                animation: _open,
+                builder: (context, child) => Opacity(
+                  opacity: _open.value.clamp(0.0, 1.0),
+                  child: Transform.scale(
+                    scale: 0.3 + 0.7 * _open.value,
+                    alignment: _follower,
+                    child: child,
+                  ),
+                ),
+                child: GlassLayerScope(
+                  child: GlassMenuPanel(
+                    key: _panel,
+                    items: widget.items,
+                    mode: widget.mode,
+                    onChoose: _choose,
+                    highlighted: _highlighted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

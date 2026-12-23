@@ -10,6 +10,7 @@ import '../group/glass_union_scope.dart';
 import '../toolbar/glass_toolbar_spacer.dart';
 import 'glass_back_button.dart';
 import 'glass_bar_item.dart';
+import 'nav_bar_glass.dart';
 import 'nav_bar_metrics.dart';
 
 /// The bar row shared by both navigation bars: leading item, centred
@@ -80,7 +81,7 @@ class NavBarContent extends StatelessWidget {
 
   /// The actions as groups: each its own glass capsule (a union), a group
   /// of one a 44-pt circle as SwiftUI's lone bar button, a bare item a
-  /// 44-pt cell with no glass; [NavBarMetrics.groupGap] between them.
+  /// cell with no glass; [NavBarMetrics.groupGap] between them.
   Widget? _trailing(Widget Function(Widget) item) {
     final groups = <List<Widget>>[[]];
     for (final action in actions) {
@@ -104,8 +105,9 @@ class NavBarContent extends StatelessWidget {
       final first = group.first;
       row.add(
         first is GlassBarItem && !first.sharedBackground
-            ? SizedBox.square(
-                dimension: NavBarMetrics.bareItemSize,
+            ? SizedBox(
+                width: NavBarMetrics.bareItemWidth,
+                height: NavBarMetrics.itemHeight,
                 child: Center(child: first),
               )
             : GlassButtonMetricsScope(
@@ -137,13 +139,16 @@ class NavBarContent extends StatelessWidget {
     // Bar items and the inline title keep their size at any text size, as
     // on iOS (the bar's height is fixed).
     Widget item(Widget child) => MediaQuery.withNoTextScaling(child: child);
+    final trailing = _trailing(item);
     return GlassButtonMetricsScope(
       metrics: NavBarMetrics.item,
       child: SizedBox(
         height: NavBarMetrics.barHeight,
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: NavBarMetrics.edgeInset,
+          padding: const EdgeInsetsDirectional.only(
+            start: NavBarMetrics.edgeInset,
+            end: NavBarMetrics.edgeInset,
+            bottom: NavBarMetrics.barHeight - NavBarMetrics.itemHeight,
           ),
           child: _NavBarRow(
             // The row stretches its leading slot to the bar's height.
@@ -153,7 +158,7 @@ class NavBarContent extends StatelessWidget {
                     widthFactor: 1,
                     child: GlassButtonMetricsScope(
                       metrics: NavBarMetrics.loneItem,
-                      child: item(lead),
+                      child: NavBarGlassScope(child: item(lead)),
                     ),
                   ),
             middle: title == null
@@ -197,7 +202,9 @@ class NavBarContent extends StatelessWidget {
                       ),
                     ),
                   ),
-            trailing: _trailing(item),
+            trailing: trailing == null
+                ? null
+                : NavBarGlassScope(child: trailing),
           ),
         ),
       ),

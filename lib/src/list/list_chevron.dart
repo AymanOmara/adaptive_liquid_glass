@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'chevron_painter.dart';
 import 'list_metrics.dart';
-
-part 'list_chevron_painter.dart';
 
 /// Internal. The list row's disclosure chevron, drawn as iOS does: a
 /// stroked open chevron rather than a font glyph, so it matches SF
@@ -19,7 +18,12 @@ class ListChevron extends StatelessWidget {
     final chevron = SizedBox(
       width: ListMetrics.chevronWidth,
       height: ListMetrics.chevronHeight,
-      child: CustomPaint(painter: _ChevronPainter(color)),
+      child: CustomPaint(
+        painter: ChevronPainter(
+          color: color,
+          stroke: ListMetrics.chevronStroke,
+        ),
+      ),
     );
     // The disclosure points into the content, so it mirrors in RTL.
     return Directionality.of(context) == TextDirection.rtl

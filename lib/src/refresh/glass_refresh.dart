@@ -163,6 +163,11 @@ class _GlassRefreshState extends State<GlassRefresh>
 
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
+    // A position can report before its first layout, without extents yet.
+    if (!notification.metrics.hasPixels ||
+        !notification.metrics.hasContentDimensions) {
+      return false;
+    }
     _pullAdapter.attach(
       notification.context?.findAncestorStateOfType<ScrollableState>(),
     );

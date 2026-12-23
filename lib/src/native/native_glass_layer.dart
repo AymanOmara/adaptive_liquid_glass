@@ -173,6 +173,7 @@ class NativeGlassLayer extends StatefulWidget {
     required this.registry,
     required this.spacing,
     this.batchable = false,
+    this.ready = true,
     required this.child,
   });
 
@@ -184,6 +185,10 @@ class NativeGlassLayer extends StatefulWidget {
 
   /// Whether an enclosing [GlassBatch] may draw this group's glass.
   final bool batchable;
+
+  /// Whether the glass may be drawn yet: false while the group still has to
+  /// find out if a native view here would grey shader glass.
+  final bool ready;
 
   /// Group content.
   final Widget child;
@@ -224,7 +229,7 @@ class _NativeGlassLayerState extends State<NativeGlassLayer>
   }
 
   void _syncBatch() {
-    final next = widget.batchable && !_ejected
+    final next = widget.ready && widget.batchable && !_ejected
         ? GlassBatchScope.joinable(context)
         : null;
     if (identical(next, _batch)) return;
@@ -275,7 +280,7 @@ class _NativeGlassLayerState extends State<NativeGlassLayer>
       clipBehavior: Clip.none,
       children: [
         NativeOverhangSlot(
-          child: _batch != null
+          child: _batch != null || !widget.ready
               ? const SizedBox.shrink()
               : NativeGlassView(
                   spacing: widget.spacing,

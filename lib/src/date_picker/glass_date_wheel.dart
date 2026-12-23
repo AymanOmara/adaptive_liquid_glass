@@ -1,22 +1,14 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart'
-    show
-        DateUtils,
-        DefaultMaterialLocalizations,
-        Material,
-        MaterialLocalizations,
-        Theme;
+    show DateUtils, DefaultMaterialLocalizations, MaterialLocalizations;
 
 import '../core/cupertino_l10n.dart';
-import '../core/effective_glass_mode.dart';
-import '../core/glass.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
-import '../core/glass_shape.dart';
-import '../liquid_glass.dart';
 import '../picker/glass_picker_item.dart';
 import '../wheel_picker/glass_wheel_picker.dart';
 import '../wheel_picker/wheel_picker_metrics.dart';
+import '../wheel_picker/wheel_surface.dart';
 import 'date_picker_wheel_metrics.dart';
 import 'glass_date_picker_mode.dart';
 
@@ -434,71 +426,14 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
           child: SizedBox(
             height: WheelPickerMetrics.height,
             width: WheelPickerMetrics.width,
-            child: effective == EffectiveGlassMode.material
-                ? _material(context, wheel)
-                : _glass(wheel),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The selection band across the centre, under the columns.
-  Widget _band(Widget band) => Align(
-    child: Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: WheelPickerMetrics.bandInset,
-      ),
-      child: SizedBox(
-        height: DatePickerWheelMetrics.bandHeight,
-        width: double.infinity,
-        child: IgnorePointer(child: ExcludeSemantics(child: band)),
-      ),
-    ),
-  );
-
-  Widget _glass(Widget wheel) => LiquidGlass(
-    shape: const GlassShape.rect(WheelPickerMetrics.surfaceRadius),
-    mode: widget.mode,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        _band(
-          LiquidGlass(
-            glass: Glass.clear,
-            shape: const GlassShape.rect(WheelPickerMetrics.bandRadius),
-            mode: widget.mode,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Center(child: wheel),
-      ],
-    ),
-  );
-
-  Widget _material(BuildContext context, Widget wheel) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: const BorderRadius.all(
-        Radius.circular(WheelPickerMetrics.surfaceRadius),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _band(
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(WheelPickerMetrics.bandRadius),
-                ),
-              ),
+            child: WheelSurface(
+              effective: effective,
+              mode: widget.mode,
+              bandHeight: DatePickerWheelMetrics.bandHeight,
+              child: Center(child: wheel),
             ),
           ),
-          Center(child: wheel),
-        ],
+        ),
       ),
     );
   }

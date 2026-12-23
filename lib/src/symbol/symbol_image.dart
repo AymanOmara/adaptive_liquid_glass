@@ -67,11 +67,16 @@ class SymbolImage {
       });
       if (r == null) return null;
       final codec = await ui.instantiateImageCodec(r['png']! as Uint8List);
-      final frame = await codec.getNextFrame();
+      final ui.Image image;
+      try {
+        image = (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
       double n(String k) => (r[k]! as num).toDouble();
       final size = Size(n('width'), n('height'));
       return SymbolImage(
-        image: frame.image,
+        image: image,
         size: size,
         alignment: Rect.fromLTRB(
           n('alignLeft'),

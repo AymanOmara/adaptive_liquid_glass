@@ -1,8 +1,8 @@
 import 'package:adaptive_liquid_glass/src/core/glass_system_colors.dart';
+import 'package:adaptive_liquid_glass/src/core/ring_painter.dart';
 import 'package:adaptive_liquid_glass/src/gauge/gauge_arc_painter.dart';
 import 'package:adaptive_liquid_glass/src/gauge/gauge_linear_painter.dart';
 import 'package:adaptive_liquid_glass/src/gauge/gauge_metrics.dart';
-import 'package:adaptive_liquid_glass/src/gauge/gauge_ring_painter.dart';
 import 'package:adaptive_liquid_glass/src/gauge/glass_gauge.dart';
 import 'package:adaptive_liquid_glass/src/gauge/glass_gauge_style.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
@@ -145,11 +145,11 @@ void main() {
     );
     await t.pumpWidget(capacity());
     final painter = _paint(t).painter;
-    expect(painter, isA<GaugeRingPainter>());
-    expect((painter as GaugeRingPainter).fraction, moreOrLessEquals(21 / 40));
+    expect(painter, isA<RingPainter>());
+    expect((painter as RingPainter).fraction, moreOrLessEquals(21 / 40));
     expect(painter.rtl, isFalse);
     await t.pumpWidget(capacity(direction: TextDirection.rtl));
-    expect((_paint(t).painter as GaugeRingPainter).rtl, isTrue);
+    expect((_paint(t).painter as RingPainter).rtl, isTrue);
   }, variant: ios);
 
   testWidgets('the label and the percentage for assistive tech', (t) async {
@@ -193,7 +193,7 @@ void main() {
         ),
       ),
     );
-    final ring = _paint(t).painter as GaugeRingPainter;
+    final ring = _paint(t).painter as RingPainter;
     expect(ring.color.toARGB32(), CupertinoColors.label.color.toARGB32());
     // The capacity track is the tint dimmed.
     expect(ring.track.a, moreOrLessEquals(GaugeMetrics.circularTrackOpacity));

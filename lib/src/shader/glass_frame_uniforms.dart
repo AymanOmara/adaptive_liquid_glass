@@ -34,6 +34,9 @@ const int kClipAt = kExtraAt + 4 * kMaxPassShapes;
 /// See [kRectsAt].
 const int kBlurAt = kClipAt + 4 * kMaxPassShapes;
 
+/// See [kRectsAt].
+const int kSmallAt = kBlurAt + 4 * kMaxPassShapes;
+
 /// Everything the shader needs for one frame.
 @immutable
 class GlassFrameUniforms {
@@ -190,7 +193,7 @@ List<GlassShapeUniform> mergeUnions(List<GlassShapeUniform> shapes) {
 }
 
 /// Number of user floats after `uSize`.
-const int kGlassUniformFloats = kBlurAt + 4 * kMaxPassShapes;
+const int kGlassUniformFloats = kSmallAt + 4 * 8;
 
 /// Packs [u] into the float layout documented in `shaders/liquid_glass.frag`
 /// (N = [kMaxPassShapes] = 24):
@@ -212,6 +215,7 @@ const int kGlassUniformFloats = kBlurAt + 4 * kMaxPassShapes;
 /// | 448–543 | uExtra[N]      | group index, smoothing px, opacity, light |
 /// | 544–639 | uClip[N]       | clip x0, y0, x1, y1 px                    |
 /// | 640–735 | uBlur[N]       | extra sigma x px, extra sigma y px, taps, 0 |
+/// | 736–767 | uSmall[8]      | regular small material, then clear's       |
 ///
 /// Per variant: A = (lens decay px, lens band px, lens strength, dispersion),
 /// B = (rim width px, rim intensity, fillOpacity, dim),
@@ -233,7 +237,10 @@ const int kGlassUniformFloats = kBlurAt + 4 * kMaxPassShapes;
 /// P = (ambientMix, ambientReach px, toneLumaMix, shadowOffsetY px) (item 8;
 /// P.z round 3),
 /// Q = (dispersionTangent, lensEllipse, backdropInset px, ambientLift).
-/// R = (backdropReach px, bandSplitDrop, pressLift, 0).
+/// R = (backdropReach px, bandSplitDrop, pressLift, small material on?).
+///
+/// uSmall per variant ([GlassSmallMaterial]): 9 tone knots, saturation,
+/// tone luma mix, ambient lift, fill r, g, b, fill opacity.
 List<double> packGlassUniforms(GlassFrameUniforms u) {
   final dpr = u.devicePixelRatio;
   final shapes = u.shapes.where(_drawable).take(kMaxPassShapes).toList();
@@ -414,8 +421,31 @@ List<double> packGlassUniforms(GlassFrameUniforms u) {
   }
   // What lies beyond the backdrop inset: R per variant (uVar[34..35]).
   for (final v in variantSets) {
-    f.setAll(k, [v.backdropReach * dpr, v.bandSplitDrop, v.pressLift, 0]);
+    f.setAll(k, [
+      v.backdropReach * dpr,
+      v.bandSplitDrop,
+      v.pressLift,
+      v.smallMaterial == null ? 0 : 1,
+    ]);
     k += 4;
+  }
+  // Without a small material the variant's own values go in, so a merge of
+  // a shape that has one with a shape that has none blends between them.
+  k = kSmallAt;
+  for (final v in variantSets) {
+    final s = v.smallMaterial;
+    final fill = s?.fillColor ?? v.fillColor;
+    f.setAll(k, s?.toneKnots ?? v.toneKnots);
+    f.setAll(k + 9, [
+      s?.saturation ?? v.saturation,
+      s?.toneLumaMix ?? v.toneLumaMix,
+      s?.ambientLift ?? v.ambientLift,
+      fill.r,
+      fill.g,
+      fill.b,
+      s?.fillOpacity ?? v.fillOpacity,
+    ]);
+    k += 16;
   }
   return f;
 }
