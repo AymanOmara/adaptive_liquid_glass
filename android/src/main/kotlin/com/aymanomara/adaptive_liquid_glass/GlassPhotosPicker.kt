@@ -129,22 +129,29 @@ internal class GlassPhotosPicker(
     fun detach() {
         val finished = activity?.isFinishing == true
         activity = null
+        if (finished && job == null) endSelection()
+    }
+
+    /**
+     * The plugin is leaving its engine: a running import stops, an open
+     * selection is answered as empty.
+     */
+    fun dispose() {
+        job?.cancel?.cancelled = true
+        if (job == null) endSelection()
+        // Work already queued still runs; the idle thread then ends.
+        io.shutdown()
+    }
+
+    /** Answers a pick whose picker result will not be used, at most once. */
+    private fun endSelection() {
         val result = pending ?: return
-        if (!finished || job != null) return
         val cancelled = pendingCancelled
         pending = null
         pendingName = null
         pendingOnEvent = null
         pendingCancelled = false
         result.success(emptySelection(cancelled))
-    }
-
-    /** The engine is going away: nothing could receive a running import. */
-    fun dispose() {
-        job?.cancel?.cancelled = true
-        if (job == null) pending = null
-        // Work already queued still runs; the idle thread then ends.
-        io.shutdown()
     }
 
     private fun emptySelection(cancelled: Boolean) =
@@ -224,7 +231,8 @@ internal class GlassPhotosPicker(
                         ),
                     )
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Errors too (out of memory): uncaught, one would end the app.
                 main.post {
                     pending = null
                     job = null
@@ -250,7 +258,7 @@ internal class GlassPhotosPicker(
     ): Map<String, Any?> {
         try {
             return copyItem(index, uri, options, directory, job)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             // The final event still counts a failed item, so `completed` reaches
             // `total`; a cancelled item is not counted.
             if (e !is java.util.concurrent.CancellationException && !job.cancel.cancelled) {
@@ -268,17 +276,17 @@ internal class GlassPhotosPicker(
         job: PhotoImportJob,
     ): Map<String, Any?> {
         val resolver = context.contentResolver
-        var mime = resolver.getType(uri)
+        // A provider call can hang, so each one is supervised like the copy.
+        var mime: String? = job.io(job.providerCall()) { resolver.getType(uri) }
         val ext = mime?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
         var dest = File(directory, UUID.randomUUID().toString() + (ext?.let { ".$it" } ?: ""))
         val isVideo = mime?.startsWith("video/") == true
         // Copy is the whole item unless a conversion will actually follow.
-        // Opening a provider's file can hang, so the probe is supervised too.
         val hevc = isVideo && options.compatible && !job.quarantined &&
-            job.probe { H264Transcoder.isHevc(context, uri) }
+            job.probe { H264Transcoder.isHevc(context, uri) } == true
         val copyShare = copyShareFor(isVideo, mime, hevc, options, job.quarantined)
-        val size = size(uri)
-        val copying = TranscodeProgress(cancel = job.cancel)
+        val size = job.probe { size(uri) }
+        val copying = job.providerCall()
         job.io(copying) {
             val input = resolver.openInputStream(uri) ?: throw IllegalStateException("Cannot open $uri")
             input.use { src ->
@@ -389,11 +397,9 @@ internal class GlassPhotosPicker(
             file.absolutePath,
             BitmapFactory.Options().apply { inSampleSize = sample },
         ) ?: return null
+        val (tw, th) = resizedSides(w, h, scale)
         val matrix = Matrix().apply {
-            setScale(
-                (w * scale / decoded.width).toFloat(),
-                (h * scale / decoded.height).toFloat(),
-            )
+            setScale(tw.toFloat() / decoded.width, th.toFloat() / decoded.height)
             when (orientation) {
                 ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
                 ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
@@ -537,6 +543,11 @@ internal class GlassPhotosPicker(
             }
             return if (converts) 0.5 else 1.0
         }
+
+        /** [width] x [height] times [scale], each side at least one pixel. */
+        fun resizedSides(width: Int, height: Int, scale: Double): Pair<Int, Int> =
+            maxOf(1, Math.round(width * scale).toInt()) to
+                maxOf(1, Math.round(height * scale).toInt())
 
         /** Items copied at once; copies are I/O-bound. */
         const val COPY_CONCURRENCY = 3
