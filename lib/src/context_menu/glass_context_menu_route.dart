@@ -136,20 +136,26 @@ class GlassContextMenuRoute extends PopupRoute<GlassMenuItem> {
     });
   }
 
+  // Laid out in the navigator's size, which a nested one does not share
+  // with the screen.
   @override
   Widget buildPage(
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final padding = MediaQuery.paddingOf(context);
-    final lifted = ContextMenuMetrics.lifted(
-      previewRect,
-      MediaQuery.sizeOf(context),
-      padding,
+    final page = LayoutBuilder(
+      builder: (context, constraints) =>
+          _page(context, animation, constraints.biggest),
     );
+    return capturedThemes?.wrap(page) ?? page;
+  }
+
+  Widget _page(BuildContext context, Animation<double> animation, Size size) {
+    final padding = MediaQuery.paddingOf(context);
+    final lifted = ContextMenuMetrics.lifted(previewRect, size, padding);
     _lifted = lifted;
-    final page = iosPageText(
+    return iosPageText(
       Stack(
         children: [
           // The page behind, dimmed and left sharp, as UIKit's (measured);
@@ -248,6 +254,5 @@ class GlassContextMenuRoute extends PopupRoute<GlassMenuItem> {
         ],
       ),
     );
-    return capturedThemes?.wrap(page) ?? page;
   }
 }

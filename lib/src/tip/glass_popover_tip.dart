@@ -275,9 +275,14 @@ class _TipBubble extends StatelessWidget {
   final bool material;
   final Widget child;
 
+  // Laid out in the navigator's size, which a nested one does not share
+  // with the screen.
   @override
-  Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _place(context, constraints.biggest),
+  );
+
+  Widget _place(BuildContext context, Size screen) {
     final padding = MediaQuery.paddingOf(context);
     const margin = TipMetrics.popoverScreenMargin;
     final width = math.min(

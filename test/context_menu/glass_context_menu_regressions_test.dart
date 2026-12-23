@@ -76,4 +76,36 @@ void main() {
     final menu = t.getRect(find.byType(PopupMenuItem<GlassMenuItem>));
     expect((menu.left - at.dx).abs(), lessThan(20));
   }, variant: android);
+
+  testWidgets('in a nested navigator the lifted item stays inside it', (
+    t,
+  ) async {
+    shaderEnv();
+    await t.pumpWidget(
+      MaterialApp(
+        home: Padding(
+          padding: const EdgeInsets.only(right: 400, bottom: 200),
+          child: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => Align(
+                alignment: Alignment.bottomRight,
+                child: GlassContextMenu(
+                  items: [GlassMenuItem(label: 'Copy', onSelected: () {})],
+                  child: _item,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.longPress(find.text('Photo'));
+    await t.pumpAndSettle();
+    // The navigator is 400 x 400.
+    final photo = t.getRect(find.text('Photo').last);
+    final menu = t.getRect(find.text('Copy'));
+    expect(photo.left, lessThan(400));
+    expect(photo.right, lessThanOrEqualTo(400));
+    expect(menu.bottom, lessThanOrEqualTo(400));
+  }, variant: ios);
 }
