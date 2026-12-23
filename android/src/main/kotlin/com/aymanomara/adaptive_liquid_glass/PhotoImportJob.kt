@@ -123,6 +123,16 @@ internal class PhotoImportJob(
         }
     }
 
+    /** Supervised yes-or-no question about a file; no answer counts as no. */
+    fun probe(
+        activity: TranscodeProgress = TranscodeProgress(cancel = cancel),
+        work: () -> Boolean,
+    ): Boolean = try {
+        io(activity, work)
+    } catch (e: CodecAbandonedException) {
+        false
+    }
+
     /** Supervised I/O: throws on abandon and does not quarantine. */
     fun <T> io(activity: TranscodeProgress, work: () -> T): T = supervisor.run(cancel, activity, work = work)
 }
