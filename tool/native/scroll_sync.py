@@ -81,8 +81,7 @@ def blocks(a, b):
 
 def off(a, b):
     """How many blocks of [a] are far from [b]."""
-    return (int((blocks(a, b) > LIMIT).sum()) if a.shape == b.shape
-            else a.size)
+    return int((blocks(a, b) > LIMIT).sum())
 
 
 def main():
@@ -109,6 +108,10 @@ def main():
             rest = [c for m, c in got if not m] if fv == v else []
             if not rest:
                 continue
+            # A sheet sliding in or out has its bar code elsewhere.
+            shape = rest[len(rest) // 2].shape
+            got = [(m, c) for m, c in got if c.shape == shape]
+            rest = [c for c in rest if c.shape == shape]
             still = max(rest, key=lambda c: sum(off(c, d) == 0 for d in rest))
             for m, c in got:
                 n = off(c, still)
