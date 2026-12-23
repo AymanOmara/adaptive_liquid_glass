@@ -119,6 +119,8 @@ class GlassForm extends StatelessWidget {
               .resolve(Directionality.of(context))
               .add(
                 EdgeInsets.only(
+                  left: media.padding.left,
+                  right: media.padding.right,
                   top: media.padding.top,
                   // The keyboard covers the bottom safe area, so it
                   // replaces it rather than adding to it.
@@ -147,6 +149,8 @@ class GlassForm extends StatelessWidget {
               context: context,
               removeTop: true,
               removeBottom: true,
+              removeLeft: true,
+              removeRight: true,
               child: ListView(
                 controller: controller,
                 primary: primary,

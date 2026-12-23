@@ -8,15 +8,22 @@ class TabBarMinimizeController extends ChangeNotifier {
   bool _minimized = false;
   double _down = 0;
   double? _last;
+  Object? _source;
 
   /// Whether the bar is shrunk to its selected tab.
   bool get minimized => _minimized;
 
   /// Follows a vertical scroll position [pixels] from its top [min]: iOS
   /// 26.4 minimizes after ~75 pt scrolled down since the bar was last
-  /// expanded and expands again within ~15 pt of the top.
-  void scrolled(double pixels, double min) {
+  /// expanded and expands again within ~15 pt of the top. [source] tells the
+  /// scroll views apart: the jump from one's position to another's is not a
+  /// scroll.
+  void scrolled(double pixels, double min, [Object? source]) {
     final offset = pixels - min;
+    if (source != _source) {
+      _source = source;
+      _last = null;
+    }
     final last = _last ?? offset;
     _last = offset;
     final delta = offset - last;

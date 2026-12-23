@@ -11,6 +11,7 @@ import '../symbol/glass_symbol.dart';
 import 'bar_shadow.dart';
 import 'glass_tab_bar.dart';
 import 'glass_tab_bar_item.dart';
+import 'tab_bar_metrics.dart';
 import 'tab_lens.dart';
 import 'tab_sidebar_metrics.dart';
 
@@ -293,6 +294,13 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
     );
   }
 
+  // Tab labels keep their size, as the floating bar's do.
+  Widget _clampText(Widget child) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor:
+        widget.tabBar.labelMaxTextScale ?? TabBarMetrics.maxTextScale,
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
@@ -310,7 +318,13 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
               opacity: 1 - _open.value,
               child: IgnorePointer(ignoring: _open.value > 0, child: child),
             ),
-            child: Center(child: _glass(context, _topBar(context))),
+            child: Center(
+              child: _clampText(
+                Builder(
+                  builder: (context) => _glass(context, _topBar(context)),
+                ),
+              ),
+            ),
           ),
         ),
         Positioned.fill(
@@ -339,7 +353,12 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
                         (1 - t) *
                             (TabSidebarMetrics.sidebarWidth +
                                 TabSidebarMetrics.sidebarInset),
-                    child: withTabBarGlass(context, _sidebar(context)),
+                    child: _clampText(
+                      Builder(
+                        builder: (context) =>
+                            withTabBarGlass(context, _sidebar(context)),
+                      ),
+                    ),
                   ),
                 ],
               );

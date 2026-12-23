@@ -96,6 +96,14 @@ class _GlassListTileState extends State<GlassListTile> {
   }
 
   @override
+  void didUpdateWidget(GlassListTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Cleared here: the tap recognizer is dropped during the build, too
+    // late for its cancel to rebuild the row.
+    if (!_interactive) _pressed = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final mode = widget.mode ?? ListSectionScope.maybeOf(context)?.mode;
     return GlassModeBuilder(

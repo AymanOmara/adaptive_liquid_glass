@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/effective_glass_mode.dart';
@@ -113,6 +115,22 @@ class _GlassSplitViewState extends State<GlassSplitView> {
   GlassSplitViewController get _controller =>
       widget.controller ?? (_own ??= GlassSplitViewController());
 
+  /// Keep each column's state as the layout around it changes.
+  final _keys = {for (final c in GlassSplitViewColumn.values) c: GlobalKey()};
+
+  /// The columns kept mounted while a compact view shows another one: those
+  /// behind it, and those a wide layout had shown.
+  final _alive = <GlassSplitViewColumn>{};
+
+  /// The compact view's column last built.
+  int? _target;
+
+  bool get _reduceMotion =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  Widget _keyed(GlassSplitViewColumn c, Widget child) =>
+      KeyedSubtree(key: _keys[c], child: child);
+
   @override
   void dispose() {
     _own?.dispose();
@@ -127,8 +145,8 @@ class _GlassSplitViewState extends State<GlassSplitView> {
 
   Widget _column(GlassSplitViewColumn c) => switch (c) {
     GlassSplitViewColumn.sidebar => _sidebar(regular: false),
-    GlassSplitViewColumn.content => widget.content!,
-    GlassSplitViewColumn.detail => widget.detail,
+    GlassSplitViewColumn.content => _keyed(c, widget.content!),
+    GlassSplitViewColumn.detail => _keyed(c, widget.detail),
   };
 
   /// The sidebar, telling a `GlassSidebarList` in it how it shows.
@@ -137,7 +155,7 @@ class _GlassSplitViewState extends State<GlassSplitView> {
     next: widget.content != null
         ? GlassSplitViewColumn.content
         : GlassSplitViewColumn.detail,
-    child: widget.sidebar,
+    child: _keyed(GlassSplitViewColumn.sidebar, widget.sidebar),
   );
 
   @override
@@ -169,6 +187,9 @@ class _GlassSplitViewState extends State<GlassSplitView> {
     GlassSplitViewController controller,
     bool material,
   ) {
+    _alive.addAll(_columns);
+    _target = null;
+    final duration = _reduceMotion ? Duration.zero : TabSidebarMetrics.duration;
     final threeColumn = widget.content != null;
     final v = controller.visibility;
     final showSidebar = switch (v) {
@@ -186,8 +207,9 @@ class _GlassSplitViewState extends State<GlassSplitView> {
       return _Overlaid(
         visible: showSidebar,
         width: sidebarSlot,
+        duration: duration,
         sidebar: _sidebarPanel(context, material, inset),
-        detail: widget.detail,
+        detail: _column(GlassSplitViewColumn.detail),
       );
     }
     return Row(
@@ -195,12 +217,14 @@ class _GlassSplitViewState extends State<GlassSplitView> {
         _Slot(
           visible: showSidebar,
           width: sidebarSlot,
+          duration: duration,
           child: _sidebarPanel(context, material, inset),
         ),
         if (threeColumn)
           _Slot(
             visible: showContent,
             width: widget.contentWidth,
+            duration: duration,
             child: DecoratedBox(
               position: DecorationPosition.foreground,
               decoration: BoxDecoration(
@@ -212,10 +236,10 @@ class _GlassSplitViewState extends State<GlassSplitView> {
                   ),
                 ),
               ),
-              child: widget.content,
+              child: _column(GlassSplitViewColumn.content),
             ),
           ),
-        Expanded(child: widget.detail),
+        Expanded(child: _column(GlassSplitViewColumn.detail)),
       ],
     );
   }
@@ -275,6 +299,11 @@ class _GlassSplitViewState extends State<GlassSplitView> {
     final target = columns.contains(controller.compactColumn)
         ? columns.indexOf(controller.compactColumn)
         : columns.length - 1;
+    // Popped columns go once they are out of view.
+    if (_target case final last? when target < last) {
+      _alive.removeAll(columns.skip(target + 1));
+    }
+    _target = target;
     return PopScope(
       canPop: target == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -284,7 +313,7 @@ class _GlassSplitViewState extends State<GlassSplitView> {
       },
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: target.toDouble()),
-        duration: TabSidebarMetrics.duration,
+        duration: _reduceMotion ? Duration.zero : TabSidebarMetrics.duration,
         curve: _curve,
         builder: (context, pos, _) => LayoutBuilder(
           builder: (context, box) {
@@ -295,11 +324,19 @@ class _GlassSplitViewState extends State<GlassSplitView> {
               child: Stack(
                 children: [
                   for (var i = 0; i < columns.length; i++)
-                    if ((i - pos).abs() < 1 || i == target)
+                    if ((i - pos).abs() < 1 ||
+                        i == target ||
+                        _alive.contains(columns[i]))
                       Positioned.fill(
+                        key: ValueKey(columns[i]),
                         left: _shift(i - pos, box.maxWidth) * sign,
                         right: -_shift(i - pos, box.maxWidth) * sign,
-                        child: _compactPage(columns[i], i - pos),
+                        child: _compactPage(
+                          columns[i],
+                          i - pos,
+                          shown: (i - pos).abs() < 1 || i == target,
+                          keep: i <= target,
+                        ),
                       ),
                 ],
               ),
@@ -314,15 +351,34 @@ class _GlassSplitViewState extends State<GlassSplitView> {
   // of the way out, as UINavigationController does.
   double _shift(double d, double width) => d >= 0 ? d * width : d * width / 3;
 
-  Widget _compactPage(GlassSplitViewColumn c, double d) {
+  Widget _compactPage(
+    GlassSplitViewColumn c,
+    double d, {
+    required bool shown,
+    required bool keep,
+  }) {
+    if (shown && keep) _alive.add(c);
     final page = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: d < 0 ? 0.1 * -d : 0),
+        color: Colors.black.withValues(
+          alpha: d < 0 ? 0.1 * math.min(1, -d) : 0,
+        ),
       ),
       child: _column(c),
     );
-    return KeyedSubtree(key: ValueKey(c), child: page);
+    // A covered column keeps its state, but no focus, ticks, heroes or
+    // paint.
+    return Offstage(
+      offstage: !shown,
+      child: TickerMode(
+        enabled: shown,
+        child: HeroMode(
+          enabled: shown,
+          child: ExcludeFocus(excluding: !shown, child: page),
+        ),
+      ),
+    );
   }
 }
 
@@ -332,17 +388,19 @@ class _Slot extends StatelessWidget {
   const _Slot({
     required this.visible,
     required this.width,
+    required this.duration,
     required this.child,
   });
 
   final bool visible;
   final double width;
+  final Duration duration;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween<double>(end: visible ? 1 : 0),
-    duration: TabSidebarMetrics.duration,
+    duration: duration,
     curve: _curve,
     builder: (context, t, child) => ClipRect(
       child: SizedBox(
@@ -351,7 +409,7 @@ class _Slot extends StatelessWidget {
           alignment: AlignmentDirectional.centerEnd,
           minWidth: width,
           maxWidth: width,
-          child: t == 0 ? Offstage(child: child) : child,
+          child: Offstage(offstage: t == 0, child: child),
         ),
       ),
     ),
@@ -367,19 +425,21 @@ class _Overlaid extends StatelessWidget {
   const _Overlaid({
     required this.visible,
     required this.width,
+    required this.duration,
     required this.sidebar,
     required this.detail,
   });
 
   final bool visible;
   final double width;
+  final Duration duration;
   final Widget sidebar;
   final Widget detail;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween<double>(end: visible ? 1 : 0),
-    duration: TabSidebarMetrics.duration,
+    duration: duration,
     curve: _curve,
     builder: (context, t, _) {
       final mq = MediaQuery.of(context);
@@ -408,7 +468,7 @@ class _Overlaid extends StatelessWidget {
             top: 0,
             bottom: 0,
             width: width,
-            child: t == 0 ? Offstage(child: sidebar) : sidebar,
+            child: Offstage(offstage: t == 0, child: sidebar),
           ),
         ],
       );

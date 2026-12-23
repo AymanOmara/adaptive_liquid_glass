@@ -152,6 +152,11 @@ class _GlassScaffoldState extends State<GlassScaffold> {
   /// Shrinks the tab bar on scroll (GlassTabBar.minimizeBehavior).
   final _minimize = TabBarMinimizeController();
 
+  /// Keep the body's and the tab bar's state when what wraps them changes
+  /// (a tab bar hidden, an accessory shown, a resize).
+  final _bodyKey = GlobalKey();
+  final _tabBarKey = GlobalKey();
+
   @override
   void dispose() {
     _barsFocus.dispose();
@@ -178,7 +183,11 @@ class _GlassScaffoldState extends State<GlassScaffold> {
     if (n.depth == 0 &&
         n.metrics.axis == Axis.vertical &&
         (n is ScrollUpdateNotification || n is ScrollEndNotification)) {
-      _minimize.scrolled(n.metrics.pixels, n.metrics.minScrollExtent);
+      _minimize.scrolled(
+        n.metrics.pixels,
+        n.metrics.minScrollExtent,
+        n.context,
+      );
     }
     return false;
   }
@@ -304,7 +313,10 @@ class _GlassScaffoldState extends State<GlassScaffold> {
     }
     final bottomInset = bars > 0 && !hidden ? gap + bars : safeBottom;
     final fab = widget.floatingActionButton;
-    Widget content = widget.body;
+    Widget content = KeyedSubtree(key: _bodyKey, child: widget.body);
+    final keyedTabBar = tabBar == null
+        ? null
+        : KeyedSubtree(key: _tabBarKey, child: tabBar);
     if (LiquidGlassTheme.of(context).batchImplicitGroups) {
       // Ungrouped glass in the body shares one native view (iOS 26+).
       content = GlassBatch(child: content);
@@ -358,6 +370,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
           ),
           if (_scrolls && tabBar != null && !edgeToEdge && !hidden)
             Positioned(
+              key: const ValueKey('GlassScaffold.edge'),
               left: 0,
               right: 0,
               bottom: 0,
@@ -370,6 +383,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
             ),
           if (bars > 0)
             PositionedDirectional(
+              key: const ValueKey('GlassScaffold.bars'),
               start: 0,
               end: 0,
               bottom: gap,
@@ -411,12 +425,12 @@ class _GlassScaffoldState extends State<GlassScaffold> {
                                         ),
                                         child: SizedBox(
                                           width: double.infinity,
-                                          child: tabBar,
+                                          child: keyedTabBar,
                                         ),
                                       )
                                     : accessory == null &&
                                           tabBar.onSearch == null
-                                    ? Center(child: tabBar)
+                                    ? Center(child: keyedTabBar)
                                     : tabBar.onSearch != null
                                     // The search tab spreads the bar across.
                                     ? Padding(
@@ -425,7 +439,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
                                               horizontal: ScaffoldMetrics
                                                   .accessoryInset,
                                             ),
-                                        child: tabBar,
+                                        child: keyedTabBar,
                                       )
                                     // As iOS 26: with an accessory the tab bar
                                     // widens to the accessory's width.
@@ -435,7 +449,9 @@ class _GlassScaffoldState extends State<GlassScaffold> {
                                               horizontal: ScaffoldMetrics
                                                   .accessoryInset,
                                             ),
-                                        child: TabBarFillScope(child: tabBar),
+                                        child: TabBarFillScope(
+                                          child: keyedTabBar!,
+                                        ),
                                       ),
                               ?toolbar,
                             ],
@@ -451,6 +467,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
             ),
           if (fab != null)
             PositionedDirectional(
+              key: const ValueKey('GlassScaffold.fab'),
               end: ScaffoldMetrics.floatingActionButtonMargin,
               bottom: bottomInset + ScaffoldMetrics.floatingActionButtonMargin,
               child: Visibility(

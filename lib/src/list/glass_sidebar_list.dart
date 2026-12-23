@@ -225,6 +225,10 @@ class GlassSidebarList<T> extends StatelessWidget {
               .resolve(Directionality.of(context))
               .add(
                 EdgeInsets.only(
+                  // A regular list sits in a split view's panel, clear of
+                  // one side already.
+                  left: regular ? 0 : media.padding.left,
+                  right: regular ? 0 : media.padding.right,
                   top: media.padding.top,
                   bottom: media.padding.bottom,
                 ),
@@ -233,6 +237,8 @@ class GlassSidebarList<T> extends StatelessWidget {
         context: context,
         removeTop: true,
         removeBottom: true,
+        removeLeft: !regular,
+        removeRight: !regular,
         child: ListView(
           controller: controller,
           primary: primary,
@@ -561,7 +567,9 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
         Stack(
           children: [
             if (selected[i]) Positioned.fill(child: ColoredBox(color: fill)),
-            row,
+            // Keyed: the fill before it comes and goes with the selection,
+            // and the row must keep its focus.
+            KeyedSubtree(key: const ValueKey('row'), child: row),
             if (separated)
               PositionedDirectional(
                 start: item.icon != null
@@ -728,6 +736,14 @@ class _RegularRowState<T> extends State<_RegularRow<T>> {
 
   void _setPressed(bool value) {
     if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  void didUpdateWidget(_RegularRow<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Cleared here: the tap recognizer is dropped during the build, too
+    // late for its cancel to rebuild the row.
+    if (!widget.item.enabled || widget.onSelect == null) _pressed = false;
   }
 
   @override

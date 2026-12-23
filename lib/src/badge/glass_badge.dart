@@ -100,22 +100,28 @@ class GlassBadge extends StatelessWidget {
 
   Widget _glass(BuildContext context) {
     final child = this.child;
-    if (!isVisible) return child ?? const SizedBox.shrink();
-    final badge = _withSemantics(_badge(context));
-    if (child == null) return badge;
+    if (child == null) {
+      return isVisible
+          ? _withSemantics(_badge(context))
+          : const SizedBox.shrink();
+    }
+    // Hidden or shown, the child stays at the same place in the tree (and
+    // under its parent's constraints), so it keeps its state.
     return Stack(
       clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
       children: [
         child,
-        PositionedDirectional(
-          top: -(_isDot
-              ? BadgeMetrics.dotOffsetTop
-              : BadgeMetrics.textOffsetTop),
-          end: -(_isDot
-              ? BadgeMetrics.dotOffsetEnd
-              : BadgeMetrics.textOffsetEnd),
-          child: badge,
-        ),
+        if (isVisible)
+          PositionedDirectional(
+            top: -(_isDot
+                ? BadgeMetrics.dotOffsetTop
+                : BadgeMetrics.textOffsetTop),
+            end: -(_isDot
+                ? BadgeMetrics.dotOffsetEnd
+                : BadgeMetrics.textOffsetEnd),
+            child: _withSemantics(_badge(context)),
+          ),
       ],
     );
   }
