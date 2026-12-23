@@ -1,3 +1,5 @@
+import 'dart:async' show scheduleMicrotask;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -88,6 +90,10 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
   /// The slot under the finger, as last announced by a haptic.
   int _fingerSlot = 0;
 
+  /// Whether the touch's tap or sideways drag won the gesture arena: a
+  /// scroll that starts on the control picks nothing.
+  bool _claimed = false;
+
   int get _count => widget.segments.length;
 
   bool get _enabled => widget.onChanged != null;
@@ -146,6 +152,7 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
       ((dx / _segmentWidth) - 0.5).clamp(0.0, _count - 1.0);
 
   void _down(PointerDownEvent e) {
+    _claimed = false;
     final slot = _slotAt(e.localPosition.dx);
     _fingerSlot = slot.round();
     _spring(_press, ControlMetrics.press, 1);
@@ -162,8 +169,17 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
     }
   }
 
-  void _up() {
+  /// The pointer is up before the arena is swept, so the pick waits.
+  void _up() => scheduleMicrotask(() {
+    if (mounted && _enabled) _release();
+  });
+
+  void _release() {
     _spring(_press, ControlMetrics.press, 0);
+    if (!_claimed) {
+      _spring(_x, ControlMetrics.slide, _slot(_selectedIndex).toDouble());
+      return;
+    }
     _spring(_x, ControlMetrics.slide, _fingerSlot.toDouble());
     final index = _rtl ? _count - 1 - _fingerSlot : _fingerSlot;
     final value = widget.segments[index].value;
@@ -226,47 +242,52 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
       onPointerCancel: _enabled
           ? (_) => _spring(_press, ControlMetrics.press, 0)
           : null,
-      child: Opacity(
-        opacity: _enabled ? 1 : 0.5,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.hasBoundedWidth
-                ? constraints.maxWidth
-                : _count * 80.0;
-            _segmentWidth = width / _count;
-            return SizedBox(
-              width: width,
-              height: widget.trackHeight ?? ControlMetrics.segmentedHeight,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  shape: const StadiumBorder(),
-                  color: track,
-                ),
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_x, _press]),
-                  builder: (context, _) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        left:
-                            _x.value * _segmentWidth +
-                            ControlMetrics.thumbInset,
-                        width: _segmentWidth - ControlMetrics.thumbInset * 2,
-                        top: ControlMetrics.thumbInset,
-                        bottom: ControlMetrics.thumbInset,
-                        child: GlassThumb(
-                          pressed: _press.value,
-                          color: thumb,
-                          mode: widget.mode,
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        onTap: _enabled ? () => _claimed = true : null,
+        onHorizontalDragStart: _enabled ? (_) => _claimed = true : null,
+        child: Opacity(
+          opacity: _enabled ? 1 : 0.5,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.hasBoundedWidth
+                  ? constraints.maxWidth
+                  : _count * 80.0;
+              _segmentWidth = width / _count;
+              return SizedBox(
+                width: width,
+                height: widget.trackHeight ?? ControlMetrics.segmentedHeight,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: const StadiumBorder(),
+                    color: track,
+                  ),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_x, _press]),
+                    builder: (context, _) => Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left:
+                              _x.value * _segmentWidth +
+                              ControlMetrics.thumbInset,
+                          width: _segmentWidth - ControlMetrics.thumbInset * 2,
+                          top: ControlMetrics.thumbInset,
+                          bottom: ControlMetrics.thumbInset,
+                          child: GlassThumb(
+                            pressed: _press.value,
+                            color: thumb,
+                            mode: widget.mode,
+                          ),
                         ),
-                      ),
-                      Positioned.fill(child: _labels(label, inherited)),
-                    ],
+                        Positioned.fill(child: _labels(label, inherited)),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

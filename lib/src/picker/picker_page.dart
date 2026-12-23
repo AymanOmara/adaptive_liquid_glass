@@ -63,7 +63,7 @@ class PickerPage<T> extends StatelessWidget {
                 selected: selected,
                 color: color,
                 mode: mode,
-                onChanged: (v) => Navigator.of(context).pop(v),
+                onChanged: (v) => Navigator.of(context).pop((v,)),
               ),
             ],
           ),

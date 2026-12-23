@@ -435,7 +435,9 @@ Future<GlassTimeOfDay?> showGlassTimePicker({
     ),
   );
   final picked = await showGlassSheet<DateTime>(
-    context: context,
+    context: useRootNavigator
+        ? Navigator.of(context, rootNavigator: true).context
+        : context,
     mode: mode,
     builder: (context) => _TimePickerSheet(
       initial: start,

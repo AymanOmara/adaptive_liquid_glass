@@ -284,6 +284,7 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
     final size = widget.size ?? ProgressMetrics.circularSize;
     if (widget.value == null) {
       return CupertinoActivityIndicator(
+        color: widget.tint == null ? null : colour,
         radius: size / 2,
         animating: !_reduceMotion,
       );

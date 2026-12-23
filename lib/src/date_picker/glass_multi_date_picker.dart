@@ -98,12 +98,18 @@ class _MaterialMultiDatePicker extends StatelessWidget {
     final days = _days;
     final first = DateUtils.dateOnly(picker.firstDate);
     final last = DateUtils.dateOnly(picker.lastDate);
-    var initial = DateUtils.dateOnly(DateTime.now());
-    if (initial.isBefore(first)) initial = first;
-    if (initial.isAfter(last)) initial = last;
-    // The initial day must be selectable: step to the next free one.
+    var today = DateUtils.dateOnly(DateTime.now());
+    if (today.isBefore(first)) today = first;
+    if (today.isAfter(last)) today = last;
+    // The initial day must be selectable: step to the next free one, else
+    // back to the last free one.
+    var initial = today;
     while (days.contains(initial) && initial.isBefore(last)) {
       initial = DateUtils.addDaysToDate(initial, 1);
+    }
+    if (days.contains(initial)) initial = today;
+    while (days.contains(initial) && initial.isAfter(first)) {
+      initial = DateUtils.addDaysToDate(initial, -1);
     }
     if (days.contains(initial)) return;
     final picked = await showDatePicker(

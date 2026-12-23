@@ -601,13 +601,18 @@ class _GlassSearchableState extends State<GlassSearchable>
     );
   }
 
+  /// Puts a picked suggestion's title in the field.
+  void _complete(String text) {
+    if (_controller.text == text) return;
+    _controller.text = text;
+    widget.onChanged?.call(text);
+  }
+
   Widget _row(GlassSearchSuggestion suggestion) => GlassSearchSuggestionRow(
     suggestion: suggestion,
     onTap: () {
       final title = suggestion.title;
-      if (title is Text && title.data != null) {
-        _controller.text = title.data!;
-      }
+      if (title is Text && title.data != null) _complete(title.data!);
       suggestion.onSelected?.call();
     },
   );
@@ -698,8 +703,12 @@ class _GlassSearchableState extends State<GlassSearchable>
                   onTap: () {
                     final title = suggestion.title;
                     final text = title is Text ? title.data : null;
-                    if (text != null) controller.closeView(text);
-                    _controller.text = text ?? _controller.text;
+                    if (text != null) {
+                      // The view shares the controller: report before it
+                      // closes with the title already in place.
+                      _complete(text);
+                      controller.closeView(text);
+                    }
                     suggestion.onSelected?.call();
                   },
                 ),

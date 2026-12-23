@@ -95,44 +95,39 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
       widget.use24HourFormat ?? MediaQuery.alwaysUse24HourFormatOf(context);
 
   /// The value with [day], keeping its time.
-  void _pickDay(int day) {
-    final v = widget.value;
-    widget.onChanged?.call(
-      DateTime(v.year, v.month, day, v.hour, v.minute, v.second),
-    );
-  }
+  void _pickDay(int day) =>
+      _pickDate(widget.value.year, widget.value.month, day);
 
   /// The value with [month], its day clamped to the month's length.
-  void _pickMonth(int month) {
-    final v = widget.value;
-    final last = DateUtils.getDaysInMonth(v.year, month);
-    widget.onChanged?.call(
-      DateTime(
-        v.year,
-        month,
-        v.day > last ? last : v.day,
-        v.hour,
-        v.minute,
-        v.second,
-      ),
-    );
-  }
+  void _pickMonth(int month) =>
+      _pickDate(widget.value.year, month, widget.value.day);
 
   /// The value with [year], its day clamped to the month's length.
-  void _pickYear(int year) {
+  void _pickYear(int year) =>
+      _pickDate(year, widget.value.month, widget.value.day);
+
+  /// The value moved to [year], [month] and [day] (clamped to the month's
+  /// length, then to the days from [GlassDateWheel.firstDate] to
+  /// [GlassDateWheel.lastDate]), keeping its time.
+  void _pickDate(int year, int month, int day) {
     final v = widget.value;
-    final last = DateUtils.getDaysInMonth(year, v.month);
+    final length = DateUtils.getDaysInMonth(year, month);
+    var date = DateTime(year, month, day > length ? length : day);
+    final first = DateUtils.dateOnly(widget.firstDate);
+    final last = DateUtils.dateOnly(widget.lastDate);
+    final outside = date.isBefore(first) || date.isAfter(last);
+    if (date.isBefore(first)) date = first;
+    if (date.isAfter(last)) date = last;
     widget.onChanged?.call(
-      DateTime(
-        year,
-        v.month,
-        v.day > last ? last : v.day,
-        v.hour,
-        v.minute,
-        v.second,
-      ),
+      DateTime(date.year, date.month, date.day, v.hour, v.minute, v.second),
     );
+    // Turns the columns back to the bound, even if the value stays.
+    if (outside && mounted) setState(() {});
   }
+
+  /// The value's minute as the minute column shows it.
+  int get _minute =>
+      widget.value.minute - widget.value.minute % widget.minuteInterval;
 
   /// The value with hour [h] — a 12-hour clock's 1..12 in [use12]
   /// locales, read in the value's half of the day — keeping its date.
@@ -144,7 +139,7 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
         ? (h == 12 ? 0 : h)
         : (h == 12 ? 12 : h + 12);
     widget.onChanged?.call(
-      DateTime(v.year, v.month, v.day, hour, v.minute, v.second),
+      DateTime(v.year, v.month, v.day, hour, _minute, v.second),
     );
   }
 
@@ -162,7 +157,7 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
     final v = widget.value;
     final hour = period == 0 ? v.hour % 12 : v.hour % 12 + 12;
     widget.onChanged?.call(
-      DateTime(v.year, v.month, v.day, hour, v.minute, v.second),
+      DateTime(v.year, v.month, v.day, hour, _minute, v.second),
     );
   }
 
@@ -188,7 +183,7 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
     final v = widget.value;
     final d = _dayAt(index);
     widget.onChanged?.call(
-      DateTime(d.year, d.month, d.day, v.hour, v.minute, v.second),
+      DateTime(d.year, d.month, d.day, v.hour, _minute, v.second),
     );
   }
 
@@ -351,7 +346,7 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
             for (var m = 0; m < 60; m += widget.minuteInterval)
               GlassPickerItem(value: m, label: l10n.datePickerMinute(m)),
           ],
-          selected: v.minute - v.minute % widget.minuteInterval,
+          selected: _minute,
           onChanged: _enabled ? _pickMinute : null,
           semanticLabel: _materialL10n.timePickerMinuteLabel,
         ),

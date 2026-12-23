@@ -1,3 +1,5 @@
+import 'dart:async' show scheduleMicrotask;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -165,6 +167,9 @@ class _GlassSliderState extends State<GlassSlider>
 
   double _length = 0;
 
+  /// The value last reported and not yet rebuilt into the widget.
+  double? _reported;
+
   bool get _enabled => widget.onChanged != null;
 
   bool get _vertical => widget.axis == Axis.vertical;
@@ -208,6 +213,12 @@ class _GlassSliderState extends State<GlassSlider>
   }
 
   @override
+  void didUpdateWidget(GlassSlider old) {
+    super.didUpdateWidget(old);
+    _reported = null;
+  }
+
+  @override
   void dispose() {
     _press.dispose();
     super.dispose();
@@ -217,6 +228,7 @@ class _GlassSliderState extends State<GlassSlider>
     final value = _scale.valueAt(_geometry.fractionAt(local));
     if (value == widget.value) return;
     if (widget.divisions != null) HapticFeedback.selectionClick();
+    _reported = value;
     widget.onChanged?.call(value);
   }
 
@@ -303,6 +315,7 @@ class _GlassSliderState extends State<GlassSlider>
       child: Listener(
         onPointerDown: _enabled
             ? (_) {
+                _reported = null;
                 _springPress(1);
                 widget.onChangeStart?.call(widget.value);
               }
@@ -418,6 +431,9 @@ class _GlassSliderState extends State<GlassSlider>
 
   void _release() {
     _springPress(0);
-    widget.onChangeEnd?.call(widget.value);
+    final end = widget.onChangeEnd;
+    if (end == null) return;
+    // A tap picks its value after the pointer is up: report once it has.
+    scheduleMicrotask(() => end(_reported ?? widget.value));
   }
 }
