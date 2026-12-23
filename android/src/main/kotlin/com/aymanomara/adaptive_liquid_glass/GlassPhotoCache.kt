@@ -86,7 +86,7 @@ internal object GlassPhotoCache {
         if (!session.mkdirs()) throw IOException("Unable to create photo import directory.")
         try {
             return load(session)
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             try {
                 clear(session)
             } catch (cleanup: Exception) {
