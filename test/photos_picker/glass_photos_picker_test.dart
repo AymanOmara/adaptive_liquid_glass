@@ -692,6 +692,26 @@ void main() {
       expect(controller.isActive.value, isFalse);
     }, variant: _both);
 
+    testWidgets('a cancel before the picker opens never opens it', (
+      tester,
+    ) async {
+      final calls = _mock((_) async => null);
+      final controller = GlassPhotoImportController();
+      controller.isActive.addListener(() {
+        if (controller.isActive.value) controller.cancel();
+      });
+      final seen = <GlassPhotoImportProgress>[];
+      final photos = await pickGlassPhotos(
+        controller: controller,
+        onProgress: seen.add,
+      );
+      expect(calls.where((c) => c.method == 'pickPhotos'), isEmpty);
+      expect(photos, isEmpty);
+      expect(photos.cancelled, isTrue);
+      expect(seen.single.phase, GlassPhotoImportPhase.done);
+      expect(controller.isActive.value, isFalse);
+    }, variant: _both);
+
     testWidgets('a platform error after cancel is swallowed', (tester) async {
       final reply = Completer<Object?>();
       final calls = _mock((call) async {

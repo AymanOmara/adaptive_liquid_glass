@@ -2,7 +2,6 @@ package com.aymanomara.adaptive_liquid_glass
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -97,7 +96,9 @@ internal class GlassPhotosPicker(private val context: Context) :
         pendingCancelled = false
         try {
             host.startActivityForResult(intent, REQUEST_CODE)
-        } catch (e: ActivityNotFoundException) {
+        } catch (e: Exception) {
+            // No picker, or one this app may not start (SecurityException):
+            // left pending, every later pick would answer `already_active`.
             pending = null
             pendingName = null
             pendingOnEvent = null
@@ -115,6 +116,11 @@ internal class GlassPhotosPicker(private val context: Context) :
             pendingCancelled = true
             activity?.finishActivity(REQUEST_CODE)
         }
+    }
+
+    /** The engine is going away: nothing could receive a running import. */
+    fun dispose() {
+        job?.cancel?.cancelled = true
     }
 
     /** Deletes every copy made so far, off the main thread. */
@@ -288,7 +294,14 @@ internal class GlassPhotosPicker(private val context: Context) :
             }
             videoInfo(dest, item)
         } else {
-            val encoded = reencodeGate.run(job.cancel) { reencode(dest, mime, options) }
+            val encoded = reencodeGate.run(job.cancel) {
+                try {
+                    reencode(dest, mime, options)
+                } catch (e: OutOfMemoryError) {
+                    // Too large to decode here: deliver it as it is.
+                    null
+                }
+            }
             if (encoded != null) {
                 dest = encoded.first
                 mime = encoded.second

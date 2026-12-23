@@ -84,10 +84,13 @@ private final class NativeTabRoot: UIView, UITabBarControllerDelegate {
     overhang = args["overhang"] as? Double ?? 24
     pending = args
     if controller == nil || dark != nextDark {
+      // Updates during the wait must not restart it, or a bar rebuilt every
+      // frame would never appear; the pending wait applies the latest one.
+      let restart = link == nil || dark != nextDark
       detach()
       controller = nil
       dark = nextDark
-      settle()
+      if restart { settle() }
     } else if let controller { apply(args, to: controller, replaceItems: false) }
     return true
   }

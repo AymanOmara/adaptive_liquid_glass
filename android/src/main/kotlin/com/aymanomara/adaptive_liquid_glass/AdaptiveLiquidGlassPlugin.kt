@@ -35,6 +35,7 @@ class AdaptiveLiquidGlassPlugin : FlutterPlugin, ActivityAware, MethodChannel.Me
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel?.setMethodCallHandler(null)
         channel = null
+        photosPicker?.dispose()
         photosPicker = null
         savedColors = null
         storage.shutdown()
