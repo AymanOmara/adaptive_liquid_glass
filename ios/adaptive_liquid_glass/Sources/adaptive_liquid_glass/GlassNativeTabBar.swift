@@ -55,6 +55,10 @@ private final class NativeTabRoot: UIView, UITabBarControllerDelegate {
   private var link: CADisplayLink?
   private var overhang: CGFloat = 24
   private var reportedLayout = false
+  /// The bar has sat where Flutter laid it out since it entered the window.
+  private var placed = false
+  /// When a placed bar was first found elsewhere.
+  private var misplacedSince: CFTimeInterval?
   private(set) var event = 0
   var onSelected: ((Int, Int) -> Void)?
   var onUnsupported: (() -> Void)?
@@ -111,11 +115,14 @@ private final class NativeTabRoot: UIView, UITabBarControllerDelegate {
     let items = args["items"] as? [[String: Any]] ?? []
     host.view.semanticContentAttribute = (args["rtl"] as? Bool ?? false) ? .forceRightToLeft : .forceLeftToRight
     host.tabBar.semanticContentAttribute = host.view.semanticContentAttribute
+    var tint = UIColor.systemBlue
     if let argb = args["tint"] as? Int64 {
-      host.view.tintColor = UIColor(red: Double((argb >> 16) & 255) / 255,
+      tint = UIColor(red: Double((argb >> 16) & 255) / 255,
         green: Double((argb >> 8) & 255) / 255, blue: Double(argb & 255) / 255,
         alpha: Double((argb >> 24) & 255) / 255)
-    } else { host.view.tintColor = .systemBlue }
+    }
+    // Setting it re-tints the whole bar, even with the same colour.
+    if replaceItems || host.view.tintColor != tint { host.view.tintColor = tint }
     if !NSDictionary(dictionary: ["items": content]).isEqual(to: ["items": items]) || replaceItems {
       itemRevision += 1
       host.viewControllers = items.enumerated().map { index, item in
@@ -203,13 +210,30 @@ private final class NativeTabRoot: UIView, UITabBarControllerDelegate {
     let target = convert(bounds.insetBy(dx: overhang, dy: overhang), to: window)
     // A control deliberately placed away from the system's bottom position
     // retains the Flutter implementation, rather than painting elsewhere.
-    if !reportedLayout && (abs(bar.midX - target.midX) > 1 || abs(bar.minY - target.minY) > 2) {
-      unsupported()
+    if abs(bar.midX - target.midX) > 1 || abs(bar.minY - target.minY) > 2 {
+      misplaced()
+    } else {
+      placed = true
+      misplacedSince = nil
     }
+  }
+
+  /// A bar that never fitted is refused at once. One that did is given time:
+  /// a rotation resizes the window some frames before Flutter's new layout
+  /// arrives, and an update in between must not give up the system bar.
+  private func misplaced() {
+    guard !reportedLayout else { return }
+    let now = CACurrentMediaTime()
+    let since = misplacedSince ?? now
+    misplacedSince = since
+    guard placed, now - since < 0.5 else { unsupported(); return }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.setNeedsLayout() }
   }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
+    placed = false
+    misplacedSince = nil
     if window == nil { link?.invalidate(); link = nil; detach() }
     else {
       detach()

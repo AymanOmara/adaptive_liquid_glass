@@ -1,6 +1,7 @@
 import AVFoundation
 import Flutter
 import ImageIO
+import ObjectiveC
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -48,6 +49,8 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
   private let onEvent: ((String, [String: Any]) -> Void)?
   private weak var pickerController: PHPickerViewController?
   private var importTask: Task<Void, Never>?
+  /// The picker reached the screen.
+  private var shown = false
   /// Main-thread state for `progress`.
   private var throttle = ProgressThrottle()
   private var completed = 0
@@ -103,35 +106,91 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
       onFinish: onFinish)
     let picker = PHPickerViewController(configuration: config)
     session.attach(picker)
-    presentWhenSettled(picker, from: presenter) { session.finished }
+    presentWhenSettled(picker, from: presenter, unless: { session.finished }) { shown in
+      session.shown = shown
+      if !shown { session.presentationDropped() }
+    }
     return session
   }
 
   /// Presents [controller] from [presenter], after any transition the
   /// presenter is in (UIKit can silently drop a presentation from a controller
-  /// that is still being dismissed). Skipped when [skip] says so by then.
+  /// that is still being dismissed). Skipped when [skip] says so by then;
+  /// otherwise [then] hears whether UIKit really presented it: it drops a
+  /// presentation, without an error, from a presenter that has left the
+  /// window or is showing something else.
   static func presentWhenSettled(
     _ controller: UIViewController, from presenter: UIViewController,
-    unless skip: @escaping () -> Bool
+    unless skip: @escaping () -> Bool, then: ((Bool) -> Void)? = nil
   ) {
     guard let coordinator = presenter.transitionCoordinator else {
-      if !skip() { presenter.present(controller, animated: true) }
+      if skip() { return }
+      presenter.present(controller, animated: true)
+      DispatchQueue.main.async {
+        if !skip() { then?(controller.presentingViewController != nil) }
+      }
       return
     }
     coordinator.animate(alongsideTransition: nil) { _ in
       // Next turn: the transition is fully torn down by then.
       DispatchQueue.main.async {
-        presentWhenSettled(controller, from: presenter, unless: skip)
+        presentWhenSettled(controller, from: presenter, unless: skip, then: then)
       }
     }
   }
 
   /// Makes this session [picker]'s delegate, and its sheet's, so a swipe
-  /// dismissal is answered too.
+  /// dismissal is answered too. A picker that goes away without telling
+  /// either delegate (the app dismissed it, its window closed) is answered
+  /// when it is released.
   func attach(_ picker: PHPickerViewController) {
     picker.delegate = self
     picker.presentationController?.delegate = self
     pickerController = picker
+    objc_setAssociatedObject(
+      picker, &Self.releaseKey, ReleaseObserver { [weak self] in self?.closedSilently() },
+      .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+  }
+
+  private static var releaseKey: UInt8 = 0
+
+  /// Calls back on the main queue once the object that owns it is released.
+  private final class ReleaseObserver {
+    private let onRelease: () -> Void
+    init(_ onRelease: @escaping () -> Void) { self.onRelease = onRelease }
+    deinit { DispatchQueue.main.async(execute: onRelease) }
+  }
+
+  /// Answers a picker that is off screen although no delegate said so, in
+  /// case UIKit still holds on to it. A running import is left alone.
+  func answerIfGone() {
+    if shown, pickerController?.presentingViewController == nil { closedSilently() }
+  }
+
+  /// The picker went away unannounced: answered like its Cancel.
+  private func closedSilently() {
+    if finished { return }
+    finished = true
+    send([])
+  }
+
+  /// UIKit did not present the picker.
+  private func presentationDropped() {
+    if finished { return }
+    finished = true
+    replied = true
+    result(FlutterError(
+      code: "no_window", message: "The photo picker could not be presented.", details: nil))
+    onFinish()
+  }
+
+  /// Closes the picker and stops the import without an answer: the engine
+  /// that asked is gone.
+  func abandon() {
+    finished = true
+    replied = true
+    Self.dismissWhenSettled(pickerController)
+    importTask?.cancel()
   }
 
   /// Dismisses [controller], after any transition it is in (a dismissal
@@ -151,9 +210,7 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
   /// The sheet was swiped away: answered like the picker's Cancel. Not
   /// called when the dismissal is the code's own.
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-    if finished { return }
-    finished = true
-    send([])
+    closedSilently()
   }
 
   /// Stops the import (main thread). While the picker shows, dismisses it
@@ -244,6 +301,7 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
       let loaded = ordered.inOrder
       let failure = firstError
       await MainActor.run {
+        if self.replied { return }
         if loaded.isEmpty, !cancelled, let error = failure {
           self.replied = true
           self.result(FlutterError(
@@ -318,15 +376,17 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
   }
 
   /// `loadFileRepresentation`, copied inside its callback, with its
-  /// `Progress` observed and cancelled with the task.
+  /// `Progress` observed and cancelled with the task. A cancel ends the wait
+  /// itself: a provider that never calls back must not keep the import open.
   nonisolated private static func load(
     _ provider: NSItemProvider, type: UTType, into session: URL,
     report: @escaping @Sendable (Double) async -> Void
   ) async throws -> URL {
-    /// The load's `Progress`, set and cancelled from different threads.
+    /// The load's `Progress` and its one answer, reached from different threads.
     final class Box: @unchecked Sendable {
       private let lock = NSLock()
       private var progress: Progress?
+      private var continuation: CheckedContinuation<URL, Error>?
       private var cancelled = false
       private var gate = RisingFraction()
       var observation: NSKeyValueObservation?
@@ -336,6 +396,25 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
         lock.lock()
         defer { lock.unlock() }
         return gate.allow(fraction)
+      }
+
+      /// Keeps [continuation] for whoever answers first; false when the
+      /// load was cancelled before it began.
+      func begin(_ continuation: CheckedContinuation<URL, Error>) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if cancelled { return false }
+        self.continuation = continuation
+        return true
+      }
+
+      /// The continuation, for the first caller only.
+      func claim() -> CheckedContinuation<URL, Error>? {
+        lock.lock()
+        defer { lock.unlock() }
+        let claimed = continuation
+        continuation = nil
+        return claimed
       }
 
       func set(_ progress: Progress) {
@@ -352,14 +431,21 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
         let progress = progress
         lock.unlock()
         progress?.cancel()
+        claim()?.resume(throwing: CancellationError())
       }
     }
     let box = Box()
     defer { box.observation?.invalidate() }
     return try await withTaskCancellationHandler {
-      try await withCheckedThrowingContinuation { continuation in
+      try await withCheckedThrowingContinuation { (waiting: CheckedContinuation<URL, Error>) in
+        guard box.begin(waiting) else {
+          waiting.resume(throwing: CancellationError())
+          return
+        }
         let progress = provider.loadFileRepresentation(forTypeIdentifier: type.identifier) {
           url, error in
+          // Nil after a cancel, which has answered already.
+          guard let continuation = box.claim() else { return }
           // The provider deletes its URL on return: copy inside this callback.
           guard let url = url else {
             continuation.resume(throwing: error ?? NSError(

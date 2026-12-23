@@ -14,6 +14,8 @@ public class AdaptiveLiquidGlassPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     let method = FlutterMethodChannel(
       name: "adaptive_liquid_glass", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(instance, channel: method)
+    // Only a published plugin hears `detachFromEngine`.
+    registrar.publish(instance)
     let events = FlutterEventChannel(
       name: "adaptive_liquid_glass/reduce_transparency",
       binaryMessenger: registrar.messenger())
@@ -31,6 +33,15 @@ public class AdaptiveLiquidGlassPlugin: NSObject, FlutterPlugin, FlutterStreamHa
     registrar.register(
       GlassPasteControlFactory(messenger: registrar.messenger()),
       withId: "adaptive_liquid_glass/paste_control")
+  }
+
+  /// The engine is going away: nobody is left to answer, so close the
+  /// picker, stop its import and stop observing.
+  public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    photosPicker?.abandon()
+    photosPicker = nil
+    captureRegistrar = nil
+    _ = onCancel(withArguments: nil)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -76,6 +87,7 @@ public class AdaptiveLiquidGlassPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         }
       }
     case "pickPhotos":
+      photosPicker?.answerIfGone()
       if photosPicker != nil || clearingPhotos {
         result(FlutterError(
           code: "already_active", message: "Photo picking or cleanup is already active.", details: nil))
@@ -99,6 +111,7 @@ public class AdaptiveLiquidGlassPlugin: NSObject, FlutterPlugin, FlutterStreamHa
       if let picker = photosPicker, name != nil, picker.importName == name { picker.cancel() }
       result(nil)
     case "clearPickedPhotos":
+      photosPicker?.answerIfGone()
       guard photosPicker == nil && !clearingPhotos else {
         result(FlutterError(
           code: "already_active",
