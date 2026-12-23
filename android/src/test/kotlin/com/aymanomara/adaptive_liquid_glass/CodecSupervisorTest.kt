@@ -1,6 +1,8 @@
 package com.aymanomara.adaptive_liquid_glass
 
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -121,6 +123,41 @@ class CodecSupervisorTest {
             assertTrue(done.await(2, TimeUnit.SECONDS))
             assertEquals(false, result)
             assertFalse(out.exists())
+        }
+    }
+
+    @Test
+    fun anAbandonedCopyStopsAtItsNextChunk() {
+        val activity = TranscodeProgress(timeoutNanos = TimeUnit.MILLISECONDS.toNanos(30))
+        val release = CountDownLatch(1)
+        val ended = CountDownLatch(1)
+        var reads = 0
+        // Stalls on the second chunk like a cloud provider, then carries on.
+        val source = object : InputStream() {
+            override fun read() = -1
+            override fun read(b: ByteArray): Int {
+                reads++
+                if (reads == 2) stuck(release)()
+                return if (reads > 5) -1 else b.size
+            }
+        }
+        val sink = object : OutputStream() {
+            override fun write(b: Int) = Unit
+            override fun write(b: ByteArray, off: Int, len: Int) = Unit
+        }
+        try {
+            CodecSupervisor(graceMillis = 20, pollMillis = 5).run(ImportCancel(), activity) {
+                try {
+                    ChunkedCopy.copy(source, sink, null, ImportCancel(), {}, { activity.advanced() })
+                } finally {
+                    ended.countDown()
+                }
+            }
+            fail("expected CodecAbandonedException")
+        } catch (e: CodecAbandonedException) {
+            release.countDown()
+            assertTrue(ended.await(2, TimeUnit.SECONDS))
+            assertEquals(2, reads)
         }
     }
 }

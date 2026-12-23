@@ -29,7 +29,8 @@ internal class GlBridge(private val encoderSurface: Surface) {
     private val texture: Int
     private val program: Int
     private val surfaceTexture: SurfaceTexture
-    private val callbacks = HandlerThread("adaptive_liquid_glass_transcode").apply { start() }
+    /** Started once setup can no longer fail: a failed [GlBridge] is never released. */
+    private val callbacks = HandlerThread("adaptive_liquid_glass_transcode")
     /** Released once per frame the decoder renders. */
     private val frames = Semaphore(0)
     private val matrix = FloatArray(16)
@@ -83,6 +84,7 @@ internal class GlBridge(private val encoderSurface: Surface) {
             GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE,
         )
         program = link(VERTEX, FRAGMENT)
+        callbacks.start()
         surfaceTexture = SurfaceTexture(texture).apply {
             setOnFrameAvailableListener({ frames.release() }, Handler(callbacks.looper))
         }

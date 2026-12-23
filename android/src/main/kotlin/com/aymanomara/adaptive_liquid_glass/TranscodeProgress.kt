@@ -27,6 +27,8 @@ internal class TranscodeProgress(
 
     /** [presentationTimeUs] of the frame just handled, or -1. */
     fun advanced(presentationTimeUs: Long = -1) {
+        // An abandoned call that unwedges stops here instead of running on.
+        if (abandoned) throw java.util.concurrent.CancellationException("Codec call abandoned.")
         lastProgress = now()
         if (presentationTimeUs >= 0) onAdvance?.invoke(presentationTimeUs)
     }

@@ -157,6 +157,12 @@ Future<GlassPickedPhotos> pickGlassPhotos({
     }
   });
   try {
+    // Cancelled from an `isActive` listener while attaching: the native side
+    // had no import to stop, so none must start.
+    if (binding?.cancelled ?? false) {
+      report(tracker.done(cancelled: true));
+      return GlassPickedPhotos(const [], cancelled: true);
+    }
     // A list of items, or {items, dropped, cancelled}.
     final Object? reply;
     try {
