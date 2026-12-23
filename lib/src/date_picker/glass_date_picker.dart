@@ -123,6 +123,20 @@ class _GlassDatePickerState extends State<GlassDatePicker> {
   bool _dateOpen = false;
   bool _timeOpen = false;
 
+  /// The Material calendar ignores a new `initialDate`, so a value set
+  /// from elsewhere re-keys it; [_calendarPick] is the day it reported.
+  int _calendarKey = 0;
+  DateTime? _calendarPick;
+
+  @override
+  void didUpdateWidget(GlassDatePicker old) {
+    super.didUpdateWidget(old);
+    final day = DateUtils.dateOnly(widget.value);
+    if (day == DateUtils.dateOnly(old.value)) return;
+    if (day != _calendarPick) _calendarKey++;
+    _calendarPick = null;
+  }
+
   MaterialLocalizations get _l10n =>
       Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) ??
       const DefaultMaterialLocalizations();
@@ -369,10 +383,12 @@ class _GlassDatePickerState extends State<GlassDatePicker> {
   Widget _materialCalendar() => IgnorePointer(
     ignoring: !_enabled,
     child: CalendarDatePicker(
+      key: ValueKey(_calendarKey),
       initialDate: widget.value,
       firstDate: widget.firstDate,
       lastDate: widget.lastDate,
       onDateChanged: (d) {
+        _calendarPick = DateUtils.dateOnly(d);
         final v = widget.value;
         widget.onChanged?.call(
           DateTime(d.year, d.month, d.day, v.hour, v.minute),

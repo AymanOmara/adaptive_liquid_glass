@@ -76,17 +76,19 @@ class _GlassStepperState extends State<GlassStepper> {
   /// The half being pressed: -1 minus, 1 plus, 0 none.
   int _pressed = 0;
 
+  /// How close counts as on a bound: decimal steps miss it by rounding.
+  double get _slack => widget.step.abs() * 1e-6;
+
   bool get _canDown =>
-      widget.onChanged != null && widget.value - widget.step >= widget.min;
+      widget.onChanged != null && widget.value > widget.min + _slack;
 
   bool get _canUp =>
-      widget.onChanged != null && widget.value + widget.step <= widget.max;
+      widget.onChanged != null && widget.value < widget.max - _slack;
 
   void _change(int direction) {
-    final next = (widget.value + direction * widget.step).clamp(
-      widget.min,
-      widget.max,
-    );
+    var next = widget.value + direction * widget.step;
+    if (next > widget.max - _slack) next = widget.max;
+    if (next < widget.min + _slack) next = widget.min;
     if (next == widget.value) return;
     HapticFeedback.selectionClick();
     widget.onChanged?.call(next);

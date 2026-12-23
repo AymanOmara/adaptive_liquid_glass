@@ -196,6 +196,18 @@ class _GlassCalendarState extends State<GlassCalendar> {
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// Turns to the month of a selection (or range start) the parent moves.
+  @override
+  void didUpdateWidget(GlassCalendar old) {
+    super.didUpdateWidget(old);
+    if (_isMultiple) return;
+    final now = _isRange ? widget.rangeStart : widget.selected;
+    final was = old.onRangeChanged != null ? old.rangeStart : old.selected;
+    if (now != null && (was == null || _day(now) != _day(was))) {
+      _month = DateTime(now.year, now.month);
+    }
+  }
+
   DateTime? get _start =>
       widget.rangeStart == null ? null : _day(widget.rangeStart!);
 
@@ -241,6 +253,29 @@ class _GlassCalendarState extends State<GlassCalendar> {
   void _page(int by) =>
       setState(() => _month = DateTime(_month.year, _month.month + by));
 
+  /// Whether the month [by] away still reaches towards the bounds.
+  bool _canPage(int by) {
+    final next = DateTime(_month.year, _month.month + by);
+    final bound = by < 0 ? widget.firstDate : widget.lastDate;
+    final month = DateTime(bound.year, bound.month);
+    return by < 0 ? !next.isBefore(month) : !next.isAfter(month);
+  }
+
+  /// The short weekday name of [date]. Cupertino localizations give it on
+  /// its own; without them it is the medium date up to its comma.
+  String _weekdayName(MaterialLocalizations l10n, DateTime date) {
+    final cupertino = Localizations.of<CupertinoLocalizations>(
+      context,
+      CupertinoLocalizations,
+    );
+    if (cupertino == null) return l10n.formatMediumDate(date).split(',').first;
+    final day = cupertino.datePickerDayOfMonth(1);
+    final both = cupertino.datePickerDayOfMonth(1, date.weekday).trim();
+    return both.endsWith(day)
+        ? both.substring(0, both.length - day.length).trim()
+        : both;
+  }
+
   /// The ISO-8601 week number of [d]'s week: the week of its Thursday,
   /// counted from the year's first Monday. In UTC, so a daylight-saving
   /// hour cannot shorten a day.
@@ -252,20 +287,23 @@ class _GlassCalendarState extends State<GlassCalendar> {
   /// A week row's leading week-number cell; [start] is the day of the
   /// month in its first cell (zero or negative for a leading blank). The
   /// row's fourth day decides the week, whichever weekday leads it.
-  Widget _weekNumber(int start, Color colour) => SizedBox(
-    width: DatePickerWheelMetrics.weekNumberWidth,
-    child: Center(
-      child: ExcludeSemantics(
-        child: Text(
-          '${_isoWeek(DateTime(_month.year, _month.month, start + 3))}',
-          style: IOSText.style(
-            DatePickerMetrics.weekdayFontSize,
-            color: colour,
+  Widget _weekNumber(MaterialLocalizations l10n, int start, Color colour) =>
+      SizedBox(
+        width: DatePickerWheelMetrics.weekNumberWidth,
+        child: Center(
+          child: ExcludeSemantics(
+            child: Text(
+              l10n.formatDecimal(
+                _isoWeek(DateTime(_month.year, _month.month, start + 3)),
+              ),
+              style: IOSText.style(
+                DatePickerMetrics.weekdayFontSize,
+                color: colour,
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -284,15 +322,13 @@ class _GlassCalendarState extends State<GlassCalendar> {
     final lead = (DateTime(_month.year, _month.month).weekday % 7 - first) % 7;
     final today = _day(DateTime.now());
     final selected = _day(widget.selected);
-    // Weekday names from the localisations: the medium date of a known
-    // week, up to its comma ("Sun, Oct 4" -> "SUN").
+    // Weekday names of a known week (2026-10-04 is a Sunday).
     final weekdays = [
       for (var i = 0; i < 7; i++)
-        l10n
-            .formatMediumDate(DateTime(2026, 10, 4 + (first + i) % 7))
-            .split(',')
-            .first
-            .toUpperCase(),
+        _weekdayName(
+          l10n,
+          DateTime(2026, 10, 4 + (first + i) % 7),
+        ).toUpperCase(),
     ];
     final cells = <Widget>[
       for (var i = 0; i < lead; i++) const SizedBox(),
@@ -304,6 +340,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
           isToday: DateTime(_month.year, _month.month, d) == today,
           label: label,
           blue: blue,
+          text: l10n.formatDecimal(d),
         ),
     ];
     final inline = widget.inline;
@@ -418,6 +455,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
                 children: [
                   if (widget.showWeekNumbers)
                     _weekNumber(
+                      l10n,
                       r * 7 - lead + 1,
                       resolve(GlassColors.tertiaryLabel),
                     ),
@@ -506,33 +544,44 @@ class _GlassCalendarState extends State<GlassCalendar> {
     Color colour,
     String label, {
     double? width,
-  }) => Semantics(
-    button: true,
-    label: label,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _page(by),
-      child: width == null
-          ? Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(icon, size: 20, color: colour),
-            )
-          : SizedBox(
-              width: width,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start:
-                        (DatePickerMetrics.inlineArrowWidth - _inlineChevron) /
-                        2,
+  }) {
+    final enabled = _canPage(by);
+    if (!enabled) {
+      colour = CupertinoDynamicColor.resolve(
+        GlassColors.tertiaryLabel,
+        context,
+      );
+    }
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => _page(by) : null,
+        child: width == null
+            ? Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(icon, size: 20, color: colour),
+              )
+            : SizedBox(
+                width: width,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start:
+                          (DatePickerMetrics.inlineArrowWidth -
+                              _inlineChevron) /
+                          2,
+                    ),
+                    child: Icon(icon, size: 20, color: colour),
                   ),
-                  child: Icon(icon, size: 20, color: colour),
                 ),
               ),
-            ),
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _dayCell(
     DateTime day, {
@@ -541,6 +590,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
     bool inRange = false,
     required Color label,
     required Color blue,
+    required String text,
   }) {
     final enabled = _selectable(day);
     // Measured (iOS 26.4): a selected day other than today takes a
@@ -583,7 +633,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '${day.day}',
+                text,
                 style: IOSText.style(
                   DatePickerMetrics.dayFontSize,
                   weight: isSelected ? FontWeight.w600 : FontWeight.w400,

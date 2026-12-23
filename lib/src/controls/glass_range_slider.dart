@@ -1,3 +1,5 @@
+import 'dart:async' show scheduleMicrotask;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -116,6 +118,9 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
   /// Where an undecided touch went down.
   Offset? _down;
 
+  /// The values last reported and not yet rebuilt into the widget.
+  RangeValues? _reported;
+
   bool get _enabled => widget.onChanged != null;
 
   bool get _vertical => widget.axis == Axis.vertical;
@@ -154,6 +159,12 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
   }
 
   @override
+  void didUpdateWidget(GlassRangeSlider old) {
+    super.didUpdateWidget(old);
+    _reported = null;
+  }
+
+  @override
   void dispose() {
     for (final press in _press) {
       press.dispose();
@@ -179,6 +190,7 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
   }
 
   void _onDown(Offset local) {
+    _reported = null;
     _active = _pick(local);
     _down = local;
     if (_active == null) {
@@ -199,7 +211,9 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
   void _onDrag(Offset local) {
     if (_active == null) {
       final geometry = _geometry;
-      final moved = geometry.fractionAt(local) - geometry.fractionAt(_down!);
+      // Another finger's release forgets where this one went down.
+      final from = _down ??= local;
+      final moved = geometry.fractionAt(local) - geometry.fractionAt(from);
       if (moved == 0) return;
       _decide(moved > 0 ? 1 : 0);
     }
@@ -219,6 +233,7 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
     final values = _clamped(thumb, _scale.valueAt(fraction));
     if (values == widget.values) return;
     if (widget.divisions != null) HapticFeedback.selectionClick();
+    _reported = values;
     widget.onChanged?.call(values);
   }
 
@@ -234,7 +249,10 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
     _springPress(1, 0);
     _active = null;
     _down = null;
-    widget.onChangeEnd?.call(widget.values);
+    final end = widget.onChangeEnd;
+    if (end == null) return;
+    // A tap picks its value after the pointer is up: report once it has.
+    scheduleMicrotask(() => end(_reported ?? widget.values));
   }
 
   @override

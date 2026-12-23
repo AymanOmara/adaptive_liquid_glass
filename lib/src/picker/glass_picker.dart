@@ -211,7 +211,8 @@ class GlassPicker<T> extends StatelessWidget {
       builder: (context, constraints) => Semantics(
         label: semanticLabel,
         child: DropdownButton<T>(
-          value: selected,
+          // A choice no longer listed shows none, as on iOS.
+          value: items.any((i) => i.value == selected) ? selected : null,
           onChanged: onChanged == null ? null : (v) => onChanged!(v as T),
           isExpanded: enlarged && constraints.hasBoundedWidth,
           // Rows as tall as their (wrapped) text.
@@ -325,19 +326,20 @@ class GlassPicker<T> extends StatelessWidget {
       color: tint,
       mode: mode,
     );
-    final Route<T> route;
+    // A record, so that picking a null value differs from going back.
+    final Route<(T,)> route;
     if (MediaQuery.disableAnimationsOf(context)) {
-      route = PageRouteBuilder<T>(
+      route = PageRouteBuilder<(T,)>(
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
         pageBuilder: (_, _, _) => page,
       );
     } else if (effective == EffectiveGlassMode.material) {
-      route = MaterialPageRoute<T>(builder: (_) => page);
+      route = MaterialPageRoute<(T,)>(builder: (_) => page);
     } else {
-      route = CupertinoPageRoute<T>(builder: (_) => page);
+      route = CupertinoPageRoute<(T,)>(builder: (_) => page);
     }
-    final picked = await Navigator.of(context).push<T>(route);
-    if (picked != null) onChanged?.call(picked);
+    final picked = await Navigator.of(context).push<(T,)>(route);
+    if (picked != null) onChanged?.call(picked.$1);
   }
 }

@@ -157,6 +157,10 @@ class GlassChip extends StatelessWidget {
           // 38: as tall as the glass chip.
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           visualDensity: _density,
+          selected: selected,
+          selectedColor: tint == null
+              ? null
+              : CupertinoDynamicColor.resolve(tint!, context),
           isEnabled: true,
         );
 

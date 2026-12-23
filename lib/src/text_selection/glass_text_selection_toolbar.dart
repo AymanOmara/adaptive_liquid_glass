@@ -1,7 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart' show AdaptiveTextSelectionToolbar;
+import 'package:material_ui/material_ui.dart'
+    show
+        AdaptiveTextSelectionToolbar,
+        DefaultMaterialLocalizations,
+        MaterialLocalizations;
 
 import '../core/cupertino_l10n.dart';
 import '../core/effective_glass_mode.dart';
@@ -306,7 +310,12 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
                         rtl
                             ? CupertinoIcons.chevron_left
                             : CupertinoIcons.chevron_right,
-                        null,
+                        (Localizations.of<MaterialLocalizations>(
+                                  context,
+                                  MaterialLocalizations,
+                                ) ??
+                                const DefaultMaterialLocalizations())
+                            .nextPageTooltip,
                         () => setState(() => _page = page + 1),
                       ),
                   ],
@@ -379,7 +388,7 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
   }
 
   /// A paging chevron; [label] names it for screen readers.
-  Widget _chevron(IconData icon, String? label, VoidCallback onPressed) =>
+  Widget _chevron(IconData icon, String label, VoidCallback onPressed) =>
       Semantics(
         button: true,
         label: label,

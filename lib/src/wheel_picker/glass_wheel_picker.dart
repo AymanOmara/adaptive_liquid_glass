@@ -120,7 +120,15 @@ class _GlassWheelPickerState<T> extends State<GlassWheelPicker<T>> {
     final index = _index;
     if (index == _reported) return;
     _reported = index;
-    if (_controller.hasClients) _controller.jumpToItem(index);
+    if (!_controller.hasClients) return;
+    if (index < old.items.length) return _controller.jumpToItem(index);
+    // Past the rows laid out last frame, a jump now would report the old
+    // last row as chosen; jump once the longer list has been laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _controller.hasClients && _reported == index) {
+        _controller.jumpToItem(index);
+      }
+    });
   }
 
   @override

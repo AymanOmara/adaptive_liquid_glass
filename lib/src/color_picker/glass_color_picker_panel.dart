@@ -174,7 +174,10 @@ class _GlassColorPickerPanelState extends State<GlassColorPickerPanel> {
   @override
   void didUpdateWidget(GlassColorPickerPanel old) {
     super.didUpdateWidget(old);
-    if (widget.value != old.value && widget.value != _emitted) {
+    // Compared as ARGB: an app that stores the colour as an int gives it
+    // back rounded, and re-reading a grey loses the chosen hue.
+    if (widget.value != old.value &&
+        widget.value.toARGB32() != _emitted.toARGB32()) {
       _hsv = HSVColor.fromColor(widget.value.withValues(alpha: 1));
       _alpha = widget.supportsOpacity ? widget.value.a : 1;
       _emitted = widget.value;
