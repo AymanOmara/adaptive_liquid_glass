@@ -278,6 +278,8 @@ SMALL_KNOTS = [0.0, 0.02, 0.07, 0.15, 0.27, 0.43, 0.62, 0.82, 1.0]
 
 
 def _with_small(**over):
+    # The small shapes' own material would hide the keys tested here.
+    over = {"smallMaterial": None, **over}
     c = json.loads(json.dumps(STANDARD))
     for n in ("regular", "clear", "regularDark", "clearDark"):
         c[n].update(over)

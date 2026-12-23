@@ -23,7 +23,8 @@ import numpy as np
 
 VARIANTS = ["native", "batch", "shader", "native-sheet", "batch-sheet",
             "shader-sheet", "bars", "bars-batch", "bars-shader",
-            "bars-shader-batch", "lag", "sheet-over-bar", "batch-mixed"]
+            "bars-shader-batch", "lag", "sheet-over-bar", "batch-mixed",
+            "bars-all-shader"]
 VARIANT_BITS, OFFSET_BITS = 4, 7
 CELLS = 3 + VARIANT_BITS + 1 + OFFSET_BITS + 2
 BLOCK = 12

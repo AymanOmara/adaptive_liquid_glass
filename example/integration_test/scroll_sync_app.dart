@@ -72,6 +72,8 @@ final variants = <Variant>[
   _v('sheet-over-bar', bars: _shader, place: Place.sheet),
   // One shader chip among the batched native ones.
   _v('batch-mixed', batch: true, mixed: true),
+  // Shader glass throughout, bars included.
+  _v('bars-all-shader', mode: _shader, bars: _shader, place: Place.bars),
 ];
 
 void main() => runApp(
@@ -181,6 +183,7 @@ class _FiltersState extends State<_Filters>
   /// Frames of scrolling, and steps per frame (a fling's 40 pt).
   static const _frames = 200, _speed = 5;
   int _frame = 0;
+  final _moved = Stopwatch();
 
   int get _steps => _scroll.position.maxScrollExtent ~/ step;
 
@@ -201,6 +204,7 @@ class _FiltersState extends State<_Filters>
     await Future<void>.delayed(const Duration(seconds: 2));
     if (!mounted) return;
     _moving = true;
+    _moved.start();
     _ticker.start();
   }
 
@@ -250,6 +254,10 @@ class _FiltersState extends State<_Filters>
         final at = _frame++ * _speed % (2 * steps);
         return _show(at <= steps ? at : 2 * steps - at);
       }
+      final s = _moved.elapsedMilliseconds / 1000;
+      debugPrint(
+        'SCROLL_SYNC ${_v.name}: ${(_frames / s).toStringAsFixed(1)} frames/s',
+      );
       _moving = false;
       _offset = -1;
       _held = _rest;
