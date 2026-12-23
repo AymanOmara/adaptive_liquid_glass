@@ -23,13 +23,13 @@ import java.util.concurrent.TimeUnit
  * the encoder's input surface for [H264Transcoder], stamping each with its presentation time.
  */
 internal class GlBridge(private val encoderSurface: Surface) {
-    private val display: EGLDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+    private val teardown = Teardown()
+    private val display: EGLDisplay
     private val context: EGLContext
     private val surface: EGLSurface
     private val texture: Int
     private val program: Int
     private val surfaceTexture: SurfaceTexture
-    /** Started once setup can no longer fail: a failed [GlBridge] is never released. */
     private val callbacks = HandlerThread("adaptive_liquid_glass_transcode")
     /** Released once per frame the decoder renders. */
     private val frames = Semaphore(0)
@@ -41,54 +41,78 @@ internal class GlBridge(private val encoderSurface: Surface) {
     val decoderSurface: Surface
 
     init {
-        check(display != EGL14.EGL_NO_DISPLAY) { "No EGL display" }
-        val version = IntArray(2)
-        check(EGL14.eglInitialize(display, version, 0, version, 1)) { "eglInitialize" }
-        val configs = arrayOfNulls<EGLConfig>(1)
-        val count = IntArray(1)
-        val attributes = intArrayOf(
-            EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8,
-            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
-            EGL_RECORDABLE_ANDROID, 1,
-            EGL14.EGL_NONE,
-        )
-        check(
-            EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) &&
-                count[0] > 0,
-        ) { "eglChooseConfig" }
-        context = EGL14.eglCreateContext(
-            display, configs[0], EGL14.EGL_NO_CONTEXT,
-            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
-        )
-        check(context != EGL14.EGL_NO_CONTEXT) { "eglCreateContext" }
-        surface = EGL14.eglCreateWindowSurface(
-            display, configs[0], encoderSurface, intArrayOf(EGL14.EGL_NONE), 0,
-        )
-        check(surface != EGL14.EGL_NO_SURFACE) { "eglCreateWindowSurface" }
-        check(EGL14.eglMakeCurrent(display, surface, surface, context)) { "eglMakeCurrent" }
+        // Released last. It is owned here even when setup fails.
+        teardown.add { encoderSurface.release() }
+        try {
+            display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            check(display != EGL14.EGL_NO_DISPLAY) { "No EGL display" }
+            val version = IntArray(2)
+            check(EGL14.eglInitialize(display, version, 0, version, 1)) { "eglInitialize" }
+            teardown.add {
+                EGL14.eglReleaseThread()
+                EGL14.eglTerminate(display)
+            }
+            val configs = arrayOfNulls<EGLConfig>(1)
+            val count = IntArray(1)
+            val attributes = intArrayOf(
+                EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8,
+                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                EGL_RECORDABLE_ANDROID, 1,
+                EGL14.EGL_NONE,
+            )
+            check(
+                EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) &&
+                    count[0] > 0,
+            ) { "eglChooseConfig" }
+            context = EGL14.eglCreateContext(
+                display, configs[0], EGL14.EGL_NO_CONTEXT,
+                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
+            )
+            check(context != EGL14.EGL_NO_CONTEXT) { "eglCreateContext" }
+            teardown.add { EGL14.eglDestroyContext(display, context) }
+            surface = EGL14.eglCreateWindowSurface(
+                display, configs[0], encoderSurface, intArrayOf(EGL14.EGL_NONE), 0,
+            )
+            check(surface != EGL14.EGL_NO_SURFACE) { "eglCreateWindowSurface" }
+            teardown.add { EGL14.eglDestroySurface(display, surface) }
+            check(EGL14.eglMakeCurrent(display, surface, surface, context)) { "eglMakeCurrent" }
+            teardown.add {
+                EGL14.eglMakeCurrent(
+                    display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT,
+                )
+            }
 
-        val ids = IntArray(1)
-        GLES20.glGenTextures(1, ids, 0)
-        texture = ids[0]
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
-        GLES20.glTexParameteri(
-            GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR,
-        )
-        GLES20.glTexParameteri(
-            GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR,
-        )
-        GLES20.glTexParameteri(
-            GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE,
-        )
-        GLES20.glTexParameteri(
-            GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE,
-        )
-        program = link(VERTEX, FRAGMENT)
-        callbacks.start()
-        surfaceTexture = SurfaceTexture(texture).apply {
-            setOnFrameAvailableListener({ frames.release() }, Handler(callbacks.looper))
+            val ids = IntArray(1)
+            GLES20.glGenTextures(1, ids, 0)
+            texture = ids[0]
+            teardown.add { GLES20.glDeleteTextures(1, intArrayOf(texture), 0) }
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR,
+            )
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR,
+            )
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE,
+            )
+            GLES20.glTexParameteri(
+                GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE,
+            )
+            program = link(VERTEX, FRAGMENT)
+            teardown.add { GLES20.glDeleteProgram(program) }
+            callbacks.start()
+            teardown.add { callbacks.quitSafely() }
+            surfaceTexture = SurfaceTexture(texture).apply {
+                setOnFrameAvailableListener({ frames.release() }, Handler(callbacks.looper))
+            }
+            teardown.add { surfaceTexture.release() }
+            decoderSurface = Surface(surfaceTexture)
+            teardown.add { decoderSurface.release() }
+        } catch (e: Throwable) {
+            teardown.run()
+            throw e
         }
-        decoderSurface = Surface(surfaceTexture)
     }
 
     /** Waits for the frame the decoder just rendered and encodes it. */
@@ -119,21 +143,7 @@ internal class GlBridge(private val encoderSurface: Surface) {
         check(EGL14.eglSwapBuffers(display, surface)) { "eglSwapBuffers" }
     }
 
-    fun release() {
-        GLES20.glDeleteProgram(program)
-        GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
-        EGL14.eglMakeCurrent(
-            display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT,
-        )
-        EGL14.eglDestroySurface(display, surface)
-        EGL14.eglDestroyContext(display, context)
-        EGL14.eglReleaseThread()
-        EGL14.eglTerminate(display)
-        decoderSurface.release()
-        surfaceTexture.release()
-        encoderSurface.release()
-        callbacks.quitSafely()
-    }
+    fun release() = teardown.run()
 
     private fun link(vertex: String, fragment: String): Int {
         fun compile(type: Int, source: String): Int {
@@ -187,5 +197,27 @@ internal class GlBridge(private val encoderSurface: Surface) {
                 gl_FragColor = texture2D(uTexture, vCoord);
             }
         """
+    }
+}
+
+/**
+ * Undo steps for a setup that can fail part way. [run] takes them newest
+ * first, each once, and a step that fails does not stop the rest.
+ */
+internal class Teardown {
+    private val steps = ArrayDeque<() -> Unit>()
+
+    fun add(step: () -> Unit) {
+        steps.addLast(step)
+    }
+
+    fun run() {
+        while (steps.isNotEmpty()) {
+            try {
+                steps.removeLast().invoke()
+            } catch (e: Exception) {
+                // Releasing after a failure.
+            }
+        }
     }
 }

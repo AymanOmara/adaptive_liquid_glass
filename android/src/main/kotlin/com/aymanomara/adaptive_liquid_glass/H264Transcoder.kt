@@ -192,14 +192,16 @@ internal object H264Transcoder {
     }
 
     private fun run(src: File, dest: File, activity: TranscodeProgress) {
-        val video = MediaExtractor().apply { setDataSource(src.absolutePath) }
-        val audio = MediaExtractor().apply { setDataSource(src.absolutePath) }
+        val video = MediaExtractor()
+        val audio = MediaExtractor()
         var decoder: MediaCodec? = null
         var encoder: MediaCodec? = null
         var gl: GlBridge? = null
         var muxer: MediaMuxer? = null
         var muxerStarted = false
         try {
+            video.setDataSource(src.absolutePath)
+            audio.setDataSource(src.absolutePath)
             val videoIndex = track(video, "video/")
             require(videoIndex >= 0) { "No video track" }
             video.selectTrack(videoIndex)
@@ -261,11 +263,10 @@ internal object H264Transcoder {
             // A decoder rendering to a surface turns the frames itself; keep
             // them as stored and let the muxer carry the rotation instead.
             inFormat.setInteger(MediaFormat.KEY_ROTATION, 0)
+            // Held before it is configured, so a refusal still releases it.
             decoder = MediaCodec.createDecoderByType(inFormat.getString(MediaFormat.KEY_MIME)!!)
-                .apply {
-                    configure(inFormat, gl.decoderSurface, null, 0)
-                    start()
-                }
+            decoder.configure(inFormat, gl.decoderSurface, null, 0)
+            decoder.start()
 
             muxer = MediaMuxer(dest.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxer.setOrientationHint(rotation)
@@ -352,11 +353,13 @@ internal object H264Transcoder {
                 } else 1 shl 20
                 val buffer = ByteBuffer.allocateDirect(capacity)
                 while (true) {
+                    activity.checkActive()
                     val size = audio.readSampleData(buffer, 0)
                     if (size < 0) break
                     info.set(0, size, audio.sampleTime, audio.sampleFlags.toCodecFlags())
                     muxer.writeSampleData(audioOut, buffer, info)
                     audio.advance()
+                    activity.advanced()
                 }
             }
             check(muxerStarted) { "No video was encoded" }

@@ -91,6 +91,40 @@ class PhotoImportJobTest {
         assertEquals(true, job.convert(TranscodeProgress()) { true })
         assertTrue(!job.quarantined)
     }
+
+    @Test
+    fun aProbeThatNeverAnswersCountsAsNo() {
+        var time = 0L
+        val activity = TranscodeProgress(timeoutNanos = 10, now = { time })
+        val release = java.util.concurrent.CountDownLatch(1)
+        val job = PhotoImportJob(null, 1, emit = {}, supervisor = CodecSupervisor(graceMillis = 20, pollMillis = 5))
+        try {
+            val answer = job.probe(activity) {
+                time = 100 // stall
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                true
+            }
+            assertEquals(false, answer)
+            assertEquals(false, job.quarantined)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun aCancelledProbeStopsTheImport() {
+        val job = PhotoImportJob(null, 1, emit = {}, supervisor = CodecSupervisor(graceMillis = 20, pollMillis = 5))
+        val release = java.util.concurrent.CountDownLatch(1)
+        job.cancel.cancelled = true
+        try {
+            job.probe { release.await(2, java.util.concurrent.TimeUnit.SECONDS) }
+            fail("expected CancellationException")
+        } catch (e: CancellationException) {
+            // The item is dropped like any cancelled one.
+        } finally {
+            release.countDown()
+        }
+    }
 }
 
 class ImportGateTest {

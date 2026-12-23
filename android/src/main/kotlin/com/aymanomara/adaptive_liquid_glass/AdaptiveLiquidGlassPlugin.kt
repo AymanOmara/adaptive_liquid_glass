@@ -132,7 +132,7 @@ class AdaptiveLiquidGlassPlugin : FlutterPlugin, ActivityAware, MethodChannel.Me
     override fun onDetachedFromActivity() {
         photosPicker?.let {
             activityBinding?.removeActivityResultListener(it)
-            it.activity = null
+            it.detach()
         }
         activityBinding = null
     }
