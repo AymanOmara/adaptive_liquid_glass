@@ -119,15 +119,19 @@ class GlassControlGroup extends StatelessWidget {
             child: GlassButtonMetricsScope(
               metrics: ControlGroupMetrics.standaloneItem,
               child: ControlGroupMemberScope(
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    shape: const StadiumBorder(),
-                    color: CupertinoDynamicColor.resolve(
-                      ControlGroupMetrics.standaloneFill,
-                      context,
+                // More controls than fit (large text) shrink together.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      shape: const StadiumBorder(),
+                      color: CupertinoDynamicColor.resolve(
+                        ControlGroupMetrics.standaloneFill,
+                        context,
+                      ),
                     ),
+                    child: content,
                   ),
-                  child: content,
                 ),
               ),
             ),

@@ -63,4 +63,23 @@ void main() {
     expect(find.text('Boxes').hitTestable(), findsOneWidget);
     expect(find.bySemanticsLabel('Hide Sidebar'), findsOneWidget);
   }, variant: ios);
+
+  testWidgets('a toast on Android shows once, not in every column', (t) async {
+    shaderEnv();
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      const MaterialApp(
+        home: GlassSplitView(
+          sidebar: Scaffold(body: Text('Boxes')),
+          detail: Scaffold(body: Text('Mail')),
+        ),
+      ),
+    );
+    showGlassToast(t.element(find.text('Mail')), message: 'Sent');
+    await t.pump();
+    expect(find.text('Sent'), findsOneWidget);
+    await t.pumpAndSettle(const Duration(seconds: 5));
+  }, variant: android);
 }

@@ -752,7 +752,11 @@ class _GlassSearchableState extends State<GlassSearchable>
         ),
         // Like the glass path, scopes show only while search is active.
         AnimatedSize(
-          duration: reduceMotion ? Duration.zero : Durations.medium2,
+          // Not zero: AnimatedSize would end, and ask for layout, within its
+          // own layout.
+          duration: reduceMotion
+              ? const Duration(microseconds: 1)
+              : Durations.medium2,
           curve: Easing.standard,
           alignment: AlignmentDirectional.topCenter,
           child: scopes != null && _wasActive && !_viewOpen

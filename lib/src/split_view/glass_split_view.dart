@@ -172,10 +172,19 @@ class _GlassSplitViewState extends State<GlassSplitView> {
           mode: widget.mode,
           builder: (context, effective) {
             final material = effective == EffectiveGlassMode.material;
-            return LayoutBuilder(
+            final view = LayoutBuilder(
               builder: (context, box) => box.maxWidth >= widget.regularWidth
                   ? _wide(context, controller, material, box.maxWidth)
                   : _compact(context, controller),
+            );
+            if (!material) return view;
+            // A SnackBar shows in the outermost Scaffold: without this one,
+            // in the Scaffold of every column.
+            return Scaffold(
+              primary: false,
+              backgroundColor: Colors.transparent,
+              resizeToAvoidBottomInset: false,
+              body: view,
             );
           },
         ),

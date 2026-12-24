@@ -402,7 +402,8 @@ class _GlassTabBarState extends State<GlassTabBar>
 
   double get _contentHeight => widget.height - TabBarMetrics.inset * 2;
 
-  bool get _rtl => Directionality.of(context) == TextDirection.rtl;
+  /// Kept for the same reason as [_reduceMotion].
+  bool _rtl = false;
 
   /// Visual slot (left to right) of tab [index].
   int _slot(int index) => _rtl ? _count - 1 - index : index;
@@ -579,6 +580,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _rtl = Directionality.of(context) == TextDirection.rtl;
     // Needs the reading direction, so not in initState; a direction change
     // re-places the pill too. Other changes (the glass turning dark) leave
     // a pill on its way to a tab alone.

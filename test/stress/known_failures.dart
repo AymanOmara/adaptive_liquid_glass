@@ -5,8 +5,9 @@ library;
 /// package's: each is in Flutter's widgets alone (3.50.3).
 final Map<RegExp, String> knownFailures = {
   // The assertion only: a release build closes the new route, as asked.
-  RegExp(r"'scope != null'.* at ModalRoute\.willPop"):
-      'A barrier tapped in the frame that pushed another route on top.',
+  RegExp(r"'scope != null'"):
+      'A barrier or back button tapped in the frame that pushed another '
+      'route on top.',
   RegExp(r'^Null check .* at RenderViewportBase\.getOffsetToReveal'):
       'Tab from a focused row that is kept alive below the view and has '
       'moved to another index: its layout offset is null.',
