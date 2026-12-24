@@ -21,3 +21,26 @@ an actionable error. Tests never silently skip for a missing runtime.
 Simulator checks protect native lifecycle and composition behavior. They do
 not replace profile measurements of GPU memory, frame times or picker
 conversion performance on physical devices.
+
+## Scroll probe
+
+Glass must move with the page it scrolls in. The probe page scrolls by
+itself, native, batched and shader glass in turn, with a bar code that says
+which offset Flutter drew; the checker compares each moving frame of a screen
+recording with the resting one at the same offset.
+
+```sh
+cd example
+flutter build ios --simulator --debug -t integration_test/scroll_sync_app.dart
+xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+xcrun simctl io booted recordVideo --codec h264 --force scroll.mp4 &
+xcrun simctl launch booted com.aymanomara.adaptiveLiquidGlassExample -twin batch
+# Stop the recording when the page goes blank, then:
+python3 ../tool/native/scroll_sync.py scroll.mp4 --save out
+```
+
+No moving frame may be out of step. The first few resting frames, before iOS
+has made the native views, may lack their glass. The variant `lag` is wrong
+on purpose. Variants and the page are in
+`example/integration_test/scroll_sync_app.dart`; it prints its frame rate and
+`SCROLL_SYNC_DONE` to the simulator's log, not to the console.

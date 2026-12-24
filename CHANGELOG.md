@@ -6,6 +6,8 @@ Scrolling and native glass on iOS 26:
 - Glass in a sheet or route above a page with a shader bar keeps its native glass. It used to lose it to a bar on the page below.
 - Native glass no longer redraws while it only scrolls, and one shape changing in a batch redraws only that shape. A view is shown once its glass is really on screen.
 - The system tab bar stays the system's through a rotation.
+- Scrolling shader glass costs less: a repaint that changes nothing keeps its filter, unchanged constants are packed once, and glass groups on one page share a backdrop readback.
+- Glass turned to `Glass.identity` leaves its group's drawing, and equal `GlassConstants` compare equal again after JSON.
 
 Sheets, alerts and menus:
 
@@ -13,7 +15,10 @@ Sheets, alerts and menus:
 - A sheet dragged below its lowest detent slides down instead of squeezing its content, and sheets fade under Reduce Motion.
 - An alert with tall `content` scrolls on a small window instead of overflowing. Alerts and confirmation dialogs name their route for screen readers. A confirmation dialog whose only action is Cancel draws it.
 - Menus with more items than fit scroll and stay on screen, with the keyboard open too.
-- `showGlassToast` works on the Material path on a page without a `Scaffold`.
+- `showGlassToast` works on the Material path on a page without a `Scaffold`, and shows once in a `GlassSplitView` instead of in every column.
+- `showGlassSheet` takes `useRootNavigator`. The time picker sheet keeps the theme of the page that opened it.
+- Popovers, context menus, tips and menus follow their anchor through a rotation. Two tips eligible together show one at a time, and Escape closes a glass menu.
+- On a 320-pt wide phone, or one on its side, the picker sheets, popovers and the Material text alert fit or scroll instead of overflowing.
 
 Look:
 
@@ -26,12 +31,28 @@ Photos picker:
 - iOS: a picker that goes away without an answer, or was never presented, no longer leaves every later pick failing with `already_active`. The package now bundles its privacy manifest.
 - Android: an activity that finishes ends the open pick; imports stop with their engine; decoders, extractors and half-written photos are always cleaned up. Every call to a photo provider has a time limit and can be cancelled, and running out of memory fails that pick instead of the app.
 
+Keyboard and accessibility:
+
+- **Behaviour change:** sliders, steppers, segmented controls and page controls are Tab stops with a focus ring, adjusted with the arrow keys.
+- A screen reader hears "Tab 1 of 5" on the tab bar, a day's full date in calendars, and a list row's swipe actions. A toast with an action stays until it is used or dismissed while a screen reader is on.
+- Tab bar labels grow with `labelMaxTextScale` only as far as they fit the bar. Sidebar rows grow with Dynamic Type.
+
+Navigation, search and pickers:
+
+- `GlassSearchController.activate()` focuses the field. Bars, toolbars and split view columns keep inside the side safe areas of a phone on its side.
+- **Behaviour change:** a three-column `GlassSplitView` with `automatic` visibility leaves out the sidebar when the detail would be narrower than 320 pt (an iPad in portrait), as `GlassSplitViewVisibility.automatic` always said. Opened there, it moves the detail aside instead of squeezing it.
+- A `sidebarAdaptable` tab bar with more tabs than fit scrolls. A minimized tab bar comes back when the tab changes.
+- Time wheels follow the locale's 24-hour clock, colour fields accept Arabic and Persian digits, and a six-digit hex code keeps the opacity.
+- `GlassMaterialBridge` keeps a reading direction set above it.
+
 State, gestures and layout:
 
 - Page, sheet, list, swipe row, disclosure, split view and badge content keeps its state when the widget around it changes form.
 - A press that is cancelled, scrolled away or disabled midway no longer selects a tab, throws or leaves a button held down.
-- Swipe actions run once, and rows close when their actions are removed.
-- Date pickers and calendars stay within their dates, follow a new selected value and show weekday names and Persian digits correctly. Steppers reach a maximum that is not a whole step away. Sliders and segmented controls end on the tapped value, and a scroll that starts on a segment picks nothing.
+- Swipe actions run once, also when their row leaves midway, and rows close when their actions are removed. Only one row stays open.
+- Material ripples show on rows inside `GlassScaffold`, `GlassForm` and `GlassSwipeActions`.
+- A zoom transition popped after a rotation lands on its source, and a symbol drawn before shows without a fallback frame.
+- Date pickers and calendars stay within their dates, follow a new selected value and show weekday names and Persian digits correctly. Steppers reach a maximum that is not a whole step away. Values outside the range, or NaN, no longer throw in sliders, gauges and progress views. Sliders and segmented controls end on the tapped value, and a scroll that starts on a segment picks nothing.
 - Popovers, tips, context menus and Material menus open in the right place inside a nested navigator. Popovers stay above the keyboard, and a tip waits until its page is on top.
 - Toasts: a second tap on the action does nothing, waiting Material toasts can be dismissed or replaced, and a Material toast with an action still closes by itself.
 

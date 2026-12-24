@@ -210,16 +210,30 @@ capture; Android fonts, haptics, back gestures and physics stay platform-native.
   Open: the lone pill of navbarpills sits 2 pt too far right (the bare
   item's cell looks wider than 44 pt in SwiftUI).
 
-8b- dark small shader glass over dark pages is too light (found 2026-12-23)
-  SwiftUI's `.glassEffect()` at 34, 44 and 56 pt and its bar items read the
-  same over flat greys, dark mode, page 0 / .125 / .25 / .375 / .5 / .75:
-  19 / 28 / 42 / 70 / 89 / 103. Ours at 44 pt: 58 / 67 / 72 / 80 / 87 / 105
-  (56 pt on device: 42 over black, 64 over .25). Large shapes are right (17).
-  Tried: toneLift 0 with smallToneKnots [.04, .11, .365, .455, ...] matches
-  the greys (device 19 and 43) but a photo capsule goes 9.8 -> 17.2
-  (modelled). iOS keys the level on the average under the glass, so it needs
-  the bar's material (ambientLift) for every small shape, then a new
-  75-scene run.
+8b- dark small shader glass over dark pages
+  Done 2026-12-23 (lib/src/core/glass_small_material.dart). SwiftUI's
+  `.glassEffect()` at 34, 44 and 56 pt reads the same over flat greys, dark
+  mode, page 0 / .125 / .25 / .375 / .5 / .75: 19 / 28 / 42 / 70 / 89 / 103.
+  Shapes up to 64 pt on the shorter side have that material now.
+
+8c- after 0.11.0 (2026-12-24)
+  - `test/stress` uses random components in random ways: 520 seeds clean, but
+    for a `GlassToolbar` squeezed into 106 pt at 3x text (seed 412), which
+    overflows; SwiftUI moves what does not fit into a menu. Flutter's own
+    failures are listed in `test/stress/known_failures.dart`. Longer runs:
+    see `random_use_test.dart`.
+  - Native glass scrolled under a shader bar in an `OverlayEntry` of its own
+    still turns grey: the bar is not in the page's scene, so nothing tells
+    the page. Bars in the page are handled.
+  - A native group dragged by hand over shader glass keeps its native glass.
+  - On the Material path a sheet leaves the keyboard to the app's padding.
+  - Not built: `useRootNavigator` for the action sheet; touch areas of the
+    compact controls stay under 44 pt, as SwiftUI's small sizes.
+  - A shader bar over a page of ~47 chips scrolls at about 11 frames/s in a
+    debug simulator (native chips 21, batched 36): each chip has its own
+    backdrop filter. Sharing one pass between them is the next step.
+  - Batching a page's glass on its own (branch
+    worktree-agent-a9f01365bdbc36dd6) is unfinished and not in 0.11.0.
 
 9- more SwiftUI components (docs/superpowers/notes/component-gap.md):
   ~~keyboard toolbar~~ (done: `GlassKeyboardToolbar`), ~~zoom
