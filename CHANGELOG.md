@@ -1,8 +1,43 @@
+## 0.11.0
+
+Scrolling and native glass on iOS 26:
+
+- Shader glass that floats over a page (a `GlassTabBar` with custom text sizing, a shader navigation bar) no longer turns grey, or shows grey patches, while native glass scrolls under it. Glass inside such a scroll view now draws shader glass from its first frame; before, each piece switched as it reached the bar. A `GlassBatch` in the same place gives its glass back in the same way.
+- Glass in a sheet or route above a page with a shader bar keeps its native glass. It used to lose it to a bar on the page below.
+- Native glass no longer redraws while it only scrolls, and one shape changing in a batch redraws only that shape. A view is shown once its glass is really on screen.
+- The system tab bar stays the system's through a rotation.
+
+Sheets, alerts and menus:
+
+- **Behaviour change:** glass sheets rise above the keyboard, up to the large detent, inset their content and return to their detent afterwards, as SwiftUI's do. Content sees `MediaQuery.viewInsets.bottom` as 0, so remove any keyboard padding taken from a context outside the sheet. Dragging the sheet down closes the keyboard.
+- A sheet dragged below its lowest detent slides down instead of squeezing its content, and sheets fade under Reduce Motion.
+- An alert with tall `content` scrolls on a small window instead of overflowing. Alerts and confirmation dialogs name their route for screen readers. A confirmation dialog whose only action is Cancel draws it.
+- Menus with more items than fit scroll and stay on screen, with the keyboard open too.
+- `showGlassToast` works on the Material path on a page without a `Scaffold`.
+
+Look:
+
+- Shader glass in navigation bars is drawn in the measured iOS 26.4 bar material: over a black page it is now as dark as iOS's (#131313, it was a visible grey), over white as white, and over pictures it keeps the page's colour. An app's own `GlassConstants` are unchanged.
+- Small shader glass (up to 64 pt on its shorter side) has its own measured material, so buttons and chips over dark pages are as dark as iOS's.
+- Navigation bar items sit where SwiftUI's do. The buttons and inline title were 1 pt low.
+
+Photos picker:
+
+- iOS: a picker that goes away without an answer, or was never presented, no longer leaves every later pick failing with `already_active`. The package now bundles its privacy manifest.
+- Android: an activity that finishes ends the open pick; imports stop with their engine; decoders, extractors and half-written photos are always cleaned up. Every call to a photo provider has a time limit and can be cancelled, and running out of memory fails that pick instead of the app.
+
+State, gestures and layout:
+
+- Page, sheet, list, swipe row, disclosure, split view and badge content keeps its state when the widget around it changes form.
+- A press that is cancelled, scrolled away or disabled midway no longer selects a tab, throws or leaves a button held down.
+- Swipe actions run once, and rows close when their actions are removed.
+- Date pickers and calendars stay within their dates, follow a new selected value and show weekday names and Persian digits correctly. Steppers reach a maximum that is not a whole step away. Sliders and segmented controls end on the tapped value, and a scroll that starts on a segment picks nothing.
+- Popovers, tips, context menus and Material menus open in the right place inside a nested navigator. Popovers stay above the keyboard, and a tip waits until its page is on top.
+- Toasts: a second tap on the action does nothing, waiting Material toasts can be dismissed or replaced, and a Material toast with an action still closes by itself.
+
 ## 0.10.2
 
 - `GlassRefresh` no longer throws on the next touch after its child swapped the list for something else (an empty state under a builder of its own), nor when a list reports a scroll before its first layout.
-- Navigation bar items sit where SwiftUI's do. The buttons and inline title were 1 pt low.
-- Shader glass in navigation bars is drawn in the measured iOS 26.4 bar material: over a black page it is now as dark as iOS's (#131313, it was a visible grey), over white as white, and over pictures it keeps the page's colour. Glass elsewhere, menus opened from the bar and an app's own `GlassConstants` are unchanged.
 
 ## 0.10.1
 

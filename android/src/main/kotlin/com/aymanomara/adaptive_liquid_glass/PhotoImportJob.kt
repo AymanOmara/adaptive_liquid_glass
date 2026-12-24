@@ -123,6 +123,24 @@ internal class PhotoImportJob(
         }
     }
 
+    /**
+     * Watches one call into a content provider. A cloud item may download
+     * before the provider answers, so the wait for the first byte is longer.
+     */
+    fun providerCall(now: () -> Long = System::nanoTime) =
+        TranscodeProgress(openTimeoutNanos = OPEN_TIMEOUT_NANOS, now = now, cancel = cancel)
+
+    /** Supervised question the import can do without: null when nothing answers. */
+    fun <T> probe(activity: TranscodeProgress = providerCall(), work: () -> T): T? = try {
+        io(activity, work)
+    } catch (e: CodecAbandonedException) {
+        null
+    }
+
     /** Supervised I/O: throws on abandon and does not quarantine. */
     fun <T> io(activity: TranscodeProgress, work: () -> T): T = supervisor.run(cancel, activity, work = work)
+
+    private companion object {
+        val OPEN_TIMEOUT_NANOS = TimeUnit.MINUTES.toNanos(2)
+    }
 }

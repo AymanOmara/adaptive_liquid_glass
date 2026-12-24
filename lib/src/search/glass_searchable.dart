@@ -140,6 +140,13 @@ class _GlassSearchableState extends State<GlassSearchable>
   /// The field's focus, activation's trigger.
   final FocusNode _focusNode = FocusNode();
 
+  /// Keeps the child's state as the layout around it changes (the scopes
+  /// appearing, a switch between glass and Material).
+  final GlobalKey _childKey = GlobalKey();
+
+  /// Whether the Material path was last built.
+  bool? _wasMaterial;
+
   /// 0 with Cancel hidden, 1 shown; a spring in between.
   late final AnimationController _reveal;
 
@@ -173,6 +180,7 @@ class _GlassSearchableState extends State<GlassSearchable>
     _reveal.addListener(_revealChanged);
     _controller.addListener(_controllerChanged);
     _focusNode.addListener(_focusChanged);
+    if (_wasActive) _focusAfterFrame();
   }
 
   @override
@@ -187,6 +195,7 @@ class _GlassSearchableState extends State<GlassSearchable>
       _reveal.value = _wasActive ? 1 : 0;
       _cancelMounted = _reveal.value > 0;
       _controller.addListener(_controllerChanged);
+      if (_wasActive) _focusAfterFrame();
     }
   }
 
@@ -207,6 +216,26 @@ class _GlassSearchableState extends State<GlassSearchable>
     if (_focusNode.hasFocus) _controller.activate();
   }
 
+  /// Focuses the field for an activation that did not come from it, as
+  /// SwiftUI's `isPresented = true` does. Material's field is in the search
+  /// view, so that opens. A covered route takes no focus.
+  void _focus() {
+    if (!mounted || !_controller.isActive) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (_wasMaterial ?? false) {
+      final text = _controller.textController;
+      if (!_viewOpen && text.isAttached && !text.isOpen) text.openView();
+    } else {
+      _focusNode.requestFocus();
+    }
+  }
+
+  /// [_focus] once the field is built (and outside any build, as opening
+  /// the Material view pushes a route).
+  void _focusAfterFrame() => WidgetsBinding.instance
+    ..addPostFrameCallback((_) => _focus())
+    ..ensureVisualUpdate();
+
   /// Reacts to the controller, external calls included: drives the Cancel
   /// reveal and rebuilds for the text, scopes and suggestions.
   void _controllerChanged() {
@@ -215,6 +244,7 @@ class _GlassSearchableState extends State<GlassSearchable>
       if (_wasActive) {
         _endHide();
         _spring(_reveal, SearchMetrics.activation, 1);
+        _focusAfterFrame();
       } else {
         _startHide();
       }
@@ -303,10 +333,16 @@ class _GlassSearchableState extends State<GlassSearchable>
   @override
   Widget build(BuildContext context) => GlassModeBuilder(
     mode: widget.mode,
-    builder: (context, effective) => effective == EffectiveGlassMode.material
-        ? _material(context)
-        : _glass(context),
+    builder: (context, effective) {
+      final material = effective == EffectiveGlassMode.material;
+      // The other path has its own field: hand it the focus.
+      if (_wasMaterial == !material && _focusNode.hasFocus) _focusAfterFrame();
+      _wasMaterial = material;
+      return material ? _material(context) : _glass(context);
+    },
   );
+
+  Widget get _child => KeyedSubtree(key: _childKey, child: widget.child);
 
   Widget _glass(BuildContext context) {
     final suggestions = _wasActive && widget.suggestionsBuilder != null
@@ -349,7 +385,7 @@ class _GlassSearchableState extends State<GlassSearchable>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  widget.child,
+                  _child,
                   if (suggestions.isNotEmpty)
                     Positioned.fill(
                       // Reads the padding with the top removed: the field
@@ -374,17 +410,16 @@ class _GlassSearchableState extends State<GlassSearchable>
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (topScopes)
-          MediaQuery(
-            data: media.copyWith(
-              padding: media.padding.copyWith(
-                top: media.padding.top + SearchMetrics.scopeContentShift,
-              ),
+        MediaQuery(
+          data: media.copyWith(
+            padding: media.padding.copyWith(
+              top:
+                  media.padding.top +
+                  (topScopes ? SearchMetrics.scopeContentShift : 0),
             ),
-            child: widget.child,
-          )
-        else
-          widget.child,
+          ),
+          child: _child,
+        ),
         if (suggestions.isNotEmpty)
           Positioned.fill(child: _suggestionList(context, suggestions)),
         if (topScopes && suggestions.isEmpty)
@@ -732,7 +767,7 @@ class _GlassSearchableState extends State<GlassSearchable>
                 )
               : const SizedBox(width: double.infinity),
         ),
-        Expanded(child: widget.child),
+        Expanded(child: _child),
       ],
     );
   }

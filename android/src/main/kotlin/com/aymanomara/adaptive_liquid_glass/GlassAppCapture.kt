@@ -86,7 +86,13 @@ internal object GlassAppCapture {
         }
         val compositionOrder = if (Build.VERSION.SDK_INT >= 36) surface?.compositionOrder else null
         val surfaceParent = surface?.parent
-        val bitmap = Bitmap.createBitmap(flutter.width, flutter.height, Bitmap.Config.ARGB_8888)
+        // No memory for a window-sized copy: Dart captures its own views instead.
+        val bitmap = try {
+            Bitmap.createBitmap(flutter.width, flutter.height, Bitmap.Config.ARGB_8888)
+        } catch (_: OutOfMemoryError) {
+            result.success(null)
+            return
+        }
         try {
             PixelCopy.request(window, rect, bitmap, { status ->
                 if (status != PixelCopy.SUCCESS) {
@@ -103,7 +109,13 @@ internal object GlassAppCapture {
                         result.success(null)
                         return@request
                     }
-                    val underlying = Bitmap.createBitmap(surfaceRect!!.width(), surfaceRect.height(), Bitmap.Config.ARGB_8888)
+                    val underlying = try {
+                        Bitmap.createBitmap(surfaceRect!!.width(), surfaceRect.height(), Bitmap.Config.ARGB_8888)
+                    } catch (_: OutOfMemoryError) {
+                        bitmap.recycle()
+                        result.success(null)
+                        return@request
+                    }
                     try {
                         PixelCopy.request(surface, underlying, { surfaceStatus ->
                             if (surfaceStatus != PixelCopy.SUCCESS) {
@@ -202,6 +214,8 @@ internal object GlassAppCapture {
                     main.post { result.success(response) }
                 }
             } catch (_: Exception) {
+                main.post { result.success(null) }
+            } catch (_: OutOfMemoryError) {
                 main.post { result.success(null) }
             } finally {
                 bitmap.recycle()

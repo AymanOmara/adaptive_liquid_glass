@@ -68,8 +68,11 @@ void main() {
     expect(c.regular.ambientMix, 0.18);
     expect(c.regular.ambientReach, 60);
     expect(c.regularDark.toneLumaMix, 0);
-    expect(c.regular.smallToneKnots[4], 0.5);
-    expect(c.regular.smallToneKnots[8], 0.974);
+    // The light small shapes' own material (iOS 26.4, 34 to 56 pt).
+    expect(c.regular.smallToneKnots[4], 0.445);
+    expect(c.regular.smallToneKnots[8], 0.9922);
+    expect(c.regular.smallMaterial!.fillOpacity, 0.5707);
+    expect(c.regular.smallMaterial!.toneLumaMix, 0.1566);
     expect(c.regular.smallSizeLo, 32);
     expect(c.regular.smallSizeHi, 34);
     expect(c.regular.fillOpacity, 0.6839);

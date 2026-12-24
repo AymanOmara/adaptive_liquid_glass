@@ -91,6 +91,75 @@ class PhotoImportJobTest {
         assertEquals(true, job.convert(TranscodeProgress()) { true })
         assertTrue(!job.quarantined)
     }
+
+    @Test
+    fun aProbeThatNeverAnswersCountsAsNo() {
+        var time = 0L
+        val activity = TranscodeProgress(timeoutNanos = 10, now = { time })
+        val release = java.util.concurrent.CountDownLatch(1)
+        val job = PhotoImportJob(null, 1, emit = {}, supervisor = CodecSupervisor(graceMillis = 20, pollMillis = 5))
+        try {
+            val answer = job.probe(activity) {
+                time = 100 // stall
+                release.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                true
+            }
+            assertEquals(null, answer)
+            assertEquals(false, job.quarantined)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun aCancelledProbeStopsTheImport() {
+        val job = PhotoImportJob(null, 1, emit = {}, supervisor = CodecSupervisor(graceMillis = 20, pollMillis = 5))
+        val release = java.util.concurrent.CountDownLatch(1)
+        job.cancel.cancelled = true
+        try {
+            job.probe { release.await(2, java.util.concurrent.TimeUnit.SECONDS) }
+            fail("expected CancellationException")
+        } catch (e: CancellationException) {
+            // The item is dropped like any cancelled one.
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun aProviderGetsTwoMinutesToOpenThenThirtySecondsBetweenBytes() {
+        var time = 0L
+        val second = java.util.concurrent.TimeUnit.SECONDS.toNanos(1)
+        val activity = PhotoImportJob(null, 1, emit = {}).providerCall { time }
+        time = 120 * second - 1
+        assertTrue(!activity.stalled())
+        time++
+        assertTrue(activity.stalled())
+        activity.advanced()
+        time += 30 * second - 1
+        assertTrue(!activity.stalled())
+        time++
+        assertTrue(activity.stalled())
+    }
+
+    @Test
+    fun cancelStopsAProviderThatIsStillOpening() {
+        val job = PhotoImportJob(null, 1, emit = {}, supervisor = CodecSupervisor(graceMillis = 20, pollMillis = 5))
+        val release = java.util.concurrent.CountDownLatch(1)
+        kotlin.concurrent.thread {
+            Thread.sleep(30)
+            job.cancel.cancelled = true
+        }
+        val started = System.nanoTime()
+        try {
+            job.io(job.providerCall()) { release.await(10, java.util.concurrent.TimeUnit.SECONDS) }
+            fail("expected CancellationException")
+        } catch (e: CancellationException) {
+            assertTrue(System.nanoTime() - started < java.util.concurrent.TimeUnit.SECONDS.toNanos(5))
+        } finally {
+            release.countDown()
+        }
+    }
 }
 
 class ImportGateTest {

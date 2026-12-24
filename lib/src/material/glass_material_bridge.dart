@@ -67,7 +67,12 @@ class GlassMaterialBridge extends StatelessWidget {
           modern.GlobalMaterialLocalizations.delegate,
           cu.GlobalCupertinoLocalizations.delegate,
         ],
-        child: GlassLegacySurfaceScope(wrap: _legacyMaterial, child: child),
+        // Localizations sets the locale's own direction; an app may have
+        // set another above the bridge.
+        child: Directionality(
+          textDirection: Directionality.of(context),
+          child: GlassLegacySurfaceScope(wrap: _legacyMaterial, child: child),
+        ),
       ),
     );
   }

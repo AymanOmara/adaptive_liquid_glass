@@ -156,6 +156,18 @@ class _GlassDatePickerState extends State<GlassDatePicker> {
     alwaysUse24HourFormat: _use24,
   );
 
+  /// The value moved within the bounds: Material's calendar and dialog
+  /// assert on a day outside them.
+  DateTime get _inBounds {
+    if (widget.value.isBefore(DateUtils.dateOnly(widget.firstDate))) {
+      return widget.firstDate;
+    }
+    final day = DateUtils.dateOnly(widget.value);
+    return day.isAfter(DateUtils.dateOnly(widget.lastDate))
+        ? widget.lastDate
+        : widget.value;
+  }
+
   Future<void> _showDate(BuildContext anchor) async {
     setState(() => _dateOpen = true);
     final picked = await showGlassPopover<DateTime>(
@@ -226,7 +238,7 @@ class _GlassDatePickerState extends State<GlassDatePicker> {
   Future<void> _materialDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: widget.value,
+      initialDate: _inBounds,
       firstDate: widget.firstDate,
       lastDate: widget.lastDate,
     );
@@ -238,9 +250,14 @@ class _GlassDatePickerState extends State<GlassDatePicker> {
   }
 
   Future<void> _materialTime() async {
+    final use24 = _use24;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(widget.value),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: use24),
+        child: child!,
+      ),
     );
     if (picked == null) return;
     final v = widget.value;
@@ -384,7 +401,7 @@ class _GlassDatePickerState extends State<GlassDatePicker> {
     ignoring: !_enabled,
     child: CalendarDatePicker(
       key: ValueKey(_calendarKey),
-      initialDate: widget.value,
+      initialDate: _inBounds,
       firstDate: widget.firstDate,
       lastDate: widget.lastDate,
       onDateChanged: (d) {

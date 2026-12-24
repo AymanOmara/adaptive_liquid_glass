@@ -131,12 +131,26 @@ class _GlassListTileState extends State<GlassListTile> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.value != null) Text(widget.value!),
+        if (widget.value != null) _value(),
         if (widget.trailing != null) widget.trailing!,
         if (widget.chevron) const Icon(Icons.chevron_right),
       ],
     );
   }
+
+  /// The value on one line, at most [ListMetrics.valueMaxFraction] of the
+  /// screen's width: a long one, or large text, leaves the title its room.
+  Widget _value([TextStyle? style]) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: MediaQuery.sizeOf(context).width * ListMetrics.valueMaxFraction,
+    ),
+    child: Text(
+      widget.value!,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    ),
+  );
 
   /// The row's end inset: a trailing control, then a chevron, then text.
   double get _endInset {
@@ -238,11 +252,7 @@ class _GlassListTileState extends State<GlassListTile> {
             ),
             if (widget.value != null) ...[
               const SizedBox(width: ListMetrics.trailingGap),
-              Text(
-                widget.value!,
-                maxLines: 1,
-                style: IOSText.style(ListMetrics.valueSize, color: valueColor),
-              ),
+              _value(IOSText.style(ListMetrics.valueSize, color: valueColor)),
             ],
             if (widget.trailing != null) ...[
               const SizedBox(width: ListMetrics.trailingGap),

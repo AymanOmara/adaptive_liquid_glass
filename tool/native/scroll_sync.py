@@ -23,7 +23,8 @@ import numpy as np
 
 VARIANTS = ["native", "batch", "shader", "native-sheet", "batch-sheet",
             "shader-sheet", "bars", "bars-batch", "bars-shader",
-            "bars-shader-batch", "lag", "sheet-over-bar", "batch-mixed"]
+            "bars-shader-batch", "lag", "sheet-over-bar", "batch-mixed",
+            "bars-all-shader"]
 VARIANT_BITS, OFFSET_BITS = 4, 7
 CELLS = 3 + VARIANT_BITS + 1 + OFFSET_BITS + 2
 BLOCK = 12
@@ -81,8 +82,7 @@ def blocks(a, b):
 
 def off(a, b):
     """How many blocks of [a] are far from [b]."""
-    return (int((blocks(a, b) > LIMIT).sum()) if a.shape == b.shape
-            else a.size)
+    return int((blocks(a, b) > LIMIT).sum())
 
 
 def main():
@@ -109,6 +109,10 @@ def main():
             rest = [c for m, c in got if not m] if fv == v else []
             if not rest:
                 continue
+            # A sheet sliding in or out has its bar code elsewhere.
+            shape = rest[len(rest) // 2].shape
+            got = [(m, c) for m, c in got if c.shape == shape]
+            rest = [c for c in rest if c.shape == shape]
             still = max(rest, key=lambda c: sum(off(c, d) == 0 for d in rest))
             for m, c in got:
                 n = off(c, still)

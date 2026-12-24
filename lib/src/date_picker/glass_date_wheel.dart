@@ -1,6 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart'
-    show DateUtils, DefaultMaterialLocalizations, MaterialLocalizations;
+    show
+        DateUtils,
+        DefaultMaterialLocalizations,
+        HourFormat,
+        MaterialLocalizations,
+        hourFormat;
 
 import '../core/cupertino_l10n.dart';
 import '../core/glass_mode_builder.dart';
@@ -66,7 +71,7 @@ class GlassDateWheel extends StatefulWidget {
   /// The minute column's step.
   final int minuteInterval;
 
-  /// Overrides `MediaQuery.alwaysUse24HourFormat`.
+  /// Overrides `MediaQuery.alwaysUse24HourFormat` and the locale.
   final bool? use24HourFormat;
 
   /// The rendering path; see [GlassRenderMode].
@@ -83,8 +88,12 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
       Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) ??
       const DefaultMaterialLocalizations();
 
+  /// The override, else the setting or a locale that writes a 24-hour
+  /// time, as Material's `formatTimeOfDay` does.
   bool get _use24 =>
-      widget.use24HourFormat ?? MediaQuery.alwaysUse24HourFormatOf(context);
+      widget.use24HourFormat ??
+      (MediaQuery.alwaysUse24HourFormatOf(context) ||
+          hourFormat(of: _materialL10n.timeOfDayFormat()) != HourFormat.h);
 
   /// The value with [day], keeping its time.
   void _pickDay(int day) =>

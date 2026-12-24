@@ -87,16 +87,32 @@ class GlassBadge extends StatelessWidget {
   bool get _isDot => label == null || label!.isEmpty;
 
   // The label is announced once, beside the child's own semantics.
-  Widget _material() => Semantics(
-    label: isVisible ? semanticLabel ?? label : null,
-    child: Badge(
+  Widget _material() {
+    final child = this.child;
+    final badge = Badge(
       label: _isDot ? null : ExcludeSemantics(child: Text(label!)),
       isLabelVisible: isVisible,
       backgroundColor: color,
       textColor: textColor,
-      child: child,
-    ),
-  );
+      // Over a child it badges a box of the child's size (below).
+      child: child == null ? null : const SizedBox.expand(),
+    );
+    return Semantics(
+      label: isVisible ? semanticLabel ?? label : null,
+      // A hidden [Badge] drops its own wrapper, so the child stays outside
+      // it, where it keeps its state.
+      child: child == null
+          ? badge
+          : Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.passthrough,
+              children: [
+                child,
+                Positioned.fill(child: badge),
+              ],
+            ),
+    );
+  }
 
   Widget _glass(BuildContext context) {
     final child = this.child;

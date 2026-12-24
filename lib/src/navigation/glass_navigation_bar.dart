@@ -107,8 +107,8 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
       AppBar().preferredSize;
 
   // Only what the caller set: every style is left null for AppBarTheme.
-  AppBar _materialBar() => AppBar(
-    title: materialTitle(title, subtitle),
+  AppBar _materialBar([Widget? title]) => AppBar(
+    title: materialTitle(title ?? this.title, subtitle),
     leading: leading,
     automaticallyImplyLeading: automaticallyImplyLeading,
     actions: actions,
@@ -121,6 +121,10 @@ class GlassNavigationBar extends StatefulWidget implements PreferredSizeWidget {
 class _GlassNavigationBarState extends State<GlassNavigationBar> {
   ScrollNotificationObserverState? _observer;
   bool _scrolledUnder = false;
+
+  /// Keeps the title's state (a focused field, say) across a switch between
+  /// glass and Material.
+  final GlobalKey _titleKey = GlobalKey();
 
   @override
   void didChangeDependencies() {
@@ -147,8 +151,11 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
   Widget build(BuildContext context) => GlassModeBuilder(
     mode: widget.mode,
     builder: (context, effective) {
+      final title = widget.title == null
+          ? null
+          : KeyedSubtree(key: _titleKey, child: widget.title!);
       if (effective == EffectiveGlassMode.material) {
-        final bar = widget._materialBar();
+        final bar = widget._materialBar(title);
         return widget.materialBuilder?.call(bar) ?? bar;
       }
       final pad = MediaQuery.paddingOf(context);
@@ -178,7 +185,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar> {
               child: NavBarContent(
                 leading: widget.leading,
                 automaticallyImplyLeading: widget.automaticallyImplyLeading,
-                title: widget.title,
+                title: title,
                 subtitle: widget.subtitle,
                 actions: widget.actions,
                 mode: widget.mode,

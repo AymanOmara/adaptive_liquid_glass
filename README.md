@@ -47,7 +47,7 @@ on Medium.
 |---|---|
 | iOS 26 and later | SwiftUI's own Liquid Glass, in platform views behind your widgets |
 | iOS 15 to 25 | A fragment-shader glass tuned to SwiftUI's |
-| Android | Material 3 surfaces and widgets, or shader glass if you [opt in](#the-ios-look-on-android) |
+| Android 7.0 (API 24) and later | Material 3 surfaces and widgets, or shader glass if you [opt in](#the-ios-look-on-android) |
 | Web, macOS, Windows, Linux | The Material 3 path, as on Android, with no native code. `pickGlassPhotos` and SF Symbol images stay iOS and Android only |
 
 Built and measured on iOS 26.4 (iPhone 17 Pro simulator). iOS 27 has not
@@ -68,7 +68,7 @@ method, per-component scores and how to re-run it are in
 
 ```yaml
 dependencies:
-  adaptive_liquid_glass: ^0.10.2
+  adaptive_liquid_glass: ^0.11.0
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7 # CupertinoIcons and the other Cupertino names in the examples
 ```
@@ -78,7 +78,8 @@ on `material_ui` and `cupertino_ui`, so import those, not the deprecated
 `package:flutter/material.dart` / `cupertino.dart` (`dart fix --apply`
 migrates an app). An app still on `flutter/material.dart` gets its own
 copy of `Theme` and `MaterialApp`, so the glass widgets see none of its
-theme.
+theme. If you cannot migrate yet, add the bridge once:
+`MaterialApp(builder: GlassMaterialBridge.builder)`.
 
 ```dart
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
@@ -190,24 +191,48 @@ GlassGroup(
 )
 ```
 
-Group repeated glass too. A `LiquidGlass` outside any `GlassGroup` gets a
-group of its own, and on iOS 26 every group hosts its own native view, which
-is costly to create. Twenty chips in a row, glass list rows or glass inside a
-sheet's content each become a separate view unless one `GlassGroup` wraps
-them; debug builds print a warning when more than 8 are alive at once.
-
-To keep such glass separate but still share one native view, wrap it in a
-`GlassBatch` (inside the scroll view, if it scrolls): nothing merges, the
-shapes only share the view. Glass the batch could not draw as its own view
-would (over a coloured or overlapping widget, partly clipped, rotated, in an
-overlay) keeps its own view. `LiquidGlassThemeData(batchImplicitGroups: true)`
-also places a batch in `GlassSheet` content and `GlassScaffold` bodies, and
-lets a native `GlassGroup` take more than 16 members.
+Group repeated glass too, or batch it (see the next section).
 
 `spacing` is how close two shapes must be to flow together. The default, 0,
 merges only shapes that touch, so a row of buttons stays a row of separate
 buttons. Set it to at least the gap between them (here 12) for SwiftUI's
 liquid blending.
+
+### Glass in scroll views
+
+On iOS 26 each `GlassGroup` is one native view, and a `LiquidGlass`,
+`GlassButton` or `GlassChip` outside a group gets a group of its own. Native
+views are slow to create, so twenty chips are twenty views. Debug builds
+print a warning when more than 8 are alive.
+
+Put one `GlassBatch` around them. They then share one native view. Nothing
+merges: each shape looks and behaves as before.
+
+```dart
+SingleChildScrollView(
+  child: GlassBatch(
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final tag in tags) GlassChip(label: tag, onSelected: (_) {}),
+      ],
+    ),
+  ),
+)
+```
+
+- Put the batch **inside** the scroll view, around the scrolled content.
+  Glass in a scroll view does not join a batch outside it.
+- Glass the batch cannot draw correctly keeps its own view: over a coloured
+  or overlapping widget, partly clipped, rotated, or in an overlay.
+- `LiquidGlassThemeData(batchImplicitGroups: true)` also places a batch in
+  `GlassSheet` content and `GlassScaffold` bodies, and lets a native
+  `GlassGroup` take more than 16 members.
+- When shader glass floats over the scroll view (a tab bar drawn by the
+  shader), the glass inside the scroll view draws shader glass too. A native
+  view under it would turn the bar grey. You do not have to do anything.
+- On Android and older iOS a `GlassBatch` only lays out its child.
 
 ### Theming and native mode
 
@@ -330,96 +355,112 @@ scroll physics, the back gesture and haptics stay Android's.
 ## Which widget?
 
 Every component is iOS 26's own on iOS and gets a Material 3 counterpart on
-Android. All are in the example app's Gallery (`example/lib/gallery.dart`,
-`flutter run -t lib/gallery.dart`).
+Android. The example app shows them on several pages; see
+[`example/README.md`](example/README.md).
 
 | Widget / function | What it is | Material 3 on Android |
 |---|---|---|
 | `LiquidGlass`, `GlassEffect.glassEffect` | Glass behind any child; SwiftUI's `.glassEffect(_:in:)` | Surface (table above) |
-| `Glass` | The material: `regular`, `clear`, `.tint()`, `.interactive()` | Variant mapping (table above) |
+| `Glass`, `GlassVariant` | The material: `regular`, `clear`, `identity` (none), `.tint()`, `.interactive()` | Variant mapping (table above) |
 | `GlassShape` | The outline: capsule, circle, `rect(r)`, `concentric()` | Same shape as a border |
 | `GlassGroup` | Neighbouring glass drawn in one pass; blends and morphs | Layout only (no merging) |
-| `LiquidGlassTheme`, `LiquidGlassThemeData` | Optional app-wide defaults (`defaultGlass`, `defaultMode`, `lightAngle`, `androidShaderBudget`) | — |
+| `GlassBatch` | Ungrouped glass shares one native view on iOS 26; nothing merges | Layout only |
+| `GlassTransition` | How glass appears and leaves inside a group (`glassEffectTransition`) | — |
+| `LiquidGlassTheme`, `LiquidGlassThemeData` | Optional app-wide defaults (`defaultGlass`, `defaultMode`, `lightAngle`, `batchImplicitGroups`, `supportLiquidGlassOnAndroid`, `androidShaderBudget`, `constants`) | — |
 | `GlassRenderMode` | Force `auto`, `shader`, `native` or `material` for a subtree | — |
 | `AdaptiveLiquidGlass.initialize` | Optional: preload the shaders in `main()` | no-op |
 | `AdaptiveLiquidGlass.reduceTransparency` | Override the system's Reduce Transparency (null follows it) | already opaque |
 | `GlassAdaptive` | Your own widget on the Material path, the glass one elsewhere | your `material` builder |
+| `GlassEffectivePath` | The path a widget takes, returned by `GlassAdaptive.pathOf` | — |
+| `GlassSurface` | The colour of a glass surface (`colorOf`), for contrast checks | exact Material colour |
+| `GlassMaterialBridge` | For apps on `flutter/material.dart`: fallbacks, dialogs and pickers take the app's theme and locale | this is for the Material path |
+| `GlassLayerScope` | Keeps Android shader glass batched inside a route during page transitions | — |
 | `GlassBackdropSource`, `GlassForeground` | Adaptive label colour over busy content | — |
+| `GlassLabelStyle` | One colour and weight for the text and icons below it, as on glass | — |
 | `GlassOverlayContent` | Content laid over glass from outside its group stays above it on Android's shared layer | — |
-| `GlassSystemColors` | iOS 26's red, blue, orange and green | — |
+| `GlassSystemColors` | iOS 26's red, blue, orange, green, purple, cyan and teal | — |
 | `GlassButton` (`+ .icon`), `GlassButtonRole`, `GlassButtonStyle`, `GlassButtonShape`, `GlassControlSize`, `GlassControlSizeScope` | SwiftUI's glass, prominent, bordered, borderless and plain buttons, roles, sizes, shapes, loading | `FilledButton` / `IconButton` / `TextButton` |
 | `GlassFloatingActionButton` (`+ .extended`) | The screen's primary action: a large prominent glass circle, or capsule with a label | `FloatingActionButton` |
 | `GlassControlGroup` (`+ .menu`) | SwiftUI's `ControlGroup`: related buttons merged into one capsule, or one button opening them as a pull-down | Material 3 segmented surface |
 | `GlassBackButton` | Circular glass chevron that pops the route | `BackButton` |
-| `GlassNavigationBar`, `SliverGlassNavigationBar`, `GlassScrollEdgeStyle` | Inline and large-title nav bars, no bar background; `scrollEdgeStyle` blurs content scrolled under | `AppBar` / `SliverAppBar.large` |
+| `GlassNavigationBar`, `SliverGlassNavigationBar`, `GlassScrollEdgeStyle`, `GlassBarItem` | Inline and large-title nav bars, no bar background; `scrollEdgeStyle` blurs content scrolled under | `AppBar` / `SliverAppBar.large` |
+| `GlassScrollEdge`, `GlassScrollEdgePosition` | The scroll edge effect on its own, for a bar you build | a surface-coloured fade |
+| `GlassPageColor`, `GlassPageColorHost` | Tells the scroll edges which colour a page paints, so they fade to it | — |
 | `GlassLargeTitleScrollView` | Large-title bar over a body that scrolls itself (`ListView`, paged list), so the title still collapses | `SliverAppBar.large` in a `NestedScrollView` |
 | `GlassScaffold`, `GlassBottomAccessory` | An iOS 26 screen in one widget; the Music-style mini-player slot | Same layout, Material bars |
-| `GlassSplitView`, `GlassSplitViewController`, `GlassSplitViewColumn`, `GlassSplitViewSidebarButton` | `NavigationSplitView`: sidebar, optional content column and detail side by side; one pushed column on a compact screen | flat surface sidebar with a divider |
+| `GlassSplitView`, `GlassSplitViewController`, `GlassSplitViewColumn`, `GlassSplitViewSidebarButton`, `GlassSplitViewVisibility` | `NavigationSplitView`: sidebar, optional content column and detail side by side; one pushed column on a compact screen | flat surface sidebar with a divider |
 | `GlassInspector` | `.inspector`: a trailing column beside the page at regular width, a sheet on an iPhone | Material 3 surface column / modal bottom sheet |
 | `GlassToolbar`, `GlassToolbarSpacer` | The floating bottom toolbar, merged capsules | Material buttons |
 | `GlassKeyboardToolbar` | Items on the keyboard while a field has focus (`.keyboard` placement) | Full-width surface bar |
 | `GlassSafeAreaBar`, `GlassSafeAreaEdge` | `.safeAreaBar(edge:)`: a bar on any edge that insets the content, with the scroll edge effect | same layout; the bar's widgets fall back |
 | `GlassBottomActionBar` | A sticky bottom bar for a page's main actions (checkout, save); actions share the width after an optional `leading` | same layout; the buttons fall back |
-| `GlassTabBar`, `GlassTabBarItem`, `GlassMaterialTabBarStyle` | iOS 26's floating tab bar, draggable lens, `onSearch` tab | `NavigationBar`, floating or edge to edge |
+| `GlassTabBar`, `GlassTabBarItem`, `GlassMaterialTabBarStyle`, `GlassTabBarStyle`, `GlassTabBarMinimizeBehavior` | iOS 26's floating tab bar, draggable lens, `onSearch` tab | `NavigationBar`, floating or edge to edge |
 | `GlassToggle` | iOS 26's switch, glass lens thumb | `Switch` |
 | `GlassToggleButton` | `Toggle` with `.toggleStyle(.button)`: a glass button tinted while on | `FilledButton` while on, `FilledButton.tonal` off |
 | `GlassSlider` | Slider with a glass lens thumb, optional `divisions`, horizontal or vertical | `Slider` |
-| `GlassRangeSlider` | Two-thumb range slider on the same track (SwiftUI has none) | `RangeSlider` |
+| `GlassRangeSlider`, `GlassRangeValues` | Two-thumb range slider on the same track (SwiftUI has none) | `RangeSlider` |
 | `GlassSegmentedControl`, `GlassSegment` | Segmented control, sliding lens | `SegmentedButton` |
 | `GlassStepper` | Minus/plus capsule stepper | pair of icon buttons |
-| `GlassPicker`, `GlassPickerItem` | Menu, inline, navigation-link or palette (segmented) picker | `DropdownButton` / `SegmentedButton` |
+| `GlassPicker`, `GlassPickerItem`, `GlassPickerStyle` | Menu, inline, navigation-link or palette (segmented) picker | `DropdownButton` / `SegmentedButton` |
 | `GlassWheelPicker` | `.pickerStyle(.wheel)`: scrolling rows under a clear-glass selection band, haptics | `ListWheelScrollView` on a Material surface |
-| `GlassDateWheel` | `.datePickerStyle(.wheel)`: date, time or both as wheel columns under one glass band | Material 3 surface, primary-container band |
-| `GlassDatePicker` | Compact date picker opening a glass calendar | text button + `showDatePicker` |
+| `GlassDateWheel`, `GlassDatePickerMode` | `.datePickerStyle(.wheel)`: date, time or both as wheel columns under one glass band | Material 3 surface, primary-container band |
+| `GlassDatePicker`, `GlassDatePickerStyle` | Compact date picker opening a glass calendar | text button + `showDatePicker` |
 | `GlassDateRangePicker` | A range of days: a capsule opening the range sheet, or the range calendar inline | text button + `showDateRangePicker` |
 | `GlassMultiDatePicker`, `GlassCalendar.multiple` | `MultiDatePicker`: any set of separate days, each on a blue circle | deletable chips + `showDatePicker` |
-| `showGlassDatePicker`, `showGlassDateRangePicker`, `GlassCalendar` (`.range`) | The calendar sheet for one date or a range | `showDatePicker` / `showDateRangePicker` |
-| `GlassMenuButton`, `GlassMenuItem` | Pull-down glass menu from an icon button | `MenuAnchor` |
+| `showGlassDatePicker`, `showGlassDateRangePicker`, `GlassCalendar` (`.range`), `GlassCalendarRangeChanged` | The calendar sheet for one date or a range | `showDatePicker` / `showDateRangePicker` |
+| `showGlassTimePicker`, `GlassTimeOfDay` | Hour and minute wheels in a glass sheet | `showTimePicker` |
+| `GlassMenuButton`, `GlassMenuItem`, `GlassMenuPlacement` | Pull-down glass menu from an icon button | `MenuAnchor` |
 | `GlassMenuController` | Drives a menu from an outer gesture: slide-to-select (`glideTo`) | open/close only |
 | `GlassContextMenu` | Long-press lifts the child and opens the glass menu | popup menu |
 | `GlassPopoverAnchor`, `showGlassPopover` | SwiftUI's iPhone popover: a glass bubble over its anchor | Material surface bubble |
-| `showGlassAlert`, `GlassDialogAction` | iOS 26 alert: centred glass card, buttons side by side | `AlertDialog` |
+| `showGlassAlert`, `GlassDialogAction`, `showGlassValueAlert`, `GlassAlertActionOrder` | iOS 26 alert: centred glass card, buttons side by side | `AlertDialog` |
+| `showGlassTextInputAlert`, `showGlassTextPrompt`, `GlassAlertTextField` | An alert with text fields; completes with what was typed | `AlertDialog` with `TextField`s |
 | `showGlassConfirmationDialog` | Small glass card, actions stacked; cancel taken by a tap outside | `AlertDialog` |
 | `showGlassActionSheet` | iOS 26's confirmation dialog on iPhone: stacked capsule buttons | modal bottom sheet |
 | `showGlassSheet`, `GlassSheet`, `GlassSheetDetent` | Modal sheet with detents (`medium`, `large`, `fraction`, `height`) | modal bottom sheet |
-| `showGlassFullScreenCover`, `GlassFullScreenCoverHandle` | `.fullScreenCover`: opaque edge-to-edge modal sliding up | full-screen `Dialog` |
-| `pushGlassZoom`, `GlassZoomPageRoute`, `GlassZoomSource` | `.navigationTransition(.zoom)`: the page grows out of its source and shrinks back; drag to dismiss | container transform, no drag |
-| `showGlassToast`, `GlassToastAction`, `GlassToastHandle` | Glass capsule toast from the top, queued, swipe to dismiss | `SnackBar` |
+| `showGlassScrollableSheet`, `GlassScrollableSheetBuilder` | A sheet around a list: dragging down at the top closes it | `DraggableScrollableSheet` |
+| `showGlassFullScreenCover`, `GlassFullScreenCoverHandle`, `GlassFullScreenCoverDragConfiguration` | `.fullScreenCover`: opaque edge-to-edge modal sliding up | full-screen `Dialog` |
+| `pushGlassZoom`, `GlassZoomPageRoute`, `GlassZoomSource`, `GlassZoomSourceState` | `.navigationTransition(.zoom)`: the page grows out of its source and shrinks back; drag to dismiss | container transform, no drag |
+| `showGlassToast`, `GlassToastAction`, `GlassToastHandle`, `showGlassToastOn` | Glass capsule toast from the top, queued, swipe to dismiss | `SnackBar` |
 | `GlassTextField` (`+ .password`) | Text field in a glass capsule; password with an eye button | `TextField` |
 | `GlassTextSelectionToolbar` | iOS 26's glass edit menu (Cut, Copy, Paste) over selected text; the default in glass text fields | `AdaptiveTextSelectionToolbar` |
 | `GlassTextEditor` | Scrolling multi-line editor in a glass rounded rect (SwiftUI `TextEditor`) | filled `TextField` |
-| `GlassScrollIndicators` | UIKit-style scroll indicators (SwiftUI `.scrollIndicators`) | `Scrollbar` |
+| `GlassScrollIndicators`, `GlassScrollIndicatorVisibility` | UIKit-style scroll indicators (SwiftUI `.scrollIndicators`) | `Scrollbar` |
 | `GlassSearchField` | Search capsule with magnifier and clear button | `SearchBar` |
-| `GlassSearchable`, `GlassSearchController`, `GlassSearchSuggestion` | `.searchable`: field with a springing Cancel, suggestions listed in place of the content, scopes; bottom or navigation-bar placement | `SearchAnchor` |
+| `GlassSearchable`, `GlassSearchController`, `GlassSearchSuggestion`, `GlassSearchablePlacement`, `GlassSearchSuggestionRow`, `SearchCancelButton` | `.searchable`: field with a springing Cancel, suggestions listed in place of the content, scopes; bottom or navigation-bar placement | `SearchAnchor` |
 | `GlassListSection`, `GlassListTile` | Inset-grouped list, like Settings; rows with leading/title/value/trailing | `Card` of `ListTile`s |
+| `GlassToggleListTile` | A list row with a switch; a tap anywhere flips it | `SwitchListTile` |
 | `GlassForm` | SwiftUI's `Form`: list sections on the grouped background, scrolling, with a focused field kept above the keyboard | Material cards on the theme's surface |
 | `GlassGroupBox` | SwiftUI's `GroupBox`: a bold label over content on a rounded platter; nests a level lighter | filled `Card` |
-| `GlassSidebarList`, `GlassSidebarSection`, `GlassSidebarItem` | SwiftUI's `.listStyle(.sidebar)`: collapsible sections of icon rows with a selection; platters on iPhone, a rounded fill in an iPad split view's sidebar | `ListTile`s under expandable headers |
+| `GlassSidebarList`, `GlassSidebarSection`, `GlassSidebarItem`, `GlassSidebarLayout` | SwiftUI's `.listStyle(.sidebar)`: collapsible sections of icon rows with a selection; platters on iPhone, a rounded fill in an iPad split view's sidebar | `ListTile`s under expandable headers |
 | `GlassPlainList`, `GlassPlainListSection` | SwiftUI's `.listStyle(.plain)`: full-width rows, inset hairlines, sticky headers | `ListTile`s with dividers and subheaders |
 | `GlassDisclosureGroup` | SwiftUI's DisclosureGroup: a list row with a rotating chevron that expands its rows | `ExpansionTile` |
 | `GlassEmptyState` (`+ .search`) | ContentUnavailableView: icon, title, description, actions | plain centred column |
-| `GlassTipView`, `GlassPopoverTip`, `GlassTipController` | TipKit's `TipView` and `.popoverTip`: image, title, message, actions, close; shown once | Material 3 card |
+| `GlassTipView`, `GlassPopoverTip`, `GlassTipController`, `GlassTip`, `GlassTipAction`, `GlassTipDismissReason` | TipKit's `TipView` and `.popoverTip`: image, title, message, actions, close; shown once | Material 3 card |
 | `GlassChip` | Capsule chip with selected state and delete button | `FilterChip` / `InputChip` |
 | `GlassBadge` | Red count capsule (dot when empty) on a child's top trailing corner | `Badge` |
 | `GlassActivityIndicator` | iOS's spinner on its own (`ProgressView()` with no value) | `CircularProgressIndicator` |
 | `GlassPageControl` | Page dots on a glass capsule; tap and scrub | row of Material dots |
-| `GlassPageView` | `TabView` with `.page`: swiping pages with page dots above the bottom safe area | Material 3 dots |
+| `GlassPageView`, `GlassPageIndexDisplayMode` | `TabView` with `.page`: swiping pages with page dots above the bottom safe area | Material 3 dots |
 | `GlassProgressIndicator`, `GlassProgressStyle` | Linear bar on a glass track, or ring/spinner | `LinearProgressIndicator` / `CircularProgressIndicator` |
 | `GlassGauge`, `GlassGaugeStyle` | SwiftUI's Gauge: linear capacity, accessoryCircular, accessoryCircularCapacity | `LinearProgressIndicator` / `CircularProgressIndicator` |
 | `GlassSwipeActions`, `GlassSwipeAction` | List swipe actions: tinted capsules, full swipe, haptic | iOS layout, Material colour |
-| `GlassPhotosPicker`, `pickGlassPhotos`, `GlassPickedPhoto` | SwiftUI's `PhotosPicker`: a glass trigger opening the system photo picker; items come back as local files | Material 3 button, Android Photo Picker |
-| `GlassLabel` (`+ .text`) | SwiftUI's `Label`: icon and title, coloured like a vibrant label on glass | icon and text row, Material 3 sizes |
+| `GlassPhotosPicker`, `pickGlassPhotos`, `GlassPickedPhoto`, `GlassPickedPhotos`, `GlassPhotosPickerFilter`, `clearGlassPickedPhotos` | SwiftUI's `PhotosPicker`: the system photo picker; items come back as local files | Material 3 button, Android Photo Picker |
+| `GlassPhotoImportController`, `GlassPhotoImportProgress`, `GlassPhotoImportPhase` | Watch or cancel an import of picked items | same |
+| `GlassLabel` (`+ .text`), `GlassLabelLayout` | SwiftUI's `Label`: icon and title, coloured like a vibrant label on glass | icon and text row, Material 3 sizes |
 | `GlassLink`, `GlassShareLink` | SwiftUI's `Link` and `ShareLink`: glass triggers; your app opens the URL or share sheet | Material 3 button |
 | `GlassPasteButton` | SwiftUI's `PasteButton`: pastes the clipboard's text, disabled when it holds none | Material 3 button |
 | `GlassColorPicker` | SwiftUI's `ColorPicker` row opening a glass sheet laid out as UIKit's: grid, spectrum and RGB/hex sliders, opacity, saved colours, eyedropper | `ListTile` and modal bottom sheet |
-| `GlassRefresh`, `SliverGlassRefresh`, `GlassRefreshScrollPhysics` | `.refreshable`: pull to refresh around a scrollable, or as a sliver; UIScrollView's rubber band under the pull | `RefreshIndicator` |
+| `GlassRefresh`, `SliverGlassRefresh`, `GlassRefreshScrollPhysics`, `GlassRefreshIndicator` | `.refreshable`: pull to refresh around a scrollable, or as a sliver; UIScrollView's rubber band under the pull | `RefreshIndicator` |
 | `GlassSymbol` | An SF Symbol drawn by iOS at run time (never bundled) | its `fallback` |
+| `MultiDatePickerMetrics`, `PasteButtonMetrics`, `SidebarMetrics`, `TextFieldMetrics`, `TextSelectionToolbarMetrics`, `ToggleButtonMetrics` | Sizes and spacings the widgets use, to line up your own | — |
 
 ## Cookbook
 
 One short example for every component, from a glass button to the photos
-picker, is in [docs/cookbook.md](https://github.com/AymanOmara/adaptive_liquid_glass/blob/main/docs/cookbook.md). All of them also run in
-the example app's Gallery (`flutter run -t lib/gallery.dart` from `example/`).
+picker, is in [docs/cookbook.md](https://github.com/AymanOmara/adaptive_liquid_glass/blob/main/docs/cookbook.md). The
+example app's Gallery (`flutter run -t lib/gallery.dart` from `example/`)
+runs the basic ones.
 
 ## Screenshots
 
@@ -462,7 +503,8 @@ What costs the most, and how to keep it low:
 
 - **iOS 26+:** every `GlassGroup` hosts one native view, which is costly
   to create. Put neighbouring glass in one `GlassGroup`, and repeated
-  glass (list rows, chips) in a `GlassBatch`. Debug builds warn when more
+  glass (list rows, chips) in a `GlassBatch`
+  (see [Glass in scroll views](#glass-in-scroll-views)). Debug builds warn when more
   than 8 groups are alive at once.
 - **Shader glass:** under Impeller each shader backdrop renders into
   full-screen offscreen textures, about 110-200 MB of GPU memory each on a

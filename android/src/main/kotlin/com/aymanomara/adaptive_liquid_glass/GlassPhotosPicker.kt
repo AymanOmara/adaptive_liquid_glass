@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
@@ -38,7 +39,10 @@ import java.util.concurrent.Executors
  * at once; video conversion runs one at a time and photo re-encodes two at
  * a time, as on iOS, to bound codec and bitmap memory.
  */
-internal class GlassPhotosPicker(private val context: Context) :
+internal class GlassPhotosPicker(
+    private val context: Context,
+    private val io: ExecutorService = Executors.newSingleThreadExecutor(),
+) :
     PluginRegistry.ActivityResultListener {
     /** How `pickGlassPhotos` asked for the photos to be delivered. */
     data class Options(
@@ -61,7 +65,6 @@ internal class GlassPhotosPicker(private val context: Context) :
 
     @Volatile
     private var job: PhotoImportJob? = null
-    private val io = Executors.newSingleThreadExecutor()
     private val transcodeGate = ImportGate(TRANSCODE_CONCURRENCY)
     private val reencodeGate = ImportGate(REENCODE_CONCURRENCY)
     private val main = Handler(Looper.getMainLooper())
@@ -118,10 +121,41 @@ internal class GlassPhotosPicker(private val context: Context) :
         }
     }
 
-    /** The engine is going away: nothing could receive a running import. */
+    /**
+     * The activity is gone. A finished one (not one being recreated) can no
+     * longer receive the picker's result, so an open selection ends here
+     * instead of answering `already_active` from then on.
+     */
+    fun detach() {
+        val finished = activity?.isFinishing == true
+        activity = null
+        if (finished && job == null) endSelection()
+    }
+
+    /**
+     * The plugin is leaving its engine: a running import stops, an open
+     * selection is answered as empty.
+     */
     fun dispose() {
         job?.cancel?.cancelled = true
+        if (job == null) endSelection()
+        // Work already queued still runs; the idle thread then ends.
+        io.shutdown()
     }
+
+    /** Answers a pick whose picker result will not be used, at most once. */
+    private fun endSelection() {
+        val result = pending ?: return
+        val cancelled = pendingCancelled
+        pending = null
+        pendingName = null
+        pendingOnEvent = null
+        pendingCancelled = false
+        result.success(emptySelection(cancelled))
+    }
+
+    private fun emptySelection(cancelled: Boolean) =
+        mapOf("items" to emptyList<Any>(), "dropped" to 0, "cancelled" to cancelled)
 
     /** Deletes every copy made so far, off the main thread. */
     fun clearCopies(result: MethodChannel.Result) {
@@ -148,7 +182,7 @@ internal class GlassPhotosPicker(private val context: Context) :
             pendingName = null
             pendingOnEvent = null
             pendingCancelled = false
-            result.success(mapOf("items" to emptyList<Any>(), "dropped" to 0, "cancelled" to cancelled))
+            result.success(emptySelection(cancelled))
             return true
         }
         var uris = buildList {
@@ -197,7 +231,8 @@ internal class GlassPhotosPicker(private val context: Context) :
                         ),
                     )
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Errors too (out of memory): uncaught, one would end the app.
                 main.post {
                     pending = null
                     job = null
@@ -223,7 +258,7 @@ internal class GlassPhotosPicker(private val context: Context) :
     ): Map<String, Any?> {
         try {
             return copyItem(index, uri, options, directory, job)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             // The final event still counts a failed item, so `completed` reaches
             // `total`; a cancelled item is not counted.
             if (e !is java.util.concurrent.CancellationException && !job.cancel.cancelled) {
@@ -241,16 +276,17 @@ internal class GlassPhotosPicker(private val context: Context) :
         job: PhotoImportJob,
     ): Map<String, Any?> {
         val resolver = context.contentResolver
-        var mime = resolver.getType(uri)
+        // A provider call can hang, so each one is supervised like the copy.
+        var mime: String? = job.io(job.providerCall()) { resolver.getType(uri) }
         val ext = mime?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
         var dest = File(directory, UUID.randomUUID().toString() + (ext?.let { ".$it" } ?: ""))
         val isVideo = mime?.startsWith("video/") == true
         // Copy is the whole item unless a conversion will actually follow.
         val hevc = isVideo && options.compatible && !job.quarantined &&
-            H264Transcoder.isHevc(context, uri)
+            job.probe { H264Transcoder.isHevc(context, uri) } == true
         val copyShare = copyShareFor(isVideo, mime, hevc, options, job.quarantined)
-        val size = size(uri)
-        val copying = TranscodeProgress(cancel = job.cancel)
+        val size = job.probe { size(uri) }
+        val copying = job.providerCall()
         job.io(copying) {
             val input = resolver.openInputStream(uri) ?: throw IllegalStateException("Cannot open $uri")
             input.use { src ->
@@ -340,6 +376,8 @@ internal class GlassPhotosPicker(private val context: Context) :
         val w = bounds.outWidth
         val h = bounds.outHeight
         if (w <= 0 || h <= 0) return null
+        // BitmapFactory leaves the pixels as stored (HEIF `irot` included), so
+        // the orientation is applied here, once.
         val orientation = orientation(file)
         val (uw, uh) = if (swapsSides(orientation)) h to w else w to h
         val scale = minOf(
@@ -359,11 +397,9 @@ internal class GlassPhotosPicker(private val context: Context) :
             file.absolutePath,
             BitmapFactory.Options().apply { inSampleSize = sample },
         ) ?: return null
+        val (tw, th) = resizedSides(w, h, scale)
         val matrix = Matrix().apply {
-            setScale(
-                (w * scale / decoded.width).toFloat(),
-                (h * scale / decoded.height).toFloat(),
-            )
+            setScale(tw.toFloat() / decoded.width, th.toFloat() / decoded.height)
             when (orientation) {
                 ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
                 ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
@@ -384,8 +420,9 @@ internal class GlassPhotosPicker(private val context: Context) :
             Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
         val png = mime == "image/png"
         val out = File(file.parentFile, file.nameWithoutExtension + if (png) ".out.png" else ".out.jpg")
-        val written = try {
-            out.outputStream().use {
+        var written = false
+        try {
+            written = out.outputStream().use {
                 upright.compress(
                     if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG,
                     options.quality ?: DEFAULT_QUALITY,
@@ -393,13 +430,12 @@ internal class GlassPhotosPicker(private val context: Context) :
                 )
             }
         } finally {
+            // A full disk or heap must not leave half a copy behind.
+            if (!written) out.delete()
             if (upright !== decoded) upright.recycle()
             decoded.recycle()
         }
-        if (!written) {
-            out.delete()
-            return null
-        }
+        if (!written) return null
         file.delete()
         return out to if (png) "image/png" else "image/jpeg"
     }
@@ -507,6 +543,11 @@ internal class GlassPhotosPicker(private val context: Context) :
             }
             return if (converts) 0.5 else 1.0
         }
+
+        /** [width] x [height] times [scale], each side at least one pixel. */
+        fun resizedSides(width: Int, height: Int, scale: Double): Pair<Int, Int> =
+            maxOf(1, Math.round(width * scale).toInt()) to
+                maxOf(1, Math.round(height * scale).toInt())
 
         /** Items copied at once; copies are I/O-bound. */
         const val COPY_CONCURRENCY = 3

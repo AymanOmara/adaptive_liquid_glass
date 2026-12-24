@@ -196,11 +196,21 @@ class _GlassCalendarState extends State<GlassCalendar> {
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// Turns to the month of a selection (or range start) the parent moves.
   @override
   void didUpdateWidget(GlassCalendar old) {
     super.didUpdateWidget(old);
-    if (_isMultiple) return;
+    if (!_isMultiple) _followSelection(old);
+    // New bounds may leave the month on show with no day to tap.
+    if (widget.firstDate != old.firstDate || widget.lastDate != old.lastDate) {
+      final first = DateTime(widget.firstDate.year, widget.firstDate.month);
+      final last = DateTime(widget.lastDate.year, widget.lastDate.month);
+      if (_month.isBefore(first)) _month = first;
+      if (_month.isAfter(last)) _month = last;
+    }
+  }
+
+  /// Turns to the month of a selection (or range start) the parent moves.
+  void _followSelection(GlassCalendar old) {
     final now = _isRange ? widget.rangeStart : widget.selected;
     final was = old.onRangeChanged != null ? old.rangeStart : old.selected;
     if (now != null && (was == null || _day(now) != _day(was))) {
@@ -341,6 +351,9 @@ class _GlassCalendarState extends State<GlassCalendar> {
           label: label,
           blue: blue,
           text: l10n.formatDecimal(d),
+          semanticLabel: l10n.formatFullDate(
+            DateTime(_month.year, _month.month, d),
+          ),
         ),
     ];
     final inline = widget.inline;
@@ -419,20 +432,30 @@ class _GlassCalendarState extends State<GlassCalendar> {
               ),
             for (final w in weekdays)
               Expanded(
-                child: SizedBox(
-                  height: inline ? DatePickerMetrics.inlineWeekdayHeight : null,
-                  child: Center(
-                    child: Text(
-                      w,
-                      maxLines: 1,
-                      style: IOSText.style(
-                        DatePickerMetrics.weekdayFontSize,
-                        weight: FontWeight.w600,
-                        // Measured inline: secondaryLabel.
-                        color: resolve(
-                          inline
-                              ? GlassColors.secondaryLabel
-                              : GlassColors.tertiaryLabel,
+                child: Center(
+                  // Long names (Arabic's) shrink to their column; the box
+                  // inside keeps the row's height out of the scaling.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      height: inline
+                          ? DatePickerMetrics.inlineWeekdayHeight
+                          : null,
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          w,
+                          maxLines: 1,
+                          style: IOSText.style(
+                            DatePickerMetrics.weekdayFontSize,
+                            weight: FontWeight.w600,
+                            // Measured inline: secondaryLabel.
+                            color: resolve(
+                              inline
+                                  ? GlassColors.secondaryLabel
+                                  : GlassColors.tertiaryLabel,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -591,6 +614,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
     required Color label,
     required Color blue,
     required String text,
+    required String semanticLabel,
   }) {
     final enabled = _selectable(day);
     // Measured (iOS 26.4): a selected day other than today takes a
@@ -610,6 +634,7 @@ class _GlassCalendarState extends State<GlassCalendar> {
         : label;
     return Semantics(
       button: true,
+      label: semanticLabel,
       selected: isSelected || inRange,
       enabled: enabled,
       child: GestureDetector(
@@ -630,14 +655,16 @@ class _GlassCalendarState extends State<GlassCalendar> {
                           ),
                   )
                 : null,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                text,
-                style: IOSText.style(
-                  DatePickerMetrics.dayFontSize,
-                  weight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  color: colour,
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  style: IOSText.style(
+                    DatePickerMetrics.dayFontSize,
+                    weight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: colour,
+                  ),
                 ),
               ),
             ),

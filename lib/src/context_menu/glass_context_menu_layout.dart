@@ -23,6 +23,12 @@ class GlassContextMenuLayout extends SingleChildLayoutDelegate {
           0.0,
           double.infinity,
         ),
+        // A long menu scrolls inside the safe area.
+        maxHeight:
+            (constraints.maxHeight -
+                    padding.vertical -
+                    2 * ContextMenuMetrics.safeMargin)
+                .clamp(0.0, double.infinity),
       );
 
   @override

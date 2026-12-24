@@ -163,6 +163,7 @@ class _ZoomDragDismissState extends State<ZoomDragDismiss>
     _settleRevision++;
     _settle.stop();
     _horizontal = horizontal;
+    widget.route.uncover(true);
     setState(() => _drag = _settleFrom * _settle.value);
   }
 
@@ -221,13 +222,16 @@ class _ZoomDragDismissState extends State<ZoomDragDismiss>
     });
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       _settle.value = 0;
+      widget.route.uncover(false);
       return;
     }
     _settle
       ..value = 1
       ..animateWith(SpringSimulation(ZoomTransitionMetrics.spring, 1, 0, 0))
           .whenComplete(() {
-            if (mounted && revision == _settleRevision) _settle.value = 0;
+            if (!mounted || revision != _settleRevision) return;
+            _settle.value = 0;
+            widget.route.uncover(false);
           });
   }
 

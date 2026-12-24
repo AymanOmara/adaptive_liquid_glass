@@ -45,7 +45,7 @@ class _ControlGroupDemoState extends State<ControlGroupDemo> {
           ),
         ),
         child: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

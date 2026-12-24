@@ -225,10 +225,8 @@ class GlassSidebarList<T> extends StatelessWidget {
               .resolve(Directionality.of(context))
               .add(
                 EdgeInsets.only(
-                  // A regular list sits in a split view's panel, clear of
-                  // one side already.
-                  left: regular ? 0 : media.padding.left,
-                  right: regular ? 0 : media.padding.right,
+                  left: media.padding.left,
+                  right: media.padding.right,
                   top: media.padding.top,
                   bottom: media.padding.bottom,
                 ),
@@ -237,29 +235,33 @@ class GlassSidebarList<T> extends StatelessWidget {
         context: context,
         removeTop: true,
         removeBottom: true,
-        removeLeft: !regular,
-        removeRight: !regular,
-        child: ListView(
-          controller: controller,
-          primary: primary,
-          physics: physics,
-          padding: insets,
-          children: [
-            for (var i = 0; i < sections.length; i++)
-              _SidebarSection<T>(
-                key: ValueKey<int>(i),
-                section: sections[i],
-                first: i == 0,
-                last: i == sections.length - 1,
-                selection: selection,
-                onSelect: onSelectionChanged == null
-                    ? null
-                    : (value) => _select(context, value),
-                material: material,
-                regular: regular,
-                mode: mode,
-              ),
-          ],
+        removeLeft: true,
+        removeRight: true,
+        child: _SidebarSections<T>(
+          sections: sections,
+          builder: (context, slots) => ListView(
+            controller: controller,
+            primary: primary,
+            physics: physics,
+            padding: insets,
+            children: [
+              for (var i = 0; i < sections.length; i++)
+                _SidebarSection<T>(
+                  key: ValueKey<int>(slots[i].id),
+                  section: sections[i],
+                  internalExpanded: slots[i].expanded,
+                  onExpand: slots[i].expand,
+                  first: i == 0,
+                  selection: selection,
+                  onSelect: onSelectionChanged == null
+                      ? null
+                      : (value) => _select(context, value),
+                  material: material,
+                  regular: regular,
+                  mode: mode,
+                ),
+            ],
+          ),
         ),
       );
       if (material) {
@@ -284,13 +286,127 @@ class GlassSidebarList<T> extends StatelessWidget {
   );
 }
 
+/// What a section keeps across rebuilds of the list, however the sections
+/// around it move.
+class _SectionSlot<T> {
+  _SectionSlot(this.id, this.expanded, this._changed);
+
+  final int id;
+
+  /// The section's state while uncontrolled.
+  bool expanded;
+
+  final VoidCallback _changed;
+
+  /// The section's header, when it says which section it is.
+  Object? header;
+
+  /// The values of its rows.
+  Set<T> values = const {};
+
+  void expand(bool value) {
+    expanded = value;
+    _changed();
+  }
+}
+
+/// Follows each section across rebuilds, so one inserted, removed or moved
+/// leaves the others' state with them. Kept here rather than in the rows,
+/// which the lazy list drops once scrolled away.
+class _SidebarSections<T> extends StatefulWidget {
+  const _SidebarSections({required this.sections, required this.builder});
+
+  final List<GlassSidebarSection<T>> sections;
+
+  /// Builds the list from one slot for each of [sections].
+  final Widget Function(BuildContext context, List<_SectionSlot<T>> slots)
+  builder;
+
+  @override
+  State<_SidebarSections<T>> createState() => _SidebarSectionsState<T>();
+}
+
+class _SidebarSectionsState<T> extends State<_SidebarSections<T>> {
+  List<_SectionSlot<T>> _slots = [];
+  int _nextId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _match();
+  }
+
+  @override
+  void didUpdateWidget(_SidebarSections<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _match();
+  }
+
+  /// A header's key, or its text.
+  static Object? _identity(Widget? header) =>
+      header?.key ??
+      (header is Text ? header.data ?? header.textSpan?.toPlainText() : null);
+
+  /// Gives each section the slot of the one it was: the same header first,
+  /// then the most rows in common, then the nearest.
+  void _match() {
+    final sections = widget.sections;
+    final headers = [for (final s in sections) _identity(s.header)];
+    final values = [
+      for (final s in sections) {for (final item in s.items) item.value},
+    ];
+    final pairs = <({int score, int distance, int to, int from})>[];
+    for (var i = 0; i < sections.length; i++) {
+      for (var j = 0; j < _slots.length; j++) {
+        final old = _slots[j];
+        final sameHeader = headers[i] != null && headers[i] == old.header;
+        final shared = values[i].intersection(old.values).length;
+        // With nothing to tell them apart, a section keeps its place.
+        final samePlace = i == j && headers[i] == null && old.header == null;
+        if (!sameHeader && shared == 0 && !samePlace) continue;
+        pairs.add((
+          score: (sameHeader ? 1 << 30 : 0) + shared,
+          distance: (i - j).abs(),
+          to: i,
+          from: j,
+        ));
+      }
+    }
+    pairs.sort(
+      (a, b) =>
+          a.score != b.score ? b.score - a.score : a.distance - b.distance,
+    );
+    final matched = List<_SectionSlot<T>?>.filled(sections.length, null);
+    final taken = <int>{};
+    for (final pair in pairs) {
+      if (matched[pair.to] != null || !taken.add(pair.from)) continue;
+      matched[pair.to] = _slots[pair.from];
+    }
+    _slots = [
+      for (var i = 0; i < sections.length; i++)
+        (matched[i] ??
+              _SectionSlot<T>(
+                _nextId++,
+                sections[i].initiallyExpanded,
+                () => setState(() {}),
+              ))
+          ..header = headers[i]
+          ..values = values[i],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _slots);
+}
+
 /// One section: its header, and the rows that spring open beneath it.
 class _SidebarSection<T> extends StatefulWidget {
   const _SidebarSection({
     super.key,
     required this.section,
+    required this.internalExpanded,
+    required this.onExpand,
     required this.first,
-    required this.last,
     required this.selection,
     required this.onSelect,
     required this.material,
@@ -299,8 +415,9 @@ class _SidebarSection<T> extends StatefulWidget {
   });
 
   final GlassSidebarSection<T> section;
+  final bool internalExpanded;
+  final ValueChanged<bool> onExpand;
   final bool first;
-  final bool last;
   final T? selection;
   final ValueChanged<T>? onSelect;
   final bool material;
@@ -313,8 +430,6 @@ class _SidebarSection<T> extends StatefulWidget {
 
 class _SidebarSectionState<T> extends State<_SidebarSection<T>>
     with SingleTickerProviderStateMixin {
-  late bool _internalExpanded;
-
   /// The expand/collapse progress: 0 collapsed, 1 expanded.
   late final AnimationController _controller;
 
@@ -328,7 +443,7 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
       widget.section.collapsible && widget.section.header != null;
 
   bool get _expanded =>
-      !_collapsible || (widget.section.isExpanded ?? _internalExpanded);
+      !_collapsible || (widget.section.isExpanded ?? widget.internalExpanded);
 
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -336,7 +451,6 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
   @override
   void initState() {
     super.initState();
-    _internalExpanded = widget.section.initiallyExpanded;
     _controller = AnimationController(vsync: this, value: _expanded ? 1 : 0);
     _rowsMounted = _controller.value > 0;
     _controller.addListener(_synced);
@@ -348,7 +462,7 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
     final old = oldWidget.section;
     final was =
         !(old.collapsible && old.header != null) ||
-        (old.isExpanded ?? _internalExpanded);
+        (old.isExpanded ?? oldWidget.internalExpanded);
     if (_expanded != was) _animateTo(_expanded);
   }
 
@@ -374,10 +488,8 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
     if (!_collapsible) return;
     final next = !_expanded;
     widget.section.onExpansionChanged?.call(next);
-    if (widget.section.isExpanded == null) {
-      setState(() => _internalExpanded = next);
-      _animateTo(next);
-    }
+    // The new state comes back through [_SidebarSection.internalExpanded].
+    if (widget.section.isExpanded == null) widget.onExpand(next);
   }
 
   /// Springs the rows to [target] as SwiftUI's section does, or jumps
@@ -466,9 +578,16 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
         ? SidebarMetrics.regularHeaderInset
         : ListMetrics.margin + DisclosureMetrics.chevronEnd;
     final box = SizedBox(
-      height: regular
-          ? SidebarMetrics.regularHeaderHeight
-          : SidebarMetrics.headerHeight,
+      height:
+          (regular
+              ? SidebarMetrics.regularHeaderHeight
+              : SidebarMetrics.headerHeight) *
+          IOSText.growth(
+            MediaQuery.textScalerOf(context),
+            regular
+                ? SidebarMetrics.regularHeaderSize
+                : SidebarMetrics.headerSize,
+          ),
       child: Padding(
         padding: EdgeInsetsDirectional.only(start: start, end: end),
         child: Row(
@@ -557,6 +676,10 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
           excludeSemantics: true,
           selected: selected[i],
           button: true,
+          enabled: item.enabled,
+          onTap: widget.onSelect == null || !item.enabled
+              ? null
+              : () => widget.onSelect!(item.value),
           child: row,
         );
       }
@@ -708,6 +831,8 @@ class _SidebarSectionState<T> extends State<_SidebarSection<T>>
       label: item.semanticLabel,
       selected: selected,
       button: true,
+      enabled: item.enabled,
+      onTap: tile.onTap,
       excludeSemantics: true,
       child: tile,
     );
@@ -766,7 +891,13 @@ class _RegularRowState<T> extends State<_RegularRow<T>> {
     const iconSize = TabSidebarMetrics.rowIconSize;
     final style = IOSText.style(TabSidebarMetrics.labelSize, color: ink);
     final row = SizedBox(
-      height: SidebarMetrics.regularRowHeight,
+      // Grows with Dynamic Type, as iOS's rows do.
+      height:
+          SidebarMetrics.regularRowHeight *
+          IOSText.growth(
+            MediaQuery.textScalerOf(context),
+            TabSidebarMetrics.labelSize,
+          ),
       child: DecoratedBox(
         decoration: selected || _pressed
             ? ShapeDecoration(shape: const StadiumBorder(), color: fill)
@@ -832,6 +963,10 @@ class _RegularRowState<T> extends State<_RegularRow<T>> {
         enabled: item.enabled,
         label: item.semanticLabel,
         excludeSemantics: item.semanticLabel != null,
+        // The excluded detector's action, given back.
+        onTap: item.semanticLabel != null && enabled
+            ? () => widget.onSelect!(item.value)
+            : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: enabled ? (_) => _setPressed(true) : null,

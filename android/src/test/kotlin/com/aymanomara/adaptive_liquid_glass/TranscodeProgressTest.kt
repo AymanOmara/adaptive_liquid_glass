@@ -68,6 +68,21 @@ class TranscodeProgressTest {
         }
     }
 
+    @Test fun openingHasItsOwnLimitUntilTheFirstByte() {
+        var time = 0L
+        val progress = TranscodeProgress(timeoutNanos = 10, openTimeoutNanos = 100, now = { time })
+        time = 99
+        assertFalse(progress.stalled())
+        time = 100
+        assertTrue(progress.stalled())
+        time = 99
+        progress.advanced() // the first byte
+        time += 9
+        assertFalse(progress.stalled())
+        time++
+        assertTrue(progress.stalled())
+    }
+
     @Test fun advancedReportsPresentationTime() {
         val seen = mutableListOf<Long>()
         val p = TranscodeProgress(onAdvance = { seen += it })

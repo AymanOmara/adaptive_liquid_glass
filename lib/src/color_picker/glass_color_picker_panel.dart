@@ -242,9 +242,11 @@ class _GlassColorPickerPanelState extends State<GlassColorPickerPanel> {
   void _hexChanged(String text) {
     final parsed = parseHexColor(text);
     if (parsed == null) return;
+    // Six digits are the colour alone, as in UIKit: the opacity stays.
+    final hasAlpha = text.replaceFirst('#', '').length == 8;
     _set(
       hsv: HSVColor.fromColor(parsed.withValues(alpha: 1)),
-      alpha: widget.supportsOpacity ? parsed.a : null,
+      alpha: widget.supportsOpacity && hasAlpha ? parsed.a : null,
     );
   }
 

@@ -155,6 +155,23 @@ class GlassPhotoCacheTest {
             root.deleteRecursively()
         }
     }
+
+    @Test fun anErrorInAnItemRemovesItsPartialCopy() {
+        val root = Files.createTempDirectory("glass-photos").toFile()
+        try {
+            try {
+                GlassPhotoCache.importItems(root, listOf(1), { _, _, session ->
+                    File(session, "partial").writeText("unfinished")
+                    throw OutOfMemoryError("too big")
+                }, { _: File -> })
+                fail("The item must fail")
+            } catch (_: OutOfMemoryError) {
+                assertEquals(0, root.listFiles()!!.size)
+            }
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }
 
 class GlassPhotoCacheParallelTest {
