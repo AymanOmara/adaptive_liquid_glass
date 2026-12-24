@@ -203,7 +203,7 @@ class StressRun {
   final TargetPlatform platform;
 
   /// Failures to pass over (known ones).
-  final bool Function(String signature)? ignore;
+  final bool Function(String signature, String detail)? ignore;
 
   /// Signatures passed over by [ignore].
   final Set<String> ignored = {};
@@ -368,7 +368,7 @@ class StressRun {
     StressFailure? found;
     for (final (message, detail) in _errors) {
       final signature = _signature(message, detail);
-      if (ignore?.call(signature) ?? false) {
+      if (ignore?.call(signature, detail) ?? false) {
         ignored.add(signature);
         continue;
       }
@@ -489,6 +489,12 @@ class StressRun {
   }
 
   /// A drag vector, mostly along one axis as fingers move.
+  /// A phone on its side, or with a home button, has no 62-pt top inset.
+  void _fitInsets() {
+    if (t.view.physicalSize.height > 600 || t.view.padding.top == 0) return;
+    t.view.padding = const FakeViewPadding(bottom: 21);
+  }
+
   Offset _vector(S s) {
     final long = (s.x - .5) * 700, short = (s.y - .5) * 40;
     return s.r.isEven ? Offset(long, short) : Offset(short, long);
@@ -540,7 +546,9 @@ class StressRun {
           frequency: 30,
         );
       case 'fling':
-        await t.flingFrom(_target(s), _vector(s), 300.0 + r % 3000);
+        final way = _vector(s);
+        if (way == Offset.zero) return;
+        await t.flingFrom(_target(s), way, 300.0 + r % 3000);
       case 'scroll':
         final pointer = TestPointer(77, PointerDeviceKind.mouse)
           ..hover(_target(s));
@@ -636,10 +644,12 @@ class StressRun {
           Size(744, 1133),
           Size(1366, 1024),
         ][r % 5];
+        _fitInsets();
       case 'insets':
         t.view.padding = r.isEven
             ? const FakeViewPadding(top: 62, bottom: 34)
             : FakeViewPadding.zero;
+        _fitInsets();
       case 'keyboard':
         t.view.viewInsets = r.isEven
             ? FakeViewPadding(bottom: t.view.physicalSize.height * .4)

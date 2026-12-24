@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart' show Material, Theme;
 
 import '../core/effective_glass_mode.dart';
@@ -124,7 +125,10 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
   @override
   void dispose() {
     _controller.removeListener(_changed);
-    _close();
+    // The tree is locked while a widget goes: popping rebuilds the page.
+    if (_route != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _close());
+    }
     _local?.dispose();
     super.dispose();
   }

@@ -8,6 +8,7 @@ import '../core/glass_render_mode.dart';
 import '../layer/glass_layer.dart';
 import '../layer/glass_layer_scope.dart';
 import '../navigation/nav_bar_glass.dart';
+import '../platform/glass_platform.dart';
 import 'glass_menu_controller.dart';
 import 'glass_menu_controller_host.dart';
 import 'glass_menu_item.dart';
@@ -98,6 +99,16 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
     _open = AnimationController.unbounded(vsync: this);
     widget.controller?.attach(this);
     WidgetsBinding.instance.addObserver(this);
+    GlassPlatform.instance.environment.addListener(_pathChanged);
+  }
+
+  /// Reduce Transparency turned on, say: the opener is rebuilt another way,
+  /// possibly above the open menu, so the menu goes.
+  void _pathChanged() {
+    if (!mounted || !_portal.isShowing) return;
+    // Not cancelled: a close under way is waiting for it.
+    _open.stop(canceled: false);
+    setState(_portal.hide);
   }
 
   @override
@@ -122,6 +133,7 @@ class _GlassMenuAnchorState extends State<GlassMenuAnchor>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    GlassPlatform.instance.environment.removeListener(_pathChanged);
     widget.controller?.detach(this);
     _highlighted.dispose();
     _open.dispose();

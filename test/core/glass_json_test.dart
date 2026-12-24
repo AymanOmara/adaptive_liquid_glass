@@ -265,6 +265,17 @@ void main() {
       );
     });
 
+    test('compares nested maps by contents', () {
+      Map<String, Object?> of(int b) => {
+        'a': {
+          'b': b,
+          'c': [1, 2],
+        },
+      };
+      expect(GlassJson.equals(of(1), of(1)), isTrue);
+      expect(GlassJson.equals(of(1), of(2)), isFalse);
+    });
+
     test('survives a JSON round-trip', () {
       final a = _base.toJson();
       final b = (jsonDecode(jsonEncode(a)) as Map).cast<String, Object?>();

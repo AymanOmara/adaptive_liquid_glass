@@ -1,5 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart' show Theme;
+import 'package:material_ui/material_ui.dart' show Material, Theme;
 
 import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
@@ -139,35 +139,35 @@ class GlassForm extends StatelessWidget {
             : FormMetrics.sectionGap;
       }
 
-      return GlassPageColor(
-        color: background,
-        child: ColoredBox(
-          color: background,
-          child: _FormModeScope(
-            mode: mode,
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              removeBottom: true,
-              removeLeft: true,
-              removeRight: true,
-              child: ListView(
-                controller: controller,
-                primary: primary,
-                physics: physics,
-                keyboardDismissBehavior: keyboardDismissBehavior,
-                padding: insets,
-                children: [
-                  for (var i = 0; i < children.length; i++) ...[
-                    if (i > 0)
-                      SizedBox(height: gap(children[i - 1], children[i])),
-                    children[i],
-                  ],
-                ],
-              ),
-            ),
+      final page = _FormModeScope(
+        mode: mode,
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          removeBottom: true,
+          removeLeft: true,
+          removeRight: true,
+          child: ListView(
+            controller: controller,
+            primary: primary,
+            physics: physics,
+            keyboardDismissBehavior: keyboardDismissBehavior,
+            padding: insets,
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) SizedBox(height: gap(children[i - 1], children[i])),
+                children[i],
+              ],
+            ],
           ),
         ),
+      );
+      return GlassPageColor(
+        color: background,
+        // ListTiles paint their ink on the nearest Material.
+        child: material
+            ? Material(color: background, child: page)
+            : ColoredBox(color: background, child: page),
       );
     },
   );

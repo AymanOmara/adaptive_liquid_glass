@@ -302,7 +302,8 @@ class GlassGauge extends StatelessWidget {
           color: _labelColor(context),
         ),
         maxLines: 1,
-        child: child,
+        // The ends share the gap under the ring.
+        child: FittedBox(fit: BoxFit.scaleDown, child: child),
       );
 
   Widget _material(BuildContext context) {

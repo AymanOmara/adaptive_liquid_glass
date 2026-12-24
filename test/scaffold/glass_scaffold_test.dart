@@ -289,7 +289,7 @@ void main() {
     final page = find.descendant(
       of: source,
       matching: find.byWidgetPredicate(
-        (w) => w is ColoredBox && w.color == Colors.white,
+        (w) => w is Material && w.color == Colors.white,
       ),
     );
     expect(page, findsOneWidget);

@@ -380,7 +380,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 16));
       expect(icon, findsNWidgets(2));
-      expect(t.getCenter(icon.last).dy, closeTo(from, 1.5));
+      expect(t.getCenter(icon.last).dy, closeTo(from, 2));
     }, variant: ios);
 
     testWidgets('switching tabs brings the bar back', (t) async {

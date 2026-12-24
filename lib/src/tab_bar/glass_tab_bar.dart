@@ -434,8 +434,9 @@ class _GlassTabBarState extends State<GlassTabBar>
     );
   }
 
-  bool get _reduceMotion =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  /// Kept, not looked up: a press can be cancelled as the bar leaves the
+  /// tree, when nothing can be looked up.
+  bool _reduceMotion = false;
 
   void _springX(SpringDescription spring, double target) {
     final velocity = _xVelocity;
@@ -577,6 +578,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     // Needs the reading direction, so not in initState; a direction change
     // re-places the pill too. Other changes (the glass turning dark) leave
     // a pill on its way to a tab alone.

@@ -37,4 +37,11 @@ class GlassMemberBox extends SingleChildRenderObjectWidget {
       ..registry = registry;
     entry.box = renderObject;
   }
+
+  /// The member can outlive its box: glass turned to `Glass.identity` stays
+  /// in the registry, undrawn.
+  @override
+  void didUnmountRenderObject(RenderGlassMember renderObject) {
+    if (identical(entry.box, renderObject)) entry.box = null;
+  }
 }

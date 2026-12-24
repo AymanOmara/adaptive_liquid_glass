@@ -71,7 +71,7 @@ void main() {
         context: context,
         firstDate: DateTime(2026),
         lastDate: DateTime(2026, 12, 31),
-        initialDateRange: DateTimeRange(
+        initialRange: DateTimeRange(
           start: DateTime(2026, 5, 4),
           end: DateTime(2026, 5, 6),
         ),

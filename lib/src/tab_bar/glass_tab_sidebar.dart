@@ -70,6 +70,7 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
       CupertinoDynamicColor.resolve(GlassColors.label, context);
 
   Widget _toggleButton(BuildContext context, String label) => Semantics(
+    container: true,
     button: true,
     label: label,
     child: GestureDetector(

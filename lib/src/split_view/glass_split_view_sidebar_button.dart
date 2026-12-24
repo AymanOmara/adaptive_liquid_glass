@@ -59,7 +59,10 @@ class GlassSplitViewSidebarButton extends StatelessWidget {
           style: GlassButtonStyle.plain,
           mode: mode,
           icon: CupertinoIcons.sidebar_left,
-          semanticLabel: c.visibility == GlassSplitViewVisibility.detailOnly
+          semanticLabel:
+              c.visibility == GlassSplitViewVisibility.detailOnly ||
+                  (c.visibility == GlassSplitViewVisibility.automatic &&
+                      !c.showsSidebar)
               ? 'Show Sidebar'
               : 'Hide Sidebar',
           foregroundColor:

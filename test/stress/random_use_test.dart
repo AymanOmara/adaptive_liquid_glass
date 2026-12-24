@@ -47,7 +47,8 @@ void main() {
       final run = StressRun(
         t,
         platform,
-        ignore: (s) => _reported.contains(s) || (!_known && isKnown(s)),
+        ignore: (s, detail) =>
+            _reported.contains(s) || (!_known && isKnown(s, detail)),
       );
       final steps = stepsFor(seed, _steps);
       final reports = <String>[];

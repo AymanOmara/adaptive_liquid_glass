@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
 
 import 'glass_split_view_column.dart';
@@ -18,6 +19,25 @@ class GlassSplitViewController extends ChangeNotifier {
 
   GlassSplitViewVisibility _visibility;
   GlassSplitViewColumn _compactColumn;
+  bool _automaticShowsSidebar = true;
+
+  /// Whether [GlassSplitViewVisibility.automatic] shows the sidebar: the
+  /// view sets it, by its room.
+  @internal
+  bool get automaticShowsSidebar => _automaticShowsSidebar;
+  set automaticShowsSidebar(bool value) {
+    if (value == _automaticShowsSidebar) return;
+    _automaticShowsSidebar = value;
+    notifyListeners();
+  }
+
+  /// Whether a regular-width view shows the sidebar beside the detail.
+  @internal
+  bool get showsSidebar => switch (_visibility) {
+    GlassSplitViewVisibility.automatic => _automaticShowsSidebar,
+    GlassSplitViewVisibility.all => true,
+    _ => false,
+  };
 
   /// The columns shown at regular width.
   GlassSplitViewVisibility get visibility => _visibility;
@@ -53,10 +73,8 @@ class GlassSplitViewController extends ChangeNotifier {
 
   /// The sidebar button's action: hides the sidebar, or shows it again.
   void toggleSidebar() {
-    visibility = switch (visibility) {
-      GlassSplitViewVisibility.automatic ||
-      GlassSplitViewVisibility.all => GlassSplitViewVisibility.detailOnly,
-      _ => GlassSplitViewVisibility.all,
-    };
+    visibility = showsSidebar
+        ? GlassSplitViewVisibility.detailOnly
+        : GlassSplitViewVisibility.all;
   }
 }

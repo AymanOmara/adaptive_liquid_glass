@@ -92,7 +92,18 @@ void main() {
     shaderEnv();
     landscape(t);
     final pads = <String, EdgeInsets>{};
-    await t.pumpWidget(_app(pads, three: true, mode: GlassRenderMode.material));
+    final controller = GlassSplitViewController(
+      visibility: GlassSplitViewVisibility.all,
+    );
+    addTearDown(controller.dispose);
+    await t.pumpWidget(
+      _app(
+        pads,
+        three: true,
+        mode: GlassRenderMode.material,
+        controller: controller,
+      ),
+    );
     await t.pumpAndSettle();
     expect((pads['sidebar']!.left, pads['sidebar']!.right), (_side, 0));
     expect((pads['content']!.left, pads['content']!.right), (0, 0));

@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, VelocityTracker;
 import 'package:flutter/physics.dart';
-import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/scheduler.dart'
+    show SchedulerBinding, SchedulerPhase, Ticker;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart' show Material, MaterialType;
 
 import '../core/glass_colors.dart';
 import 'glass_swipe_action.dart';
@@ -310,7 +312,17 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   }
 
   void _onScroll() {
-    if (_scroll?.isScrollingNotifier.value ?? false) _settle(0);
+    if (!(_scroll?.isScrollingNotifier.value ?? false)) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _settle(0);
+      return;
+    }
+    // Content that shrank springs the list back from within its layout,
+    // when nothing can be rebuilt.
+    scheduler.addPostFrameCallback((_) {
+      if (mounted) _settle(0);
+    });
   }
 
   void _onOffset() {
@@ -721,7 +733,12 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
                 _closing,
               ]),
               builder: (context, child) => _layout(child!),
-              child: widget.child,
+              // A ListTile's ink shows on the platter, not under it.
+              child: Material(
+                type: MaterialType.transparency,
+                textStyle: DefaultTextStyle.of(context).style,
+                child: widget.child,
+              ),
             ),
           );
         },

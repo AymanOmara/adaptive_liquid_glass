@@ -32,19 +32,20 @@ abstract final class GlassJson {
     return fallback;
   }
 
-  /// Map equality for JSON. [mapEquals] compares list values by identity, which breaks `==` across
-  /// JSON round-trips now that [GlassVariantConstants] carries [List<double>]
-  /// knots; compare top-level lists by contents.
+  /// Map equality for JSON, comparing lists and nested maps by contents:
+  /// [mapEquals] compares them by identity.
   static bool equals(Map<String, Object?> a, Map<String, Object?> b) =>
       a.length == b.length &&
-      a.entries.every(
-        (e) =>
-            b.containsKey(e.key) &&
-            (identical(e.value, b[e.key]) ||
-                (e.value is List && b[e.key] is List
-                    ? listEquals(e.value as List, b[e.key] as List)
-                    : e.value == b[e.key])),
-      );
+      a.entries.every((e) => b.containsKey(e.key) && _same(e.value, b[e.key]));
+
+  static bool _same(Object? a, Object? b) => switch ((a, b)) {
+    (final List<Object?> a, final List<Object?> b) => listEquals(a, b),
+    (final Map<Object?, Object?> a, final Map<Object?, Object?> b) => equals(
+      a.cast(),
+      b.cast(),
+    ),
+    _ => a == b,
+  };
 
   /// Reads `"#RRGGBB"` or an int ARGB value. The result is always opaque (any
   /// alpha is dropped), so `toJson`'s `"#RRGGBB"` round-trips losslessly.

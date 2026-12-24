@@ -110,6 +110,9 @@ class _SplitScope extends InheritedNotifier<GlassSplitViewController> {
 const _curve = Curves.easeOutCubic;
 
 class _GlassSplitViewState extends State<GlassSplitView> {
+  /// The narrowest detail column: an iPhone's width.
+  static const double _minDetailWidth = 320;
+
   GlassSplitViewController? _own;
 
   GlassSplitViewController get _controller =>
@@ -171,7 +174,7 @@ class _GlassSplitViewState extends State<GlassSplitView> {
             final material = effective == EffectiveGlassMode.material;
             return LayoutBuilder(
               builder: (context, box) => box.maxWidth >= widget.regularWidth
-                  ? _wide(context, controller, material)
+                  ? _wide(context, controller, material, box.maxWidth)
                   : _compact(context, controller),
             );
           },
@@ -186,21 +189,31 @@ class _GlassSplitViewState extends State<GlassSplitView> {
     BuildContext context,
     GlassSplitViewController controller,
     bool material,
+    double width,
   ) {
     _alive.addAll(_columns);
     _target = null;
     final duration = _reduceMotion ? Duration.zero : TabSidebarMetrics.duration;
     final threeColumn = widget.content != null;
     final v = controller.visibility;
+    final inset = material ? 0.0 : TabSidebarMetrics.sidebarInset;
+    final sidebarSlot = widget.sidebarWidth + (material ? 0 : 2 * inset);
+    final roomForAll =
+        !threeColumn ||
+        width - sidebarSlot - widget.contentWidth >= _minDetailWidth;
+    if (controller.automaticShowsSidebar != roomForAll) {
+      // The sidebar button follows; not during this layout.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) controller.automaticShowsSidebar = roomForAll;
+      });
+    }
     final showSidebar = switch (v) {
-      GlassSplitViewVisibility.automatic ||
+      GlassSplitViewVisibility.automatic => roomForAll,
       GlassSplitViewVisibility.all => true,
       GlassSplitViewVisibility.doubleColumn => !threeColumn,
       GlassSplitViewVisibility.detailOnly => false,
     };
     final showContent = threeColumn && v != GlassSplitViewVisibility.detailOnly;
-    final inset = material ? 0.0 : TabSidebarMetrics.sidebarInset;
-    final sidebarSlot = widget.sidebarWidth + (material ? 0 : 2 * inset);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // A column takes a side safe area only on a screen edge it touches.
     Widget edges(Widget child, {bool leading = false, bool trailing = false}) =>
@@ -257,10 +270,24 @@ class _GlassSplitViewState extends State<GlassSplitView> {
             ),
           ),
         Expanded(
-          child: edges(
-            _column(GlassSplitViewColumn.detail),
-            leading: !showSidebar && !showContent,
-            trailing: true,
+          // With all three open in portrait, the detail moves aside, off
+          // the trailing edge, rather than squeeze.
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final room = math.max(_minDetailWidth, box.maxWidth);
+              return ClipRect(
+                child: OverflowBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  minWidth: room,
+                  maxWidth: room,
+                  child: edges(
+                    _column(GlassSplitViewColumn.detail),
+                    leading: !showSidebar && !showContent,
+                    trailing: true,
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ],
