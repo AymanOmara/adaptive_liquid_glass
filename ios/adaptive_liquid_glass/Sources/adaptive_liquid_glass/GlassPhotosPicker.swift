@@ -115,10 +115,11 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
 
   /// Presents [controller] from [presenter], after any transition the
   /// presenter is in (UIKit can silently drop a presentation from a controller
-  /// that is still being dismissed). Skipped when [skip] says so by then;
-  /// otherwise [then] hears whether UIKit really presented it: it drops a
-  /// presentation, without an error, from a presenter that has left the
-  /// window or is showing something else.
+  /// that is still being dismissed). Skipped when [skip] says so by then, and
+  /// dismissed again when it says so before UIKit shows it; otherwise [then]
+  /// hears whether UIKit really presented it: it drops a presentation,
+  /// without an error, from a presenter that has left the window or is
+  /// showing something else.
   static func presentWhenSettled(
     _ controller: UIViewController, from presenter: UIViewController,
     unless skip: @escaping () -> Bool, then: ((Bool) -> Void)? = nil
@@ -126,8 +127,9 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
     guard let coordinator = presenter.transitionCoordinator else {
       if skip() { return }
       presenter.present(controller, animated: true)
+      let deadline = Date().addingTimeInterval(10)
       DispatchQueue.main.async {
-        if !skip() { then?(controller.presentingViewController != nil) }
+        settlePresentation(controller, from: presenter, by: deadline, unless: skip, then: then)
       }
       return
     }
@@ -135,6 +137,26 @@ final class GlassPhotosPicker: NSObject, PHPickerViewControllerDelegate,
       // Next turn: the transition is fully torn down by then.
       DispatchQueue.main.async {
         presentWhenSettled(controller, from: presenter, unless: skip, then: then)
+      }
+    }
+  }
+
+  /// Waits until [controller] is presented, or UIKit has dropped it: an
+  /// app's first photo picker takes iOS 26.4 over a second to start, with
+  /// nothing presented meanwhile.
+  private static func settlePresentation(
+    _ controller: UIViewController, from presenter: UIViewController, by deadline: Date,
+    unless skip: @escaping () -> Bool, then: ((Bool) -> Void)?
+  ) {
+    if controller.presentingViewController != nil {
+      if skip() { dismissWhenSettled(controller) } else { then?(true) }
+    } else if presenter.viewIfLoaded?.window == nil || presenter.presentedViewController != nil
+      || Date() >= deadline
+    {
+      if !skip() { then?(false) }
+    } else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        settlePresentation(controller, from: presenter, by: deadline, unless: skip, then: then)
       }
     }
   }

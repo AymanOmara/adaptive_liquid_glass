@@ -187,7 +187,14 @@ void main() {
   testWidgets('frost v2 wide taps flatten the centre row', (tester) async {
     // A small core blur leaves stripe ripple across the centre; mixing in
     // the 16-tap wide tail (w = 1) removes most of it.
-    const core = {'blurSigma': 2.0, 'blurSizeRef': 0.0, 'fillOpacity': 0.3};
+    const core = {
+      'blurSigma': 2.0,
+      'blurSizeRef': 0.0,
+      'fillOpacity': 0.3,
+      'frostWideSigma': 0.0,
+      // The standard set takes most of the tail away at this size.
+      'frostWideSizeDrop': 0.0,
+    };
     final off = await renderGlass(tester, withRegular(core));
     final on = await renderGlass(
       tester,

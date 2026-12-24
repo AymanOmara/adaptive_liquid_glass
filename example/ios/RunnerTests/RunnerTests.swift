@@ -139,11 +139,21 @@ final class RisingFractionTests: XCTestCase {
 final class RecordingController: UIViewController {
   private(set) var presentedMidTransition: [Bool] = []
 
+  /// Seconds until a presentation starts, as UIKit takes over a second for
+  /// an app's first photo picker.
+  var delay: Double = 0
+
   override func present(
     _ controller: UIViewController, animated: Bool, completion: (() -> Void)? = nil
   ) {
     presentedMidTransition.append(transitionCoordinator != nil)
-    super.present(controller, animated: animated, completion: completion)
+    if delay == 0 {
+      super.present(controller, animated: animated, completion: completion)
+      return
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+      super.present(controller, animated: animated, completion: completion)
+    }
   }
 }
 
@@ -227,6 +237,34 @@ final class PickerPresentationTests: XCTestCase {
     }
     await waitUntil { shown != nil }
     XCTAssertEqual(shown, true)
+  }
+
+  func testAPresentationThatStartsLateReportsTrue() async {
+    root.delay = 0.6
+    var shown: Bool?
+    GlassPhotosPicker.presentWhenSettled(UIViewController(), from: root, unless: { false }) {
+      shown = $0
+    }
+    await waitUntil { shown != nil }
+    XCTAssertEqual(shown, true)
+  }
+
+  /// Cancelled while UIKit still prepares it: it must not stay on screen.
+  func testALatePresentationNoLongerWantedIsDismissed() async {
+    root.delay = 0.6
+    var finished = false
+    var reports = 0
+    let late = UIViewController()
+    GlassPhotosPicker.presentWhenSettled(late, from: root, unless: { finished }) { _ in
+      reports += 1
+    }
+    try? await Task.sleep(nanoseconds: 200_000_000)
+    finished = true
+    await waitUntil { self.root.presentedViewController === late }
+    XCTAssertTrue(root.presentedViewController === late)
+    await waitUntil { self.root.presentedViewController == nil }
+    XCTAssertNil(root.presentedViewController)
+    XCTAssertEqual(reports, 0)
   }
 
   /// UIKit drops it with only a log line.

@@ -29,7 +29,7 @@ Look:
 
 Photos picker:
 
-- iOS: a picker that goes away without an answer, or was never presented, no longer leaves every later pick failing with `already_active`. The package now bundles its privacy manifest.
+- iOS: a picker that goes away without an answer, or was never presented, no longer leaves every later pick failing with `already_active`. A pick cancelled while iOS is still opening the picker (over a second the first time) no longer leaves it on screen. The package now bundles its privacy manifest.
 - Android: an activity that finishes ends the open pick; imports stop with their engine; decoders, extractors and half-written photos are always cleaned up. Every call to a photo provider has a time limit and can be cancelled, and running out of memory fails that pick instead of the app.
 
 Keyboard and accessibility:
