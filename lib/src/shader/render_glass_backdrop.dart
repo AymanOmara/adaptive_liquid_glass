@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -178,15 +179,66 @@ class RenderGlassBackdrop extends RenderProxyBox {
     _clip.layer = null;
     _backdrop.layer = null;
     _marker.layer = null;
-    _shader.clear();
+    _clearFilter();
     super.dispose();
   }
 
-  GlassBackdropDebugFrame? _buildFrame() => computeGroupFrame(
-    registry: _registry,
-    config: _config,
-    toGlobal: getTransformTo(null),
-  );
+  /// The filter of the last paint and what it was made from. A repaint that
+  /// changes none of it (something beside the glass did) keeps the filter.
+  ui.ImageFilter? _filter;
+  ui.FragmentShader? _filterShader;
+  List<double>? _filterFloats;
+  double _filterSigma = 0;
+  double _filterAspect = 1;
+
+  void _clearFilter() {
+    _shader.clear();
+    _filter = null;
+    _filterShader = null;
+    _filterFloats = null;
+  }
+
+  ui.ImageFilter _filterFor(
+    ui.FragmentProgram program,
+    GlassBackdropDebugFrame frame,
+  ) {
+    final shader = _shader.of(program);
+    final floats = packGlassUniforms(frame.uniforms);
+    final sigma = frame.blurSigma;
+    final last = _filter;
+    if (last != null &&
+        identical(shader, _filterShader) &&
+        sigma == _filterSigma &&
+        frame.blurAspect == _filterAspect &&
+        listEquals(floats, _filterFloats)) {
+      return last;
+    }
+    for (var i = 0; i < floats.length; i++) {
+      shader.setFloat(kFirstUserFloat + i, floats[i]);
+    }
+    _filterShader = shader;
+    _filterFloats = floats;
+    _filterSigma = sigma;
+    _filterAspect = frame.blurAspect;
+    // The frost blur runs before the shader. The blur's sigma is in logical
+    // px (the layer sits under the root dpr transform). Composing it keeps
+    // FlutterFragCoord screen-global; uSize becomes the blurred input's size
+    // (the screen grown right/bottom), so `px / uSize` still samples the
+    // pixel under `px` (probe_test.dart). The shader returns premultiplied
+    // colour that is transparent outside the shape except for the shadow,
+    // and srcOver keeps the sharp backdrop there.
+    final shaderFilter = ui.ImageFilter.shader(shader);
+    return _filter = sigma > 0
+        ? ui.ImageFilter.compose(
+            outer: shaderFilter,
+            inner: ui.ImageFilter.blur(
+              sigmaX: sigma * frame.blurAspect,
+              sigmaY: sigma / frame.blurAspect,
+              tileMode: TileMode.clamp,
+            ),
+          )
+        : shaderFilter;
+  }
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -200,7 +252,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
       // A group returning from a route snapshot must release its old
       // per-group filter as soon as the shared layer takes over again.
       _backdrop.layer = null;
-      _shader.clear();
+      _clearFilter();
       assert(child == null || child!.isRepaintBoundary);
       final t = getTransformTo(null);
       if (sharedTransform != null && sharedTransform != t) {
@@ -208,11 +260,16 @@ class RenderGlassBackdrop extends RenderProxyBox {
       }
       return;
     }
-    final frame = _buildFrame();
+    final toGlobal = getTransformTo(null);
+    final frame = computeGroupFrame(
+      registry: _registry,
+      config: _config,
+      toGlobal: toGlobal,
+    );
     debugLastFrame = frame;
     _keepOut = frame == null
         ? null
-        : MatrixUtils.transformRect(getTransformTo(null), frame.localBounds);
+        : MatrixUtils.transformRect(toGlobal, frame.localBounds);
     ShaderGlassKeepOut.instance.report(this, _keepOut);
     if (frame != null) _markInScene(context);
     final program = GlassProgram.instance.program.value;
@@ -221,37 +278,14 @@ class RenderGlassBackdrop extends RenderProxyBox {
         !ui.ImageFilter.isShaderFilterSupported) {
       _clip.layer = null;
       _backdrop.layer = null;
-      _shader.clear();
+      _clearFilter();
       super.paint(context, offset);
       return;
     }
 
-    final shader = _shader.of(program);
-    final floats = packGlassUniforms(frame.uniforms);
-    for (var i = 0; i < floats.length; i++) {
-      shader.setFloat(kFirstUserFloat + i, floats[i]);
-    }
     final backdrop = _backdrop.layer ??= BackdropFilterLayer();
-    // The frost blur runs before the shader. The blur's sigma is in logical
-    // px (the layer sits under the root dpr transform). Composing it keeps
-    // FlutterFragCoord screen-global; uSize becomes the blurred input's size
-    // (the screen grown right/bottom), so `px / uSize` still samples the
-    // pixel under `px` (probe_test.dart). The shader returns premultiplied
-    // colour that is transparent outside the shape except for the shadow,
-    // and srcOver keeps the sharp backdrop there.
-    final sigma = frame.blurSigma;
-    final shaderFilter = ui.ImageFilter.shader(shader);
     backdrop
-      ..filter = sigma > 0
-          ? ui.ImageFilter.compose(
-              outer: shaderFilter,
-              inner: ui.ImageFilter.blur(
-                sigmaX: sigma * frame.blurAspect,
-                sigmaY: sigma / frame.blurAspect,
-                tileMode: TileMode.clamp,
-              ),
-            )
-          : shaderFilter
+      ..filter = _filterFor(program, frame)
       ..blendMode = BlendMode.srcOver
       ..backdropKey = _backdropKey;
     _clip.layer = context.pushClipRect(

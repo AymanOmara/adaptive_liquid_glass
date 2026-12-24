@@ -43,6 +43,10 @@ abstract class ShaderProgramLoader {
         });
   }
 
+  /// Sets the program, as if [load] had finished with it.
+  @visibleForTesting
+  set debugProgram(ui.FragmentProgram? value) => _program.value = value;
+
   /// Clears the loaded program. With [skipLoad], [load] does nothing.
   @visibleForTesting
   void debugReset({bool skipLoad = false}) {
