@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' show Material, TextButton, Theme;
 
 import '../core/glass_colors.dart';
 import '../core/ios_text.dart';
+import '../interaction/glass_pressable.dart';
 import '../liquid_glass.dart';
 import 'toast_metrics.dart';
 import 'toast_request.dart';
@@ -94,6 +95,12 @@ class _GlassToastViewState extends State<GlassToastView>
     _timer?.cancel();
     final duration = widget.request.duration;
     if (duration == null) return;
+    // As a SnackBar: with a screen reader, a toast with an action stays
+    // until it is used or dismissed.
+    if (widget.request.action != null &&
+        MediaQuery.accessibleNavigationOf(context)) {
+      return;
+    }
     _timer = Timer(duration, () => _close());
   }
 
@@ -258,11 +265,10 @@ class _GlassToastViewState extends State<GlassToastView>
                 ),
                 if (action != null) ...[
                   const SizedBox(width: ToastMetrics.actionGap),
-                  Semantics(
-                    button: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _act(action.onPressed),
+                  ConstrainedBox(
+                    constraints: _actionLimit(context),
+                    child: GlassPressable(
+                      onPressed: () => _act(action.onPressed),
                       child: Padding(
                         padding: const EdgeInsets.all(
                           ToastMetrics.actionPadding,
@@ -289,6 +295,11 @@ class _GlassToastViewState extends State<GlassToastView>
       ),
     );
   }
+
+  /// A long action wraps at large text instead of pushing the message out.
+  BoxConstraints _actionLimit(BuildContext context) => BoxConstraints(
+    maxWidth: MediaQuery.sizeOf(context).width * ToastMetrics.actionMaxFraction,
+  );
 
   Widget _materialLayout(BuildContext context) {
     return Positioned(
@@ -364,12 +375,15 @@ class _GlassToastViewState extends State<GlassToastView>
                 ),
               ),
               if (action != null)
-                TextButton(
-                  onPressed: () => _act(action.onPressed),
-                  style: TextButton.styleFrom(
-                    foregroundColor: scheme.inversePrimary,
+                ConstrainedBox(
+                  constraints: _actionLimit(context),
+                  child: TextButton(
+                    onPressed: () => _act(action.onPressed),
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.inversePrimary,
+                    ),
+                    child: Text(action.label),
                   ),
-                  child: Text(action.label),
                 ),
             ],
           ),

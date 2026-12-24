@@ -53,7 +53,10 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Saved'), findsOneWidget);
-    await t.pumpAndSettle(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    // The timer schedules no frames: wait it out.
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
     expect(find.text('Saved'), findsNothing);
   }, variant: android);
 

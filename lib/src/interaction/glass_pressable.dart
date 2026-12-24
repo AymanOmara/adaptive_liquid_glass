@@ -47,6 +47,8 @@ class GlassPressable extends StatelessWidget {
       child: Actions(
         actions: <Type, Action<Intent>>{
           ActivateIntent: GlassActivateAction(onPressed),
+          // Enter on the web.
+          ButtonActivateIntent: GlassActivateAction(onPressed),
         },
         child: Focus(
           canRequestFocus: enabled,

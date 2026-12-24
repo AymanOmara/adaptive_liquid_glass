@@ -16,6 +16,7 @@ import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
 import '../core/glass_shape.dart';
+import '../interaction/glass_key_focus.dart';
 import '../liquid_glass.dart';
 import 'control_metrics.dart';
 import 'slider_geometry.dart';
@@ -242,7 +243,8 @@ class _GlassSliderState extends State<GlassSlider>
 
   Widget _material(BuildContext context) {
     Widget slider = Slider(
-      value: widget.value,
+      // Material asserts on a value outside its range.
+      value: _scale.clamp(widget.value),
       min: widget.min,
       max: widget.max,
       divisions: widget.divisions,
@@ -307,79 +309,103 @@ class _GlassSliderState extends State<GlassSlider>
     return Semantics(
       slider: true,
       enabled: _enabled,
-      value: _label(widget.value),
+      value: _label(scale.clamp(widget.value)),
       increasedValue: _label(up),
       decreasedValue: _label(down),
-      onIncrease: _enabled ? () => widget.onChanged!(up) : null,
-      onDecrease: _enabled ? () => widget.onChanged!(down) : null,
-      child: Listener(
-        onPointerDown: _enabled
-            ? (_) {
-                _reported = null;
-                _springPress(1);
-                widget.onChangeStart?.call(widget.value);
-              }
-            : null,
-        onPointerUp: _enabled ? (_) => _release() : null,
-        onPointerCancel: _enabled ? (_) => _release() : null,
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          onTapUp: _enabled ? (d) => _set(d.localPosition) : null,
-          onHorizontalDragUpdate: _enabled && !_vertical
-              ? (d) => _set(d.localPosition)
-              : null,
-          onVerticalDragUpdate: _enabled && _vertical
-              ? (d) => _set(d.localPosition)
-              : null,
-          child: Opacity(
-            opacity: _enabled ? 1 : 0.5,
-            child: SizedBox(
-              width: _vertical ? widget._height : null,
-              height: _vertical ? null : widget._height,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  _length = _vertical
-                      ? constraints.maxHeight
-                      : constraints.maxWidth;
-                  return AnimatedBuilder(
-                    animation: _press,
-                    builder: (context, _) {
-                      final track = SliderTrack(
-                        geometry: _geometry,
-                        fillFrom: null,
-                        fillTo: _fraction,
-                        thumbs: [_fraction],
-                        pressed: [_press.value],
-                        active: active,
-                        inactive: inactive,
-                        mode: widget.mode,
-                        height: widget._height,
-                        trackThickness: widget.compact
-                            ? ControlMetrics.compactSliderTrack
-                            : ControlMetrics.sliderTrack,
-                        thumbWidth: widget._thumbWidth,
-                        thumbHeight: widget.compact
-                            ? ControlMetrics.compactSliderThumbHeight
-                            : ControlMetrics.sliderThumbHeight,
+      onIncrease: _enabled ? () => _step(up) : null,
+      onDecrease: _enabled ? () => _step(down) : null,
+      child: GlassKeyFocus(
+        enabled: _enabled,
+        onAdjust: _enabled ? (d) => _step(d > 0 ? up : down) : null,
+        child: MouseRegion(
+          cursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+          child: Listener(
+            onPointerDown: _enabled
+                ? (_) {
+                    _reported = null;
+                    _springPress(1);
+                    widget.onChangeStart?.call(widget.value);
+                  }
+                : null,
+            onPointerUp: _enabled ? (_) => _release() : null,
+            onPointerCancel: _enabled ? (_) => _release() : null,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTapUp: _enabled ? (d) => _set(d.localPosition) : null,
+              onHorizontalDragUpdate: _enabled && !_vertical
+                  ? (d) => _set(d.localPosition)
+                  : null,
+              onVerticalDragUpdate: _enabled && _vertical
+                  ? (d) => _set(d.localPosition)
+                  : null,
+              child: Opacity(
+                opacity: _enabled ? 1 : 0.5,
+                child: SizedBox(
+                  width: _vertical ? widget._height : null,
+                  height: _vertical ? null : widget._height,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final length = _vertical
+                          ? constraints.maxHeight
+                          : constraints.maxWidth;
+                      _length = length.isFinite
+                          ? length
+                          : ControlMetrics.sliderUnboundedLength;
+                      final bar = AnimatedBuilder(
+                        animation: _press,
+                        builder: (context, _) {
+                          final track = SliderTrack(
+                            geometry: _geometry,
+                            fillFrom: null,
+                            fillTo: _fraction,
+                            thumbs: [_fraction],
+                            pressed: [_press.value],
+                            active: active,
+                            inactive: inactive,
+                            mode: widget.mode,
+                            height: widget._height,
+                            trackThickness: widget.compact
+                                ? ControlMetrics.compactSliderTrack
+                                : ControlMetrics.sliderTrack,
+                            thumbWidth: widget._thumbWidth,
+                            thumbHeight: widget.compact
+                                ? ControlMetrics.compactSliderThumbHeight
+                                : ControlMetrics.sliderThumbHeight,
+                          );
+                          final label = widget.label;
+                          if (label == null || _press.value <= 0.01)
+                            return track;
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned.fill(child: track),
+                              _bubble(context, label),
+                            ],
+                          );
+                        },
                       );
-                      final label = widget.label;
-                      if (label == null || _press.value <= 0.01) return track;
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned.fill(child: track),
-                          _bubble(context, label),
-                        ],
+                      return SizedBox(
+                        width: _vertical ? null : _length,
+                        height: _vertical ? _length : null,
+                        child: bar,
                       );
                     },
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// A step from a key or a screen reader: a whole change, as Material's.
+  void _step(double value) {
+    if (value == widget.value) return;
+    widget.onChangeStart?.call(widget.value);
+    widget.onChanged?.call(value);
+    widget.onChangeEnd?.call(value);
   }
 
   /// [label] in a glass capsule over the thumb (at its start side on a
@@ -430,6 +456,8 @@ class _GlassSliderState extends State<GlassSlider>
   }
 
   void _release() {
+    // The pointer can lift after the slider has gone.
+    if (!mounted) return;
     _springPress(0);
     final end = widget.onChangeEnd;
     if (end == null) return;

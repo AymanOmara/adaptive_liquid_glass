@@ -7,6 +7,7 @@ import '../core/glass.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
+import '../interaction/glass_key_focus.dart';
 import '../liquid_glass.dart';
 import 'page_control_metrics.dart';
 
@@ -161,8 +162,9 @@ class _GlassPageControlState extends State<GlassPageControl> {
   }
 
   /// A tap in the start half goes back a page, the end half forward.
-  void _tap(TapUpDetails details, int current) {
-    final box = context.findRenderObject() as RenderBox?;
+  void _tap(BuildContext dots, TapUpDetails details, int current) {
+    // The dots' own box: scaled down, it is wider than the space taken.
+    final box = dots.findRenderObject() as RenderBox?;
     if (box == null) return;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final startHalf = rtl
@@ -180,6 +182,17 @@ class _GlassPageControlState extends State<GlassPageControl> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     _pick(rtl ? widget.count - 1 - index : index);
   }
+
+  /// The control's width with every dot at full size.
+  double _naturalWidth(bool material) => material
+      ? widget.count *
+                (PageControlMetrics.materialDotSize +
+                    PageControlMetrics.materialSpacing) +
+            PageControlMetrics.materialActiveWidth -
+            PageControlMetrics.materialDotSize
+      : widget.count * PageControlMetrics.dotSize +
+            (widget.count - 1) * PageControlMetrics.dotSpacing +
+            2 * PageControlMetrics.horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -200,10 +213,26 @@ class _GlassPageControlState extends State<GlassPageControl> {
         onDecrease: _interactive && current > 0
             ? () => _pick(current - 1)
             : null,
-        child: ExcludeSemantics(
-          child: effective == EffectiveGlassMode.material
-              ? _material(context, current)
-              : _glass(context, current),
+        child: GlassKeyFocus(
+          enabled: _interactive,
+          onAdjust: _interactive ? (d) => _pick(current + d) : null,
+          child: MouseRegion(
+            cursor: _interactive ? SystemMouseCursors.click : MouseCursor.defer,
+            child: ExcludeSemantics(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final material = effective == EffectiveGlassMode.material;
+                  final control = material
+                      ? _material(context, current)
+                      : _glass(context, current);
+                  // More dots than fit shrink together.
+                  return constraints.maxWidth < _naturalWidth(material)
+                      ? FittedBox(fit: BoxFit.scaleDown, child: control)
+                      : control;
+                },
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -257,12 +286,14 @@ class _GlassPageControlState extends State<GlassPageControl> {
       ),
     );
     if (!_interactive) return control;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (details) => _tap(details, current),
-      onHorizontalDragStart: (details) => _scrub(details.localPosition.dx),
-      onHorizontalDragUpdate: (details) => _scrub(details.localPosition.dx),
-      child: control,
+    return Builder(
+      builder: (dots) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (details) => _tap(dots, details, current),
+        onHorizontalDragStart: (details) => _scrub(details.localPosition.dx),
+        onHorizontalDragUpdate: (details) => _scrub(details.localPosition.dx),
+        child: control,
+      ),
     );
   }
 

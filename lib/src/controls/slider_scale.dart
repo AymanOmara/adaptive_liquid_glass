@@ -20,16 +20,20 @@ class SliderScale {
   double get step => divisions == null ? 0.1 : 1 / divisions!;
 
   /// [value]'s fraction of the track, 0 to 1.
-  double fractionOf(double value) =>
-      ((value - min) / (max - min)).clamp(0.0, 1.0);
+  double fractionOf(double value) {
+    final fraction = (value - min) / (max - min);
+    return fraction.isNaN ? 0 : fraction.clamp(0.0, 1.0);
+  }
+
+  /// [value] kept within [min] and [max]; [min] when it is not a number.
+  double clamp(double value) => value.isNaN ? min : value.clamp(min, max);
 
   /// The value at [fraction], clamped and snapped to [divisions].
   double valueAt(double fraction) =>
       min + _snap(fraction.clamp(0.0, 1.0)) * (max - min);
 
   /// [value] as a percentage of the range, as iOS reads a slider.
-  String percent(double value) =>
-      '${((value - min) / (max - min) * 100).round()}%';
+  String percent(double value) => '${(fractionOf(value) * 100).round()}%';
 
   double _snap(double fraction) {
     final divisions = this.divisions;

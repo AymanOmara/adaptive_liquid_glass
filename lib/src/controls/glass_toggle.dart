@@ -75,8 +75,9 @@ class _GlassToggleState extends State<GlassToggle>
 
   bool get _enabled => widget.onChanged != null;
 
-  bool get _reduceMotion =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  // Kept from the last dependency change: a drag cancelled as the toggle
+  // is removed can't look it up.
+  bool _reduceMotion = false;
 
   bool get _rtl => Directionality.of(context) == TextDirection.rtl;
 
@@ -86,6 +87,8 @@ class _GlassToggleState extends State<GlassToggle>
       ControlMetrics.thumbInset * 2;
 
   void _spring(AnimationController c, SpringDescription spring, double target) {
+    // A pointer can lift after the toggle has gone.
+    if (!mounted) return;
     if (_reduceMotion) {
       c.value = target;
     } else {
@@ -103,6 +106,12 @@ class _GlassToggleState extends State<GlassToggle>
       value: widget.value ? 1 : 0,
     );
     _press = AnimationController.unbounded(vsync: this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   }
 
   @override
@@ -190,8 +199,13 @@ class _GlassToggleState extends State<GlassToggle>
       onTap: _enabled ? () => _commit(!widget.value) : null,
       child: FocusableActionDetector(
         enabled: _enabled,
+        mouseCursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _commit(!widget.value),
+          ),
+          // Enter on the web.
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
             onInvoke: (_) => _commit(!widget.value),
           ),
         },
