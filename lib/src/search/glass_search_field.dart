@@ -112,10 +112,29 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
   TextEditingController get _controller =>
       widget.controller ?? (_own ??= TextEditingController());
 
+  FocusNode? _ownFocus;
+
+  FocusNode get _focusNode => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  /// Whether the Material path was last built.
+  bool? _wasMaterial;
+
   @override
   void dispose() {
     _own?.dispose();
+    _ownFocus?.dispose();
     super.dispose();
+  }
+
+  /// Glass and Material have different text fields: a focused one hands the
+  /// focus to the other.
+  void _keepFocus(bool material) {
+    if (_wasMaterial == !material && _focusNode.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusNode.requestFocus();
+      });
+    }
+    _wasMaterial = material;
   }
 
   void _clear() {
@@ -131,16 +150,20 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
         cupertinoL10n(context).searchTextFieldPlaceholderLabel;
     return GlassModeBuilder(
       mode: widget.mode,
-      builder: (context, mode) => mode == EffectiveGlassMode.material
-          ? _labelled(_materialBar(context, placeholder))
-          : _glass(context, placeholder),
+      builder: (context, mode) {
+        final material = mode == EffectiveGlassMode.material;
+        _keepFocus(material);
+        return material
+            ? _labelled(_materialBar(context, placeholder))
+            : _glass(context, placeholder);
+      },
     );
   }
 
   Widget _materialBar(BuildContext context, String placeholder) {
     final bar = SearchBar(
       controller: _controller,
-      focusNode: widget.focusNode,
+      focusNode: _focusNode,
       hintText: placeholder,
       autoFocus: widget.autofocus,
       onChanged: widget.onChanged,
@@ -202,7 +225,7 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
               child: _labelled(
                 CupertinoTextField.borderless(
                   controller: _controller,
-                  focusNode: widget.focusNode,
+                  focusNode: _focusNode,
                   autofocus: widget.autofocus,
                   placeholder: placeholder,
                   placeholderStyle: IOSText.style(

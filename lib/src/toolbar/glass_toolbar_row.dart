@@ -65,12 +65,15 @@ class GlassToolbarRow extends StatelessWidget {
         ),
       );
     }
+    // The items keep clear of the side safe areas (a landscape notch).
+    final safe = MediaQuery.paddingOf(context);
     // Bar items keep their size at any text size, as on iOS.
     return MediaQuery.withNoTextScaling(
       child: SizedBox(
         height: height,
         child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(horizontal: edgeInset),
+          padding: EdgeInsetsDirectional.symmetric(horizontal: edgeInset)
+              .add(EdgeInsets.only(left: safe.left, right: safe.right)),
           child: GlassGroup(
             mode: mode,
             child: Row(

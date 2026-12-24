@@ -201,6 +201,15 @@ class _GlassSplitViewState extends State<GlassSplitView> {
     final showContent = threeColumn && v != GlassSplitViewVisibility.detailOnly;
     final inset = material ? 0.0 : TabSidebarMetrics.sidebarInset;
     final sidebarSlot = widget.sidebarWidth + (material ? 0 : 2 * inset);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // A column takes a side safe area only on a screen edge it touches.
+    Widget edges(Widget child, {bool leading = false, bool trailing = false}) =>
+        MediaQuery.removePadding(
+          context: context,
+          removeLeft: !(rtl ? trailing : leading),
+          removeRight: !(rtl ? leading : trailing),
+          child: child,
+        );
     if (!material && !threeColumn) {
       // iOS 26 floats the glass sidebar over the detail, which runs
       // full width under it with its safe area pushed past the panel.
@@ -218,7 +227,12 @@ class _GlassSplitViewState extends State<GlassSplitView> {
           visible: showSidebar,
           width: sidebarSlot,
           duration: duration,
-          child: _sidebarPanel(context, material, inset),
+          child: edges(
+            Builder(
+              builder: (context) => _sidebarPanel(context, material, inset),
+            ),
+            leading: true,
+          ),
         ),
         if (threeColumn)
           _Slot(
@@ -236,10 +250,19 @@ class _GlassSplitViewState extends State<GlassSplitView> {
                   ),
                 ),
               ),
-              child: _column(GlassSplitViewColumn.content),
+              child: edges(
+                _column(GlassSplitViewColumn.content),
+                leading: !showSidebar,
+              ),
             ),
           ),
-        Expanded(child: _column(GlassSplitViewColumn.detail)),
+        Expanded(
+          child: edges(
+            _column(GlassSplitViewColumn.detail),
+            leading: !showSidebar && !showContent,
+            trailing: true,
+          ),
+        ),
       ],
     );
   }
@@ -260,6 +283,10 @@ class _GlassSplitViewState extends State<GlassSplitView> {
       );
     }
     final pad = MediaQuery.paddingOf(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // What of the leading safe area reaches into the floating panel.
+    final side = math.max(0.0, (rtl ? pad.right : pad.left) - inset);
+    final panel = MediaQuery.of(context);
     return Padding(
       padding: EdgeInsets.only(
         top: pad.top + inset,
@@ -279,10 +306,17 @@ class _GlassSplitViewState extends State<GlassSplitView> {
               borderRadius: BorderRadius.circular(
                 TabSidebarMetrics.sidebarRadius,
               ),
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                removeBottom: true,
+              child: MediaQuery(
+                data: panel.copyWith(
+                  padding: EdgeInsets.only(
+                    left: rtl ? 0 : side,
+                    right: rtl ? side : 0,
+                  ),
+                  viewPadding: EdgeInsets.only(
+                    left: rtl ? 0 : side,
+                    right: rtl ? side : 0,
+                  ),
+                ),
                 child: _sidebar(regular: true),
               ),
             ),
@@ -419,7 +453,7 @@ class _Slot extends StatelessWidget {
 
 /// The two-column glass layout: [detail] fills the view and [sidebar]
 /// slides in over its leading edge, with the detail's leading safe-area
-/// inset growing by the sidebar's slot so its content clears the panel,
+/// inset reaching the sidebar's slot so its content clears the panel,
 /// and its top inset by TabSidebarMetrics.splitDetailTopInset.
 class _Overlaid extends StatelessWidget {
   const _Overlaid({
@@ -447,10 +481,11 @@ class _Overlaid extends StatelessWidget {
       final extra = width * t;
       // The detail also drops below the top margin the floating panel
       // keeps, so its bar lines up with the sidebar's.
+      // The panel covers the leading safe area, so the two do not add up.
       EdgeInsets grow(EdgeInsets e) =>
           (rtl
-                  ? e.copyWith(right: e.right + extra)
-                  : e.copyWith(left: e.left + extra))
+                  ? e.copyWith(right: math.max(e.right, extra))
+                  : e.copyWith(left: math.max(e.left, extra)))
               .copyWith(top: e.top + TabSidebarMetrics.splitDetailTopInset);
       return Stack(
         children: [
