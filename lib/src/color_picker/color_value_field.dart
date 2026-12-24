@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show TextInputFormatter;
 import '../core/glass_colors.dart';
 import '../core/ios_text.dart';
 import 'color_picker_metrics.dart';
+import 'western_digits_formatter.dart';
 
 /// The small editable field beside a colour picker slider ("100%", "255")
 /// or after the hex label, as UIColorPickerViewController draws it (iOS
@@ -109,7 +110,11 @@ class _ColorValueFieldState extends State<ColorValueField> {
         keyboardType: widget.keyboardType,
         textCapitalization: widget.textCapitalization,
         autocorrect: false,
-        inputFormatters: widget.inputFormatters,
+        // Ahead of the field's own filters, which keep 0 to 9 only.
+        inputFormatters: [
+          const WesternDigitsFormatter(),
+          ...?widget.inputFormatters,
+        ],
         padding: const EdgeInsets.symmetric(horizontal: 4),
         style: IOSText.style(
           ColorPickerMetrics.fieldTextSize,

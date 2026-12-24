@@ -103,9 +103,18 @@ class _GlassDateRangePickerState extends State<GlassDateRangePicker> {
 
   Future<void> _show(BuildContext anchor) async {
     setState(() => _open = true);
+    // A range the bounds no longer hold opens as none: the pickers assert
+    // on it.
+    final value = widget.value;
+    final inBounds =
+        value != null &&
+        !DateUtils.dateOnly(value.start)
+            .isBefore(DateUtils.dateOnly(widget.firstDate)) &&
+        !DateUtils.dateOnly(value.end)
+            .isAfter(DateUtils.dateOnly(widget.lastDate));
     final picked = await showGlassDateRangePicker(
       context: context,
-      initialRange: widget.value,
+      initialRange: inBounds ? value : null,
       firstDate: widget.firstDate,
       lastDate: widget.lastDate,
       firstDayOfWeek: widget.firstDayOfWeek,

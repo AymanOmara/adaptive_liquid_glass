@@ -201,6 +201,11 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
     );
   }
 
+  /// The Material localizations at [context], or English ones.
+  MaterialLocalizations _materialL10n(BuildContext context) =>
+      Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) ??
+      const DefaultMaterialLocalizations();
+
   /// The capsule's height: iOS's 46, taller when large text needs it.
   double _rowHeight(BuildContext context) => math.max(
     TextSelectionToolbarMetrics.height,
@@ -310,12 +315,7 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
                         rtl
                             ? CupertinoIcons.chevron_left
                             : CupertinoIcons.chevron_right,
-                        (Localizations.of<MaterialLocalizations>(
-                                  context,
-                                  MaterialLocalizations,
-                                ) ??
-                                const DefaultMaterialLocalizations())
-                            .nextPageTooltip,
+                        _materialL10n(context).nextPageTooltip,
                         () => setState(() => _page = page + 1),
                       ),
                   ],
@@ -374,9 +374,11 @@ class _GlassTextSelectionToolbarState extends State<GlassTextSelectionToolbar>
                   horizontal: TextSelectionToolbarMetrics.itemPadding,
                 ),
                 child: live
-                    ? const Icon(
+                    ? Icon(
                         CupertinoIcons.viewfinder,
                         size: TextSelectionToolbarMetrics.iconSize,
+                        semanticLabel: _materialL10n(context)
+                            .scanTextButtonLabel,
                       )
                     : Text(label, textAlign: TextAlign.center),
               ),
