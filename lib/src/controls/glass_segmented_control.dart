@@ -16,6 +16,7 @@ import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
 import '../core/ios_text.dart';
+import '../interaction/glass_key_focus.dart';
 import 'control_metrics.dart';
 import 'glass_segment.dart';
 import 'glass_thumb.dart';
@@ -108,6 +109,8 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
   int _slot(int index) => _rtl ? _count - 1 - index : index;
 
   void _spring(AnimationController c, SpringDescription s, double target) {
+    // A pointer can lift after the control has gone.
+    if (!mounted) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       c.value = target;
     } else {
@@ -160,6 +163,7 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
   }
 
   void _move(PointerMoveEvent e) {
+    if (!mounted) return;
     final slot = _slotAt(e.localPosition.dx);
     _x.stop();
     _x.value = slot;
@@ -206,7 +210,10 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
                 for (final s in widget.segments)
                   ButtonSegment(
                     value: s.value,
-                    label: s.label,
+                    // A semantic label replaces the visible one.
+                    label: s.semanticLabel == null
+                        ? s.label
+                        : ExcludeSemantics(child: s.label),
                     tooltip: s.semanticLabel,
                   ),
               ],
@@ -306,31 +313,40 @@ class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>>
             onTap: _enabled
                 ? () => widget.onChanged!(widget.segments[i].value)
                 : null,
-            child: Center(
-              // UISegmentedControl's labels keep their size at any text
-              // size in the fixed-height track.
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: ControlMetrics.segmentedMaxTextScale,
-                child: DefaultTextStyle(
-                  style: IOSText.inFontOf(
-                    IOSText.style(
-                      ControlMetrics.segmentedFontSize,
-                      // As SwiftUI: medium, the selected segment semibold.
-                      weight: i == _selectedIndex
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      color: color,
-                    ),
-                    inherited,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  child: IconTheme.merge(
-                    data: IconThemeData(color: color, size: 18),
-                    // A semantic label replaces the visible one.
-                    child: ExcludeSemantics(
-                      excluding: widget.segments[i].semanticLabel != null,
-                      child: widget.segments[i].label,
+            child: GlassKeyFocus(
+              enabled: _enabled,
+              onActivate: _enabled
+                  ? () => widget.onChanged!(widget.segments[i].value)
+                  : null,
+              child: MouseRegion(
+                cursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+                child: Center(
+                  // UISegmentedControl's labels keep their size at any text
+                  // size in the fixed-height track.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: ControlMetrics.segmentedMaxTextScale,
+                    child: DefaultTextStyle(
+                      style: IOSText.inFontOf(
+                        IOSText.style(
+                          ControlMetrics.segmentedFontSize,
+                          // As SwiftUI: medium, the selected segment semibold.
+                          weight: i == _selectedIndex
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: color,
+                        ),
+                        inherited,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      child: IconTheme.merge(
+                        data: IconThemeData(color: color, size: 18),
+                        // A semantic label replaces the visible one.
+                        child: ExcludeSemantics(
+                          excluding: widget.segments[i].semanticLabel != null,
+                          child: widget.segments[i].label,
+                        ),
+                      ),
                     ),
                   ),
                 ),

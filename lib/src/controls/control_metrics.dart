@@ -51,6 +51,9 @@ abstract final class ControlMetrics {
   /// media scrubbers.
   static const double compactSliderHeight = 24;
 
+  /// A slider's length where its parent sets none, as Material's.
+  static const double sliderUnboundedLength = 144;
+
   /// The compact slider's track thickness.
   static const double compactSliderTrack = 4;
 

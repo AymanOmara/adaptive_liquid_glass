@@ -6,6 +6,7 @@ import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
+import '../interaction/glass_key_focus.dart';
 
 /// iOS 26's stepper, like SwiftUI's `Stepper`: a capsule with minus and
 /// plus halves.
@@ -130,27 +131,37 @@ class _GlassStepperState extends State<GlassStepper> {
         // The tap action only while enabled: the detector always has a
         // cancel handler, which would otherwise advertise an inert tap.
         onTap: enabled ? () => _change(direction) : null,
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled
-              ? (_) => setState(() => _pressed = direction)
-              : null,
-          onTapCancel: () => setState(() => _pressed = 0),
-          onTapUp: enabled
-              ? (_) {
-                  setState(() => _pressed = 0);
-                  _change(direction);
-                }
-              : null,
-          child: AnimatedOpacity(
-            opacity: _pressed == direction ? 0.3 : 1,
-            duration: const Duration(milliseconds: 100),
-            child: Center(
-              child: Icon(
-                direction < 0 ? CupertinoIcons.minus : CupertinoIcons.plus,
-                size: GlassStepper.glyphSize,
-                color: colour,
+        child: GlassKeyFocus(
+          enabled: enabled,
+          onActivate: enabled ? () => _change(direction) : null,
+          // Up and down step the value; left and right move between halves.
+          onAdjust: enabled ? _change : null,
+          horizontalArrows: false,
+          child: MouseRegion(
+            cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              behavior: HitTestBehavior.opaque,
+              onTapDown: enabled
+                  ? (_) => setState(() => _pressed = direction)
+                  : null,
+              onTapCancel: () => setState(() => _pressed = 0),
+              onTapUp: enabled
+                  ? (_) {
+                      setState(() => _pressed = 0);
+                      _change(direction);
+                    }
+                  : null,
+              child: AnimatedOpacity(
+                opacity: _pressed == direction ? 0.3 : 1,
+                duration: const Duration(milliseconds: 100),
+                child: Center(
+                  child: Icon(
+                    direction < 0 ? CupertinoIcons.minus : CupertinoIcons.plus,
+                    size: GlassStepper.glyphSize,
+                    color: colour,
+                  ),
+                ),
               ),
             ),
           ),

@@ -9,6 +9,7 @@ import '../core/effective_glass_mode.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
+import '../interaction/glass_key_focus.dart';
 import 'control_metrics.dart';
 import 'slider_geometry.dart';
 import 'slider_scale.dart';
@@ -245,6 +246,8 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
   }
 
   void _release() {
+    // The pointer can lift after the slider has gone.
+    if (!mounted) return;
     _springPress(0, 0);
     _springPress(1, 0);
     _active = null;
@@ -263,8 +266,11 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
   );
 
   Widget _material() {
+    // Material asserts on values outside its range or out of order.
+    final start = _scale.clamp(widget.values.start);
+    final end = _scale.clamp(widget.values.end);
     final slider = RangeSlider(
-      values: widget.values,
+      values: RangeValues(start, end < start ? start : end),
       min: widget.min,
       max: widget.max,
       divisions: widget.divisions,
@@ -302,13 +308,25 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
       container: true,
       slider: true,
       enabled: _enabled,
-      value: _label(value),
+      value: _label(scale.clamp(value)),
       increasedValue: _label(of(up)),
       decreasedValue: _label(of(down)),
-      onIncrease: _enabled ? () => widget.onChanged!(up) : null,
-      onDecrease: _enabled ? () => widget.onChanged!(down) : null,
-      child: thumb,
+      onIncrease: _enabled ? () => _step(up) : null,
+      onDecrease: _enabled ? () => _step(down) : null,
+      child: GlassKeyFocus(
+        enabled: _enabled,
+        onAdjust: _enabled ? (d) => _step(d > 0 ? up : down) : null,
+        child: thumb,
+      ),
     );
+  }
+
+  /// A step from a key or a screen reader: a whole change, as Material's.
+  void _step(RangeValues values) {
+    if (values == widget.values) return;
+    widget.onChangeStart?.call(widget.values);
+    widget.onChanged?.call(values);
+    widget.onChangeEnd?.call(values);
   }
 
   Widget _glass(BuildContext context) {
@@ -320,47 +338,58 @@ class _GlassRangeSliderState extends State<GlassRangeSlider>
       GlassColors.sliderRest,
       context,
     );
-    return Listener(
-      onPointerDown: _enabled ? (d) => _onDown(d.localPosition) : null,
-      onPointerUp: _enabled ? (_) => _release() : null,
-      onPointerCancel: _enabled ? (_) => _release() : null,
-      child: GestureDetector(
-        excludeFromSemantics: true,
-        onTapUp: _enabled ? (d) => _onTap(d.localPosition) : null,
-        onHorizontalDragUpdate: _enabled && !_vertical
-            ? (d) => _onDrag(d.localPosition)
-            : null,
-        onVerticalDragUpdate: _enabled && _vertical
-            ? (d) => _onDrag(d.localPosition)
-            : null,
-        child: Opacity(
-          opacity: _enabled ? 1 : 0.5,
-          child: SizedBox(
-            width: _vertical ? ControlMetrics.sliderHeight : null,
-            height: _vertical ? null : ControlMetrics.sliderHeight,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _length = _vertical
-                    ? constraints.maxHeight
-                    : constraints.maxWidth;
-                return AnimatedBuilder(
-                  animation: Listenable.merge(_press),
-                  builder: (context, _) {
-                    final f = _fractions;
-                    return SliderTrack(
-                      geometry: _geometry,
-                      fillFrom: f[0],
-                      fillTo: f[1],
-                      thumbs: f,
-                      pressed: [_press[0].value, _press[1].value],
-                      active: active,
-                      inactive: inactive,
-                      mode: widget.mode,
-                      thumbBuilder: _semantics,
-                    );
-                  },
-                );
-              },
+    return MouseRegion(
+      cursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      child: Listener(
+        onPointerDown: _enabled ? (d) => _onDown(d.localPosition) : null,
+        onPointerUp: _enabled ? (_) => _release() : null,
+        onPointerCancel: _enabled ? (_) => _release() : null,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onTapUp: _enabled ? (d) => _onTap(d.localPosition) : null,
+          onHorizontalDragUpdate: _enabled && !_vertical
+              ? (d) => _onDrag(d.localPosition)
+              : null,
+          onVerticalDragUpdate: _enabled && _vertical
+              ? (d) => _onDrag(d.localPosition)
+              : null,
+          child: Opacity(
+            opacity: _enabled ? 1 : 0.5,
+            child: SizedBox(
+              width: _vertical ? ControlMetrics.sliderHeight : null,
+              height: _vertical ? null : ControlMetrics.sliderHeight,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final length = _vertical
+                      ? constraints.maxHeight
+                      : constraints.maxWidth;
+                  _length = length.isFinite
+                      ? length
+                      : ControlMetrics.sliderUnboundedLength;
+                  final bar = AnimatedBuilder(
+                    animation: Listenable.merge(_press),
+                    builder: (context, _) {
+                      final f = _fractions;
+                      return SliderTrack(
+                        geometry: _geometry,
+                        fillFrom: f[0],
+                        fillTo: f[1],
+                        thumbs: f,
+                        pressed: [_press[0].value, _press[1].value],
+                        active: active,
+                        inactive: inactive,
+                        mode: widget.mode,
+                        thumbBuilder: _semantics,
+                      );
+                    },
+                  );
+                  return SizedBox(
+                    width: _vertical ? null : _length,
+                    height: _vertical ? _length : null,
+                    child: bar,
+                  );
+                },
+              ),
             ),
           ),
         ),

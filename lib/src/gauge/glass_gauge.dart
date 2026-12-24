@@ -91,19 +91,38 @@ class GlassGauge extends StatelessWidget {
   final GlassRenderMode? mode;
 
   /// The value's share of the range, 0 to 1.
-  double get fraction => ((value - min) / (max - min)).clamp(0.0, 1.0);
+  double get fraction {
+    final fraction = (value - min) / (max - min);
+    return fraction.isNaN ? 0 : fraction.clamp(0.0, 1.0);
+  }
 
   String? get _semanticsLabel =>
       semanticLabel ?? (label is Text ? (label as Text).data : null);
 
-  String get _semanticsValue => '${(fraction * 100).round()}%';
+  /// As SwiftUI, the current value label is what is read, when it is text.
+  String get _semanticsValue {
+    final current = currentValueLabel;
+    final text = current is Text ? current.data : null;
+    return text ?? '${(fraction * 100).round()}%';
+  }
 
   @override
   Widget build(BuildContext context) => GlassModeBuilder(
     mode: mode,
-    builder: (context, effective) => effective == EffectiveGlassMode.material
-        ? _material(context)
-        : _glass(context),
+    builder: (context, effective) => Semantics(
+      container: true,
+      label: _semanticsLabel,
+      value: _semanticsValue,
+      readOnly: true,
+      // Named and valued once: the visible labels are not read again,
+      // unless the name can only come from them (a label that isn't text).
+      child: ExcludeSemantics(
+        excluding: label == null || _semanticsLabel != null,
+        child: effective == EffectiveGlassMode.material
+            ? _material(context)
+            : _glass(context),
+      ),
+    ),
   );
 
   /// The fill's colour: the tint, or SwiftUI's defaults (the accent for
@@ -116,27 +135,19 @@ class GlassGauge extends StatelessWidget {
     context,
   );
 
-  Widget _glass(BuildContext context) => Semantics(
-    label: _semanticsLabel,
-    value: _semanticsValue,
-    readOnly: true,
-    child: ExcludeSemantics(
-      child: switch (style) {
-        GlassGaugeStyle.linearCapacity => _linear(context),
-        GlassGaugeStyle.accessoryCircular => MediaQuery.withClampedTextScaling(
-          maxScaleFactor: GaugeMetrics.circularMaxTextScale,
-          child: Builder(builder: _accessoryCircular),
-        ),
-        GlassGaugeStyle.accessoryCircularCapacity =>
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: GaugeMetrics.circularMaxTextScale,
-            child: Builder(builder: _capacityCircular),
-          ),
-      },
+  Widget _glass(BuildContext context) => switch (style) {
+    GlassGaugeStyle.linearCapacity => _linear(context),
+    GlassGaugeStyle.accessoryCircular => MediaQuery.withClampedTextScaling(
+      maxScaleFactor: GaugeMetrics.circularMaxTextScale,
+      child: Builder(builder: _accessoryCircular),
     ),
-  );
+    GlassGaugeStyle.accessoryCircularCapacity =>
+      MediaQuery.withClampedTextScaling(
+        maxScaleFactor: GaugeMetrics.circularMaxTextScale,
+        child: Builder(builder: _capacityCircular),
+      ),
+  };
 
-  /// The label colour, as SwiftUI draws every gauge text.
   Color _labelColor(BuildContext context) =>
       CupertinoDynamicColor.resolve(GlassColors.label, context);
 
@@ -330,8 +341,6 @@ class GlassGauge extends StatelessWidget {
                   borderRadius: BorderRadius.circular(
                     GaugeMetrics.materialTrackRadius,
                   ),
-                  semanticsLabel: _semanticsLabel,
-                  semanticsValue: _semanticsValue,
                 ),
               ),
               if (maximum != null) ...[
@@ -365,8 +374,6 @@ class GlassGauge extends StatelessWidget {
               backgroundColor: colour.withValues(
                 alpha: GaugeMetrics.circularTrackOpacity,
               ),
-              semanticsLabel: _semanticsLabel,
-              semanticsValue: _semanticsValue,
             ),
           ),
           if (current != null)

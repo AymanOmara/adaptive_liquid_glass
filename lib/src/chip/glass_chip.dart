@@ -7,9 +7,11 @@ import '../core/glass.dart';
 import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
+import '../core/glass_shape.dart';
 import '../core/glass_system_colors.dart';
 import '../core/ios_text.dart';
 import '../core/liquid_glass_theme.dart';
+import '../interaction/glass_pressable.dart';
 import '../liquid_glass.dart';
 import 'chip_metrics.dart';
 
@@ -106,6 +108,14 @@ class GlassChip extends StatelessWidget {
 
   static const VisualDensity _density = VisualDensity(vertical: -3);
 
+  /// Large text makes the subtitle share the width with the label, not
+  /// push past the chip's end.
+  static Widget _fit(BuildContext context, Widget subtitle) =>
+      MediaQuery.textScalerOf(context).scale(ChipMetrics.labelSize) >
+          ChipMetrics.labelSize
+      ? Flexible(child: subtitle)
+      : subtitle;
+
   Widget _materialLabel(BuildContext context) =>
       subtitle == null && trailing == null
       ? Text(label)
@@ -117,11 +127,15 @@ class GlassChip extends StatelessWidget {
             ),
             if (subtitle != null) ...[
               const SizedBox(width: ChipMetrics.subtitleGap),
-              Text(
-                subtitle!,
-                maxLines: 1,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+              _fit(
+                context,
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -194,19 +208,23 @@ class GlassChip extends StatelessWidget {
           ),
           if (subtitle != null) ...[
             const SizedBox(width: ChipMetrics.subtitleGap),
-            Text(
-              subtitle!,
-              maxLines: 1,
-              style: IOSText.style(
-                ChipMetrics.labelSize,
-                color: selected
-                    ? GlassColors.white.withValues(
-                        alpha: ChipMetrics.selectedSubtitleOpacity,
-                      )
-                    : CupertinoDynamicColor.resolve(
-                        GlassColors.secondaryLabel,
-                        context,
-                      ),
+            _fit(
+              context,
+              Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: IOSText.style(
+                  ChipMetrics.labelSize,
+                  color: selected
+                      ? GlassColors.white.withValues(
+                          alpha: ChipMetrics.selectedSubtitleOpacity,
+                        )
+                      : CupertinoDynamicColor.resolve(
+                          GlassColors.secondaryLabel,
+                          context,
+                        ),
+                ),
               ),
             ),
           ],
@@ -228,15 +246,11 @@ class GlassChip extends StatelessWidget {
             const SizedBox(
               width: ChipMetrics.iconGap - ChipMetrics.deleteHitPadding,
             ),
-            Semantics(
-              container: true,
-              button: true,
-              label: deleteLabel ?? 'Remove $label',
-              onTap: onDeleted,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onDeleted,
-                excludeFromSemantics: true,
+            GlassPressable(
+              onPressed: onDeleted,
+              shape: const GlassShape.circle(),
+              child: Semantics(
+                label: deleteLabel ?? 'Remove $label',
                 child: Padding(
                   padding: const EdgeInsets.all(ChipMetrics.deleteHitPadding),
                   child: Icon(

@@ -80,17 +80,24 @@ class GlassActivityIndicator extends StatelessWidget {
   Widget _build(double radius) => GlassModeBuilder(
     mode: mode,
     builder: (context, effective) => effective == EffectiveGlassMode.material
-        ? SizedBox.square(
-            dimension: radius * 2,
-            child: CircularProgressIndicator(
-              value: animating ? null : 0,
-              color: color,
-              // A thinner ring in a small slot, as Material's own small
-              // spinners are.
-              strokeWidth: radius < 10
-                  ? (radius * 2 / 8).clamp(1.5, ProgressMetrics.ringStroke)
-                  : ProgressMetrics.ringStroke,
-              semanticsLabel: semanticLabel,
+        // Stopped is not 0% of anything: only the name is left then.
+        ? Semantics(
+            label: animating ? null : semanticLabel,
+            child: ExcludeSemantics(
+              excluding: !animating,
+              child: SizedBox.square(
+                dimension: radius * 2,
+                child: CircularProgressIndicator(
+                  value: animating ? null : 0,
+                  color: color,
+                  // A thinner ring in a small slot, as Material's own small
+                  // spinners are.
+                  strokeWidth: radius < 10
+                      ? (radius * 2 / 8).clamp(1.5, ProgressMetrics.ringStroke)
+                      : ProgressMetrics.ringStroke,
+                  semanticsLabel: semanticLabel,
+                ),
+              ),
             ),
           )
         : Semantics(

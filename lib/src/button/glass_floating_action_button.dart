@@ -103,38 +103,38 @@ class GlassFloatingActionButton extends StatelessWidget {
             tint: tint,
             mode: mode,
             glassId: glassId,
-            semanticLabel: semanticLabel,
+            // The tooltip names an icon-only button, as on Material.
+            semanticLabel:
+                semanticLabel ?? (label == null ? tooltip : null),
           ),
   );
 
   Widget _material() {
     final label = this.label;
+    final semanticLabel = this.semanticLabel;
+    // An explicit label replaces the visible one rather than doubling it;
+    // the button keeps its own focus, tooltip and tap semantics.
+    Widget visible(Widget child) =>
+        ExcludeSemantics(excluding: semanticLabel != null, child: child);
     final Widget button = label == null
         ? FloatingActionButton(
             onPressed: onPressed,
             tooltip: tooltip,
             heroTag: heroTag,
             backgroundColor: tint,
-            child: Icon(icon),
+            child: visible(Icon(icon)),
           )
         : FloatingActionButton.extended(
             onPressed: onPressed,
             tooltip: tooltip,
             heroTag: heroTag,
             backgroundColor: tint,
-            icon: Icon(icon),
-            label: label,
+            icon: visible(Icon(icon)),
+            label: visible(label),
           );
-    final semanticLabel = this.semanticLabel;
     if (semanticLabel == null) return button;
-    // An explicit label replaces the visible one rather than doubling it.
-    return Semantics(
-      label: semanticLabel,
-      button: true,
-      excludeSemantics: true,
-      enabled: onPressed != null,
-      onTap: onPressed,
-      child: button,
+    return MergeSemantics(
+      child: Semantics(label: semanticLabel, child: button),
     );
   }
 }

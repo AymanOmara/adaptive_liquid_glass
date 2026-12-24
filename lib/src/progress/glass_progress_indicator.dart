@@ -133,9 +133,16 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-  String? get _semanticValue => widget.value == null
-      ? null
-      : '${(widget.value!.clamp(0.0, 1.0) * 100).round()}%';
+  /// The value within 0 to 1 (0 when it is not a number), or null while
+  /// indeterminate.
+  double? get _value {
+    final value = widget.value;
+    if (value == null) return null;
+    return value.isNaN ? 0 : value.clamp(0.0, 1.0);
+  }
+
+  String? get _semanticValue =>
+      _value == null ? null : '${(_value! * 100).round()}%';
 
   Color _colour(BuildContext context) => CupertinoDynamicColor.resolve(
     widget.tint ?? GlassSystemColors.blue,
@@ -201,7 +208,7 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
 
   Widget _material() => widget.style == GlassProgressStyle.linear
       ? LinearProgressIndicator(
-          value: widget.value,
+          value: _value,
           color: widget.tint,
           backgroundColor: widget.trackColor,
           minHeight: widget.strokeWidth,
@@ -210,7 +217,7 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
         )
       : _sized(
           CircularProgressIndicator(
-            value: widget.value,
+            value: _value,
             color: widget.tint,
             backgroundColor: widget.trackColor,
             strokeWidth: widget.strokeWidth ?? 4,
@@ -256,7 +263,7 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
   );
 
   Widget _barFill(Color colour) => TweenAnimationBuilder<double>(
-    tween: Tween(end: widget.value!.clamp(0.0, 1.0)),
+    tween: Tween(end: _value!),
     duration: _reduceMotion ? Duration.zero : ProgressMetrics.valueAnimation,
     builder: (_, v, _) => FractionallySizedBox(
       alignment: AlignmentDirectional.centerStart,
@@ -292,7 +299,7 @@ class _GlassProgressIndicatorState extends State<GlassProgressIndicator>
     return SizedBox.square(
       dimension: size,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(end: widget.value!.clamp(0.0, 1.0)),
+        tween: Tween(end: _value!),
         duration: _reduceMotion
             ? Duration.zero
             : ProgressMetrics.valueAnimation,
