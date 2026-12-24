@@ -23,6 +23,18 @@ const _seeds = int.fromEnvironment('STRESS_SEEDS', defaultValue: 12);
 const _steps = int.fromEnvironment('STRESS_STEPS', defaultValue: 60);
 const _known = bool.fromEnvironment('STRESS_KNOWN');
 
+/// The message and the frames that are the package's.
+String _brief(String detail) {
+  final lines = detail.split('\n');
+  return [
+    ...lines.take(30),
+    ...lines
+        .skip(30)
+        .where((l) => l.contains('adaptive_liquid_glass/'))
+        .take(12),
+  ].join('\n');
+}
+
 /// What earlier seeds of this process reported: once each is enough.
 final _reported = <String>{};
 
@@ -52,7 +64,7 @@ void main() {
           'SEED $seed (${platform.name}), step ${failure.at}\n'
           'SIGNATURE ${failure.signature}\n'
           'STEPS (${fewest.length})\n${fewest.join('\n')}\n'
-          'DETAIL\n${failure.detail.split('\n').take(60).join('\n')}\nEND',
+          'DETAIL\n${_brief(failure.detail)}\nEND',
         );
       }
       if (reports.isNotEmpty) fail(reports.join('\n'));

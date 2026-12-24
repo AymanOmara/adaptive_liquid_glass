@@ -163,7 +163,7 @@ String _signature(String message, String detail) {
       .firstMatch(detail)
       ?.group(1);
   final widget = RegExp(
-    r'relevant error-causing widget was:\s+(\S+)[^\n]*?/(\w+\.dart:\d+)',
+    r'relevant error-causing widget was:\s+(\w+)[^\n]*?/(\w+\.dart:\d+)',
   ).firstMatch(detail);
   return [
     if (line.length > 140) line.substring(0, 140) else line,
