@@ -7,21 +7,31 @@ import 'menu_metrics.dart';
 
 /// The span of screen a menu around [context] may take, top to bottom: the
 /// overlay's safe area, clear of the keyboard, and never closer to an edge
-/// than [MenuMetrics.edgeMargin].
+/// than [MenuMetrics.edgeMargin]; [within] is the overlay's own rectangle
+/// (see [overlayRect]), for one that does not fill the screen.
 ///
 /// Read from the overlay, since a `SafeArea` around the opener hides the
 /// insets from [context].
-({double top, double bottom}) menuSpan(BuildContext context) {
+({double top, double bottom}) menuSpan(BuildContext context, [Rect? within]) {
   final media = MediaQuery.of(Overlay.maybeOf(context)?.context ?? context);
   final below = math.max(media.padding.bottom, media.viewInsets.bottom);
-  final top = math.max(media.padding.top, MenuMetrics.edgeMargin);
-  return (
-    top: top,
-    bottom: math.max(
-      top,
-      media.size.height - math.max(below, MenuMetrics.edgeMargin),
-    ),
-  );
+  var top = math.max(media.padding.top, MenuMetrics.edgeMargin);
+  var bottom = media.size.height - math.max(below, MenuMetrics.edgeMargin);
+  if (within != null) {
+    top = math.max(top, within.top + MenuMetrics.edgeMargin);
+    bottom = math.min(bottom, within.bottom - MenuMetrics.edgeMargin);
+  }
+  return (top: top, bottom: math.max(top, bottom));
+}
+
+/// The rectangle on screen of the overlay around [context], which clips
+/// its menus: a nested navigator's may be only part of the screen. Read it
+/// outside layout.
+Rect? overlayRect(BuildContext context) {
+  final box = Overlay.maybeOf(context)?.context.findRenderObject();
+  return box is RenderBox && box.hasSize
+      ? box.localToGlobal(Offset.zero) & box.size
+      : null;
 }
 
 /// Keeps a menu between [top] and [bottom], shifting it up or down by as

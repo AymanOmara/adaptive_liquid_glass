@@ -8,6 +8,7 @@ import '../core/glass_shape.dart';
 import '../core/ios_page_text.dart';
 import '../group/glass_group.dart';
 import '../liquid_glass.dart';
+import 'anchor_tracker.dart';
 import 'glass_popover_layout.dart';
 import 'popover_metrics.dart';
 
@@ -18,6 +19,7 @@ class GlassPopoverRoute<T> extends PopupRoute<T> {
   GlassPopoverRoute({
     required this.anchor,
     required this.builder,
+    this.measureAnchor,
     this.overlap = PopoverMetrics.overlap,
     this.mode,
     this.capturedThemes,
@@ -29,7 +31,11 @@ class GlassPopoverRoute<T> extends PopupRoute<T> {
   final double overlap;
 
   /// The anchor's rectangle in global coordinates.
-  final Rect anchor;
+  Rect anchor;
+
+  /// Finds [anchor] again after the window changes; null, or returning
+  /// null (the anchor has gone), keeps the last one.
+  final Rect? Function()? measureAnchor;
 
   /// Builds the popover's content.
   final WidgetBuilder builder;
@@ -63,9 +69,17 @@ class GlassPopoverRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
+    final page = AnchorTracker(
+      measure: () => anchor = measureAnchor?.call() ?? anchor,
+      builder: _page,
+    );
+    return capturedThemes?.wrap(page) ?? page;
+  }
+
+  Widget _page(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final page = iosPageText(
+    return iosPageText(
       CustomSingleChildLayout(
         delegate: GlassPopoverLayout(
           anchor: anchor,
@@ -99,7 +113,6 @@ class GlassPopoverRoute<T> extends PopupRoute<T> {
         ),
       ),
     );
-    return capturedThemes?.wrap(page) ?? page;
   }
 
   @override

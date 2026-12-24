@@ -8,6 +8,7 @@ import '../core/glass_colors.dart';
 import '../core/glass_mode_builder.dart';
 import '../core/glass_render_mode.dart';
 import '../core/ios_page_text.dart';
+import '../popover/anchor_tracker.dart';
 import 'glass_tip.dart';
 import 'glass_tip_controller.dart';
 import 'tip_body.dart';
@@ -67,9 +68,6 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
   _TipRoute? _route;
   bool _opening = false;
 
-  /// Whether the page holding [GlassPopoverTip.child] is the top route.
-  bool _onTop = true;
-
   GlassTipController get _controller =>
       widget.controller ?? (_local ??= GlassTipController());
 
@@ -83,9 +81,12 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // A tip on a covered page waits: it would open over the other one.
-    _onTop = ModalRoute.isCurrentOf(context) ?? true;
-    if (_onTop) _scheduleOpen();
+    // A waiting tip is tried again when its page comes back on top, or
+    // stops being hidden.
+    ModalRoute.isCurrentOf(context);
+    Visibility.of(context);
+    TickerMode.valuesOf(context);
+    _scheduleOpen();
   }
 
   @override
@@ -146,23 +147,38 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _open() {
-    if (_route != null || !_onTop || _controller.isDismissed) return;
+  /// Where [GlassPopoverTip.child] is in [navigator]'s overlay.
+  Rect? _anchor(NavigatorState navigator) {
+    if (!mounted || !navigator.mounted) return null;
     final box = context.findRenderObject() as RenderBox?;
-    final navigator = Navigator.maybeOf(context);
-    if (box == null || !box.hasSize || navigator == null) return;
-    final overlay = navigator.overlay?.context.findRenderObject() as RenderBox?;
-    final anchor = MatrixUtils.transformRect(
-      box.getTransformTo(overlay),
+    if (box == null || !box.hasSize) return null;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(navigator.overlay?.context.findRenderObject()),
       Offset.zero & box.size,
     );
-    final controller = _controller;
+  }
+
+  void _open() {
+    if (_route != null || _controller.isDismissed) return;
+    // One tip at a time, none over another page, none from a hidden one.
+    // Asked of the route itself: a tip pushed in this very frame counts.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true) ||
+        !Visibility.of(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
+    final navigator = Navigator.maybeOf(context);
+    if (navigator == null) return;
+    final anchor = _anchor(navigator);
+    if (anchor == null) return;
     final route = _TipRoute(
       anchor: anchor,
+      measureAnchor: () => _anchor(navigator),
       tip: widget.tip,
       closeLabel: widget.closeLabel,
       mode: widget.mode,
-      onClose: () => controller.dismiss(),
+      // Not the controller of now: the widget may be given another.
+      onClose: () => _controller.dismiss(),
       textDirection: Directionality.of(context),
       capturedThemes: InheritedTheme.capture(
         from: context,
@@ -173,7 +189,8 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
     navigator.push(route).then((_) {
       if (identical(_route, route)) _route = null;
       // A tap outside pops the route; that dismisses, as TipKit's does.
-      if (!route.closedByOwner) controller.dismiss();
+      // A route removed with its page (a sign-out) was not popped.
+      if (!route.closedByOwner && route.wasPopped) _controller.dismiss();
     });
   }
 
@@ -200,6 +217,7 @@ class _GlassPopoverTipState extends State<GlassPopoverTip> {
 class _TipRoute extends PopupRoute<void> {
   _TipRoute({
     required this.anchor,
+    required this.measureAnchor,
     required this.tip,
     required this.closeLabel,
     required this.mode,
@@ -208,7 +226,8 @@ class _TipRoute extends PopupRoute<void> {
     required this.capturedThemes,
   });
 
-  final Rect anchor;
+  Rect anchor;
+  final Rect? Function() measureAnchor;
   GlassTip tip;
   String closeLabel;
   GlassRenderMode? mode;
@@ -218,6 +237,15 @@ class _TipRoute extends PopupRoute<void> {
 
   /// Whether the owning widget closed it (no dismissal follows).
   bool closedByOwner = false;
+
+  /// Whether it was popped: a tap outside, the close button or going back.
+  bool wasPopped = false;
+
+  @override
+  bool didPop(void result) {
+    wasPopped = true;
+    return super.didPop(result);
+  }
 
   @override
   bool get barrierDismissible => true;
@@ -244,15 +272,18 @@ class _TipRoute extends PopupRoute<void> {
       child: iosPageText(
         GlassModeBuilder(
           mode: mode,
-          builder: (context, effective) => _TipBubble(
-            anchor: anchor,
-            animation: animation,
-            material: effective == EffectiveGlassMode.material,
-            child: TipBody(
-              tip: tip,
-              onClose: onClose,
-              closeLabel: closeLabel,
+          builder: (context, effective) => AnchorTracker(
+            measure: () => anchor = measureAnchor() ?? anchor,
+            builder: (context) => _TipBubble(
+              anchor: anchor,
+              animation: animation,
               material: effective == EffectiveGlassMode.material,
+              child: TipBody(
+                tip: tip,
+                onClose: onClose,
+                closeLabel: closeLabel,
+                material: effective == EffectiveGlassMode.material,
+              ),
             ),
           ),
         ),
@@ -292,7 +323,13 @@ class _TipBubble extends StatelessWidget {
     final left = (anchor.center.dx - width / 2)
         .clamp(margin, math.max(margin, screen.width - margin - width))
         .toDouble();
-    final above = anchor.top - padding.top >= TipMetrics.popoverAboveRoom;
+    // Above when a tip fits there (larger text needs more room), or when
+    // there is more room above than below.
+    final textScale = MediaQuery.textScalerOf(context).scale(100) / 100;
+    final roomAbove = anchor.top - padding.top;
+    final above =
+        roomAbove >= TipMetrics.popoverAboveRoom * math.max(1, textScale) ||
+        roomAbove >= screen.height - padding.bottom - anchor.bottom;
     final arrowHeight = material ? 0.0 : TipMetrics.arrowHeight;
     final gap = material ? 8.0 : TipMetrics.arrowGap;
     final arrowX = (anchor.center.dx - left)
@@ -302,6 +339,18 @@ class _TipBubble extends StatelessWidget {
         )
         .toDouble();
 
+    // Each side keeps room for a tip, even for an anchor off the screen.
+    double edge(double wanted, double opposite) => wanted.clamp(
+      0.0,
+      math.max(0.0, screen.height - opposite - TipMetrics.popoverAboveRoom),
+    );
+    final top = above
+        ? padding.top + margin
+        : edge(anchor.bottom + gap, padding.bottom + margin);
+    final bottom = above
+        ? edge(screen.height - anchor.top + gap, padding.top + margin)
+        : padding.bottom + margin;
+
     final Widget bubble;
     if (material) {
       final scheme = Theme.of(context).colorScheme;
@@ -310,7 +359,7 @@ class _TipBubble extends StatelessWidget {
         elevation: 3,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: child,
+        child: SingleChildScrollView(primary: false, child: child),
       );
     } else {
       bubble = DecoratedBox(
@@ -333,7 +382,7 @@ class _TipBubble extends StatelessWidget {
             top: above ? 0 : arrowHeight,
             bottom: above ? arrowHeight : 0,
           ),
-          child: child,
+          child: SingleChildScrollView(primary: false, child: child),
         ),
       );
     }
@@ -355,12 +404,16 @@ class _TipBubble extends StatelessWidget {
     );
     return Stack(
       children: [
+        // Bounded by the safe area: a tip taller than its side scrolls.
         Positioned(
           left: left,
           width: width,
-          top: above ? null : anchor.bottom + gap,
-          bottom: above ? screen.height - anchor.top + gap : null,
-          child: content,
+          top: top,
+          bottom: bottom,
+          child: Align(
+            alignment: above ? Alignment.bottomCenter : Alignment.topCenter,
+            child: content,
+          ),
         ),
       ],
     );

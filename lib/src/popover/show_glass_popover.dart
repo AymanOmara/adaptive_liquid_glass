@@ -38,19 +38,24 @@ Future<T?> showGlassPopover<T>({
   GlassRenderMode? mode,
   String? semanticLabel,
 }) {
-  final box = context.findRenderObject()! as RenderBox;
   final navigator = Navigator.of(context);
   // In the navigator's coordinates, where the popover is laid out: a
   // nested navigator does not start at the screen's corner.
-  final anchor =
-      box.localToGlobal(
-        Offset.zero,
-        ancestor: navigator.overlay!.context.findRenderObject(),
-      ) &
-      box.size;
+  Rect? measure() {
+    if (!context.mounted || !navigator.mounted) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(
+          Offset.zero,
+          ancestor: navigator.overlay!.context.findRenderObject(),
+        ) &
+        box.size;
+  }
+
   return navigator.push(
     GlassPopoverRoute<T>(
-      anchor: anchor,
+      anchor: measure()!,
+      measureAnchor: measure,
       builder: builder,
       overlap: overlap,
       mode: mode,

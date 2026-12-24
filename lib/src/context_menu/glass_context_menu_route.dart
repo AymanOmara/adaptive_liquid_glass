@@ -8,6 +8,7 @@ import '../core/glass_render_mode.dart';
 import '../core/ios_page_text.dart';
 import '../menu/glass_menu_item.dart';
 import '../menu/glass_menu_panel.dart';
+import '../popover/anchor_tracker.dart';
 import 'context_menu_grow.dart';
 import 'context_menu_metrics.dart';
 import 'glass_context_menu_layout.dart';
@@ -20,6 +21,7 @@ class GlassContextMenuRoute extends PopupRoute<GlassMenuItem> {
     required this.preview,
     required this.previewRect,
     required this.items,
+    this.measurePreview,
     this.pressedScale = 1,
     this.mode,
     this.capturedThemes,
@@ -30,7 +32,11 @@ class GlassContextMenuRoute extends PopupRoute<GlassMenuItem> {
   final Widget preview;
 
   /// Where the item is, in global coordinates.
-  final Rect previewRect;
+  Rect previewRect;
+
+  /// Finds [previewRect] again after the window changes; null, or returning
+  /// null (the item has gone), keeps the last one.
+  final Rect? Function()? measurePreview;
 
   /// The menu's rows.
   final List<GlassMenuItem> items;
@@ -144,9 +150,12 @@ class GlassContextMenuRoute extends PopupRoute<GlassMenuItem> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final page = LayoutBuilder(
-      builder: (context, constraints) =>
-          _page(context, animation, constraints.biggest),
+    final page = AnchorTracker(
+      measure: () => previewRect = measurePreview?.call() ?? previewRect,
+      builder: (context) => LayoutBuilder(
+        builder: (context, constraints) =>
+            _page(context, animation, constraints.biggest),
+      ),
     );
     return capturedThemes?.wrap(page) ?? page;
   }

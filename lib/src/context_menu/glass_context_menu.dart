@@ -165,7 +165,6 @@ class _GlassContextMenuState extends State<GlassContextMenu>
     if (!mounted || _empty) return;
     HapticFeedback.heavyImpact();
     final effective = _effective();
-    final box = context.findRenderObject()! as RenderBox;
     GlassMenuItem? chosen;
     if (effective == EffectiveGlassMode.material) {
       // In the overlay's coordinates: a nested navigator's does not start
@@ -181,16 +180,22 @@ class _GlassContextMenuState extends State<GlassContextMenu>
       );
     } else {
       final navigator = Navigator.of(context);
-      final rect =
-          box.localToGlobal(
-            Offset.zero,
-            ancestor: navigator.overlay!.context.findRenderObject(),
-          ) &
-          box.size;
+      Rect? measure() {
+        if (!mounted || !navigator.mounted) return null;
+        final box = context.findRenderObject();
+        if (box is! RenderBox || !box.hasSize) return null;
+        return box.localToGlobal(
+              Offset.zero,
+              ancestor: navigator.overlay!.context.findRenderObject(),
+            ) &
+            box.size;
+      }
+
       chosen = await navigator.push(
         GlassContextMenuRoute(
           preview: widget.child,
-          previewRect: rect,
+          previewRect: measure()!,
+          measurePreview: measure,
           items: widget.items,
           pressedScale: pressedScale,
           mode: widget.mode,
