@@ -565,7 +565,13 @@ class _SheetFrame extends StatelessWidget {
     final done = showDone
         ? _button(
             icon: CupertinoIcons.checkmark,
-            label: confirmText ?? 'Done',
+            // Material has no "Done": other languages read its "OK".
+            label:
+                confirmText ??
+                (l10n == null ||
+                        Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Done'
+                    : l10n.okButtonLabel),
             style: GlassButtonStyle.glassProminent,
             onPressed: onDone,
           )
