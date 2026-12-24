@@ -52,6 +52,9 @@ abstract final class ListMetrics {
   /// The value's text size.
   static const double valueSize = 17;
 
+  /// The widest a row's value goes, as a fraction of the screen's width.
+  static const double valueMaxFraction = 0.5;
+
   /// The chevron glyph's width.
   static const double chevronWidth = 7;
 

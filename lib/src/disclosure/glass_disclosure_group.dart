@@ -262,9 +262,9 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
           ),
       ],
     );
-    if (!DisclosureSeparatorScope.of(context)) return group;
-    // A section left the hairline below to the group: under the label
-    // while collapsed, under the last indented child while open.
+    // A section leaves the hairline below to the group: under the label
+    // while collapsed, under the last indented child while open. Wrapped
+    // alike without one, so the rows keep their state.
     final children = widget.children;
     return _withSeparator(
       group,
@@ -272,6 +272,7 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
           ? DisclosureMetrics.childIndent + _separatorStart(children.last)
           : labelStart,
       separatorColor,
+      shown: DisclosureSeparatorScope.of(context),
     );
   }
 
@@ -294,20 +295,19 @@ class _GlassDisclosureGroupState extends State<GlassDisclosureGroup>
   );
 
   /// A child row shifted toward the end by SwiftUI's disclosure indent;
-  /// its trailing content stays put.
+  /// its trailing content stays put. This group draws the hairline below
+  /// it, so a nested group does not.
   Widget _indented(Widget row) => Padding(
     padding: const EdgeInsetsDirectional.only(
       start: DisclosureMetrics.childIndent,
     ),
-    child: row,
+    child: DisclosureSeparatorScope(draws: false, child: row),
   );
 
   /// A separator's start inset below a row: the title's start when the
   /// row has a leading, else the row's own inset.
   double _separatorStart(Widget row) =>
-      row is GlassListTile && row.leading != null
-      ? ListMetrics.textStart
-      : ListMetrics.horizontalPadding;
+      hasLeading(row) ? ListMetrics.textStart : ListMetrics.horizontalPadding;
 
   /// Overlays the hairline on a row's bottom edge, adding no height, as
   /// `GlassListSection` separates its rows.

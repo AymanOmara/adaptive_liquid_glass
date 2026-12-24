@@ -43,7 +43,8 @@ part 'swipe_approach.dart';
 /// opening another row of the same [groupTag] closes it. The first action sits at the row's
 /// edge; edges follow the reading direction. Assistive tech gets the
 /// actions as custom actions on the row. Give each row a key so an open
-/// row stays with its item.
+/// row stays with its item. An action that was swiped or confirmed runs
+/// even if the row leaves the list before its animation ends.
 class GlassSwipeActions extends StatefulWidget {
   /// Creates a swipeable row.
   const GlassSwipeActions({
@@ -214,10 +215,15 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
       if (painter.width > widest) widest = painter.width;
       painter.dispose();
     }
-    return SwipeMetrics.compactIconWidth +
+    final natural =
+        SwipeMetrics.compactIconWidth +
         SwipeMetrics.compactIconGap +
         widest +
         (SwipeMetrics.compactPadding - SwipeMetrics.compactLabelBearing) * 2;
+    // Large text never pushes the actions off the row: the labels shrink.
+    final room =
+        (_width - (actions.length + 1) * SwipeMetrics.gap) / actions.length;
+    return room > 0 ? math.min(natural, room) : natural;
   }
 
   /// How far the row moves to open [actions]: the actions, and a gap
@@ -257,7 +263,13 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   void didUpdateWidget(GlassSwipeActions oldWidget) {
     super.didUpdateWidget(oldWidget);
     // The open side's actions were taken away: nothing left to show.
-    if (_offset.value != 0 && _shown.isEmpty) _settle(0);
+    if (_offset.value != 0 && _shown.isEmpty) {
+      _settle(0);
+    } else if (_opening && _drag != 0) {
+      // Resting open, it moves to the new actions' width.
+      final extent = _drag.sign * _extent(_shown);
+      if (extent != _drag) _settle(extent);
+    }
     if (widget.groupTag == oldWidget.groupTag) return;
     // An open row closes as it moves to its new group.
     _leaveGroup();
@@ -457,6 +469,11 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   }
 
   void _settle(double target, {double velocity = 0}) {
+    // A collapsing row is past closing.
+    if (_gone) return;
+    // Closed under a finger still down (by another row, or a scroll), that
+    // drag no longer moves it.
+    if (target == 0) _dragDone = true;
     _taken = false;
     _drag = target;
     _opening = target != 0;
@@ -510,6 +527,10 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
   }
 
   void _start(DragStartDetails _) {
+    if (_gone) {
+      _dragDone = true;
+      return;
+    }
     _rowHeight = context.size?.height ?? 0;
     _offset.stop();
     _drag = _offset.value;
@@ -590,8 +611,15 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
       // The row holds where it is while the app asks.
       _offset.stop();
       final confirmed = await confirm();
-      if (!mounted) return;
-      if (!confirmed) return _settle(0);
+      if (!confirmed) {
+        if (mounted) _settle(0);
+        return;
+      }
+      // The row left the list while the app asked: it still confirmed.
+      if (!mounted) {
+        action.onPressed();
+        return;
+      }
     }
     if (!full) {
       _settle(0);
@@ -611,7 +639,7 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
             .orCancel
             .catchError((_) {});
       }
-      if (!mounted) return;
+      // Committed: it runs even if the row has left the list meanwhile.
       action.onPressed();
       if (mounted) _settle(0);
       return;
@@ -640,8 +668,9 @@ class _GlassSwipeActionsState extends State<GlassSwipeActions>
           .orCancel
           .catchError((_) {});
     }
-    if (!mounted) return;
+    // Committed: it runs even if the row has left the list meanwhile.
     action.onPressed();
+    if (!mounted) return;
     // Still here a frame later: the app kept the item, so the row
     // returns.
     WidgetsBinding.instance.addPostFrameCallback((_) {
