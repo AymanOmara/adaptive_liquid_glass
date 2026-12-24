@@ -24,12 +24,15 @@ import numpy as np
 VARIANTS = ["native", "batch", "shader", "native-sheet", "batch-sheet",
             "shader-sheet", "bars", "bars-batch", "bars-shader",
             "bars-shader-batch", "lag", "sheet-over-bar", "batch-mixed",
-            "bars-all-shader"]
+            "bars-all-shader", "mixed"]
 VARIANT_BITS, OFFSET_BITS = 4, 7
 CELLS = 3 + VARIANT_BITS + 1 + OFFSET_BITS + 2
 BLOCK = 12
 # Mean difference (of 255) over a block that counts as out of step.
 LIMIT = 24
+# Under a navigation bar's title the content blurs away over 200 ms once the
+# page scrolls: these blocks (rows, columns) are left out on pages with bars.
+EDGE = (4, 28)
 
 
 def size(path):
@@ -80,9 +83,12 @@ def blocks(a, b):
     return d[:h, :w].reshape(h // BLOCK, BLOCK, w // BLOCK, BLOCK).mean((1, 3))
 
 
-def off(a, b):
+def off(a, b, bars=False):
     """How many blocks of [a] are far from [b]."""
-    return int((blocks(a, b) > LIMIT).sum())
+    far = blocks(a, b) > LIMIT
+    if bars:
+        far[:EDGE[0], :EDGE[1]] = False
+    return int(far.sum())
 
 
 def main():
@@ -105,6 +111,7 @@ def main():
     failed, seen = False, 0
     for v, name in enumerate(VARIANTS):
         total, bad, worst = [0, 0], [0, 0], (0, None)
+        bars = name.startswith("bars")
         for (fv, o), got in sorted(frames_at.items(), key=lambda i: i[0]):
             rest = [c for m, c in got if not m] if fv == v else []
             if not rest:
@@ -113,9 +120,10 @@ def main():
             shape = rest[len(rest) // 2].shape
             got = [(m, c) for m, c in got if c.shape == shape]
             rest = [c for c in rest if c.shape == shape]
-            still = max(rest, key=lambda c: sum(off(c, d) == 0 for d in rest))
+            still = max(rest, key=lambda c: sum(
+                off(c, d, bars) == 0 for d in rest))
             for m, c in got:
-                n = off(c, still)
+                n = off(c, still, bars)
                 total[m] += 1
                 bad[m] += n > 0
                 if n > worst[0]:

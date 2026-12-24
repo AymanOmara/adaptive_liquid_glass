@@ -74,6 +74,8 @@ final variants = <Variant>[
   _v('batch-mixed', batch: true, mixed: true),
   // Shader glass throughout, bars included.
   _v('bars-all-shader', mode: _shader, bars: _shader, place: Place.bars),
+  // One shader chip among native ones with views of their own.
+  _v('mixed', mixed: true),
 ];
 
 void main() => runApp(

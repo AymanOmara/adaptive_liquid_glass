@@ -209,6 +209,53 @@ void main() {
     expect(find.byType(UiKitView), findsNWidgets(4));
   }, variant: ios);
 
+  for (final batch in [false, true]) {
+    testWidgets('native glass beside shader glass that scrolls along is '
+        'settled before it comes into view (batch: $batch)', (t) async {
+      iosEnv();
+      mockNative(t);
+      final created = countViews(t);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      const chip = LiquidGlass(child: SizedBox(width: 90, height: 40));
+      const row = Row(
+        spacing: 8,
+        children: [
+          chip,
+          LiquidGlassTheme(
+            data: LiquidGlassThemeData(defaultMode: GlassRenderMode.shader),
+            child: chip,
+          ),
+          chip,
+        ],
+      );
+      await t.pumpWidget(
+        host(
+          SingleChildScrollView(
+            controller: scroll,
+            child: Column(
+              children: [
+                const SizedBox(height: 1000),
+                batch ? const GlassBatch(child: row) : row,
+                const SizedBox(height: 1000),
+              ],
+            ),
+          ),
+        ),
+      );
+      await settle(t);
+      created.clear();
+      for (final at in [600.0, 900.0, 0.0, 600.0]) {
+        scroll.jumpTo(at);
+        for (var i = 0; i < 4; i++) {
+          await t.pump();
+          expect(find.byType(UiKitView, skipOffstage: false), findsNothing);
+        }
+      }
+      expect(created, isEmpty);
+    }, variant: ios);
+  }
+
   testWidgets('glass on a page over a shader bar stays native', (t) async {
     iosEnv();
     mockNative(t);

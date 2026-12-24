@@ -116,7 +116,9 @@ EdgeInsets nativeOverhangFor(
 /// group's), glass on a page below the group's own (the tab bar under a
 /// sheet) does not block it either: iOS only moves what is painted after
 /// the native view. Nor does glass that is hidden or clipped away, or that
-/// is shown instead of a hidden [box] (another tab's).
+/// is shown instead of a hidden [box] (another tab's). A clip around both
+/// (the scroll view they are in) doesn't count: they come into view
+/// together, and deciding only then would grey the glass on its way in.
 bool nativeGlassWouldCover(
   RenderBox? box, {
   BuildContext? context,
@@ -134,7 +136,7 @@ bool nativeGlassWouldCover(
     if (!self.overlaps(rect)) continue;
     if (!descendants && _isWithin(owner, box)) continue;
     if (instead != null && _isWithin(owner, instead)) continue;
-    if (!(_visible(owner, rect)?.overlaps(self) ?? false)) continue;
+    if (!(_visible(owner, rect, from: box)?.overlaps(self) ?? false)) continue;
     if (context != null && _pageOf(owner, box, context) == _Page.below) {
       continue;
     }
@@ -201,14 +203,20 @@ bool _isWithin(Object owner, RenderObject ancestor) {
 }
 
 /// The part of [rect] (global, [owner]'s) that is painted and not clipped
-/// away, or null.
-Rect? _visible(Object owner, Rect rect) {
+/// away, or null. With [from], as seen from there: clips and hiding around
+/// both are left out.
+Rect? _visible(Object owner, Rect rect, {RenderObject? from}) {
   if (owner is! RenderObject) return rect;
   if (!owner.attached) return null;
+  final around = Set<RenderObject>.identity();
+  for (var n = from; n != null; n = n.parent) {
+    around.add(n);
+  }
   var visible = rect;
   RenderObject child = owner;
   for (var parent = owner.parent; parent != null; parent = parent.parent) {
     if (!showsChild(parent, child)) return null;
+    if (around.contains(parent)) break;
     final clip = parent.describeApproximatePaintClip(child);
     if (clip != null) {
       visible = visible.intersect(
