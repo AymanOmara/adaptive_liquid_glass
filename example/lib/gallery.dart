@@ -2,6 +2,8 @@ import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import 'more_widgets_demo.dart';
+
 /// The README cookbook, one recipe per section, over a photo.
 class Gallery extends StatelessWidget {
   /// Creates the gallery.
@@ -34,6 +36,7 @@ class Gallery extends StatelessWidget {
                 _Recipe('Buttons (GlassButton)', _Buttons()),
                 _Recipe('Navigation bar', _NavBarDemo()),
                 _Recipe('High contrast (solid fallback)', _HighContrast()),
+                _Recipe('Other widgets', _MoreWidgets()),
               ],
             ),
           ),
@@ -41,6 +44,17 @@ class Gallery extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MoreWidgets extends StatelessWidget {
+  const _MoreWidgets();
+
+  @override
+  Widget build(BuildContext context) => GlassButton(
+    onPressed: () => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const MoreWidgetsDemo())),
+    child: const Text('Open more widgets'),
+  );
 }
 
 /// A titled gallery section.
@@ -208,8 +222,9 @@ class _HighContrastState extends State<_HighContrast> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
+      Wrap(
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text(
             'High contrast',
@@ -218,7 +233,6 @@ class _HighContrastState extends State<_HighContrast> {
               shadows: [Shadow(blurRadius: 4)],
             ),
           ),
-          const SizedBox(width: 12),
           GlassToggle(value: _on, onChanged: (v) => setState(() => _on = v)),
         ],
       ),
