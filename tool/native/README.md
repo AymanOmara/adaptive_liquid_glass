@@ -40,7 +40,10 @@ python3 ../tool/native/scroll_sync.py scroll.mp4 --save out
 ```
 
 No moving frame may be out of step. The first few resting frames, before iOS
-has made the native views, may lack their glass. The variant `lag` is wrong
-on purpose. Variants and the page are in
+has made the native views, may lack their glass. Two kinds of variant differ:
+`lag` is wrong on purpose, and in those with a native view per chip
+(`native`, `native-sheet`, `sheet-over-bar`, `bars`) Flutter now and then
+drops the labels for a frame, as each view needs an overlay surface of its
+own. A `GlassBatch` avoids that. Variants and the page are in
 `example/integration_test/scroll_sync_app.dart`; it prints its frame rate and
 `SCROLL_SYNC_DONE` to the simulator's log, not to the console.

@@ -92,6 +92,12 @@ there is no package-side workaround.
   Fonts stay Roboto (not SF Pro), and scroll physics,
   the back gesture and haptics stay Android's; making those iOS-like is
   not part of the package.
+- **Small shader glass keeps the app's appearance:** over a page darker than
+  about 19 % grey, iOS 26.4 draws small light glass (up to 64 pt) dark, and
+  over one lighter than about 88 % it draws small dark glass light. Shader
+  glass stays light or dark as the app is. Native glass on iOS 26 switches by
+  itself. In between, small untinted light glass is within 2/255 of SwiftUI over flat
+  greys and 3/255 over photos and text.
 - **Colour picker sheet:** laid out and coloured as iOS 26.4's
   UIColorPickerViewController, light and dark (measured, saved colours,
   Spectrum map and the eyedropper's loupe included). Its eyedropper captures

@@ -214,7 +214,9 @@ capture; Android fonts, haptics, back gestures and physics stay platform-native.
   Done 2026-12-23 (lib/src/core/glass_small_material.dart). SwiftUI's
   `.glassEffect()` at 34, 44 and 56 pt reads the same over flat greys, dark
   mode, page 0 / .125 / .25 / .375 / .5 / .75: 19 / 28 / 42 / 70 / 89 / 103.
-  Shapes up to 64 pt on the shorter side have that material now.
+  Shapes up to 64 pt on the shorter side have that material now. Light mode
+  too (61 scenes against SwiftUI): mean |d| 5.8 -> 2.8 over patterns, photos
+  and text, 0-2 over flat greys.
 
 8c- after 0.11.0 (2026-12-24)
   - `test/stress` uses random components in random ways: 520 seeds clean, but
@@ -232,6 +234,13 @@ capture; Android fonts, haptics, back gestures and physics stay platform-native.
   - A shader bar over a page of ~47 chips scrolls at about 11 frames/s in a
     debug simulator (native chips 21, batched 36): each chip has its own
     backdrop filter. Sharing one pass between them is the next step.
+  - iOS switches small glass by the page: light glass turns dark at a flat
+    grey of 47/255 and below (light from 51), dark glass light from 226 (dark
+    to 223). The shader has no such switch; it needs the page's luminance,
+    which only a `GlassBackdropSource` gives now.
+  - With a native view per chip Flutter drops labels for a frame now and
+    then while ~47 chips scroll (17 of 255 frames; 0 of 434 in a
+    `GlassBatch`): one overlay surface per view.
   - Batching a page's glass on its own (branch
     worktree-agent-a9f01365bdbc36dd6) is unfinished and not in 0.11.0.
 
