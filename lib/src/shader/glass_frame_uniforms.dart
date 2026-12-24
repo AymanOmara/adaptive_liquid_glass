@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -243,21 +244,18 @@ const int kGlassUniformFloats = kSmallAt + 4 * 8;
 /// tone luma mix, ambient lift, fill r, g, b, fill opacity.
 List<double> packGlassUniforms(GlassFrameUniforms u) {
   final dpr = u.devicePixelRatio;
-  final shapes = u.shapes.where(_drawable).take(kMaxPassShapes).toList();
-  final f = List<double>.filled(kGlassUniformFloats, 0);
+  // Float64List: copying the constants is one block copy.
+  final f = Float64List.fromList(
+    _constantFloatsOf(u.constants, u.brightness, dpr),
+  );
 
-  f[0] = shapes.length.toDouble();
-  f[1] = dpr;
   f[2] = u.lightAngle;
-  f[3] = u.opaqueColor == null ? 0 : 1;
-
   f[4] = u.smoothing;
-  f[5] = u.constants.cornerExponent;
   f[6] = u.highContrast ? 1 : 0;
-  f[7] = u.constants.cornerZone;
 
   final o = u.opaqueColor;
   if (o != null) {
+    f[3] = 1;
     f[8] = o.r;
     f[9] = o.g;
     f[10] = o.b;
@@ -269,60 +267,96 @@ List<double> packGlassUniforms(GlassFrameUniforms u) {
     f[13] = t.dy;
     f[14] = u.glow;
   }
-  f[15] = u.constants.motion.glowRadius * dpr;
 
-  for (var i = 0; i < shapes.length; i++) {
-    final s = shapes[i];
+  var count = 0;
+  for (final s in u.shapes) {
+    if (!_drawable(s)) continue;
+    if (count == kMaxPassShapes) break;
+    final at = 4 * count++;
     final v = u.constants.of(s.variant, u.brightness);
-    f.setAll(kRectsAt + i * 4, [
-      s.rect.left,
-      s.rect.top,
-      s.rect.width,
-      s.rect.height,
-    ]);
+    final rect = s.rect;
+    f[kRectsAt + at] = rect.left;
+    f[kRectsAt + at + 1] = rect.top;
+    f[kRectsAt + at + 2] = rect.width;
+    f[kRectsAt + at + 3] = rect.height;
     // Fill scale for this shape's size (fillSizeRef / fillSizeDrop).
-    final halfMin = math.min(s.rect.width, s.rect.height) / 2 / dpr;
-    final fillScale = v.fillSizeRef > 0
+    final halfMin = math.min(rect.width, rect.height) / 2 / dpr;
+    f[kInfoAt + at] = s.radius;
+    f[kInfoAt + at + 1] = s.variant == GlassVariant.clear ? 1 : 0;
+    // 0: the global exponent and continuous-corner zone (uGlobal2.yw).
+    f[kInfoAt + at + 2] = s.cornerExponent ?? 0;
+    f[kInfoAt + at + 3] = v.fillSizeRef > 0
         ? 1 - v.fillSizeDrop * (1 - math.min(1.0, halfMin / v.fillSizeRef))
         : 1.0;
-    f.setAll(kInfoAt + i * 4, [
-      s.radius,
-      s.variant == GlassVariant.clear ? 1 : 0,
-      // 0: the global exponent and continuous-corner zone (uGlobal2.yw).
-      s.cornerExponent ?? 0,
-      fillScale,
-    ]);
-    final tint = s.tint;
+    f[kExtraAt + at] = s.group.toDouble();
+    f[kExtraAt + at + 1] = s.smoothing ?? u.smoothing;
+    f[kExtraAt + at + 2] = s.opacity;
+    f[kExtraAt + at + 3] = s.light;
     final clip = s.clip;
-    f.setAll(kExtraAt + i * 4, [
-      s.group.toDouble(),
-      s.smoothing ?? u.smoothing,
-      s.opacity,
-      s.light,
-    ]);
-    f.setAll(kClipAt + i * 4, [
-      clip?.left ?? -1e9,
-      clip?.top ?? -1e9,
-      clip?.right ?? 1e9,
-      clip?.bottom ?? 1e9,
-    ]);
+    f[kClipAt + at] = clip?.left ?? -1e9;
+    f[kClipAt + at + 1] = clip?.top ?? -1e9;
+    f[kClipAt + at + 2] = clip?.right ?? 1e9;
+    f[kClipAt + at + 3] = clip?.bottom ?? 1e9;
     final extra = extraBlurOf(s, u);
     if (extra != null) {
-      f.setAll(kBlurAt + i * 4, [extra.$1 * dpr, extra.$2 * dpr, extra.$3, 0]);
+      f[kBlurAt + at] = extra.$1 * dpr;
+      f[kBlurAt + at + 1] = extra.$2 * dpr;
+      f[kBlurAt + at + 2] = extra.$3;
     }
+    final tint = s.tint;
     if (tint != null) {
-      f.setAll(kTintsAt + i * 4, [
-        tint.r,
-        tint.g,
-        tint.b,
-        v.tintStrength * tint.a,
-      ]);
+      f[kTintsAt + at] = tint.r;
+      f[kTintsAt + at + 1] = tint.g;
+      f[kTintsAt + at + 2] = tint.b;
+      f[kTintsAt + at + 3] = v.tintStrength * tint.a;
     }
   }
+  f[0] = count.toDouble();
+  return f;
+}
+
+/// The floats [GlassConstants] alone decide, last packed for one set.
+class _ConstantFloats {
+  _ConstantFloats(this.brightness, this.dpr, this.floats);
+
+  final Brightness brightness;
+  final double dpr;
+  final Float64List floats;
+}
+
+final Expando<_ConstantFloats> _constantFloats = Expando<_ConstantFloats>();
+
+/// All of a frame's floats with those of [constants] filled in and the rest
+/// 0. Kept with [constants] (immutable), since a scroll, a press or a morph
+/// changes only the shapes; not to be written to.
+Float64List _constantFloatsOf(
+  GlassConstants constants,
+  Brightness brightness,
+  double dpr,
+) {
+  final kept = _constantFloats[constants];
+  if (kept != null && kept.brightness == brightness && kept.dpr == dpr) {
+    return kept.floats;
+  }
+  final f = _packConstants(constants, brightness, dpr);
+  _constantFloats[constants] = _ConstantFloats(brightness, dpr, f);
+  return f;
+}
+
+Float64List _packConstants(
+  GlassConstants constants,
+  Brightness brightness,
+  double dpr,
+) {
+  final f = Float64List(kGlassUniformFloats);
+  f[1] = dpr;
+  f[5] = constants.cornerExponent;
+  f[7] = constants.cornerZone;
+  f[15] = constants.motion.glowRadius * dpr;
 
   final variantSets = [
-    u.constants.of(GlassVariant.regular, u.brightness),
-    u.constants.of(GlassVariant.clear, u.brightness),
+    constants.of(GlassVariant.regular, brightness),
+    constants.of(GlassVariant.clear, brightness),
   ];
   var k = kVarAt;
   for (final v in variantSets) {
