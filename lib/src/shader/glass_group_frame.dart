@@ -122,6 +122,7 @@ GlassBackdropDebugFrame? computeGroupFrame({
       glow: glow,
       blurSigma: blurSigma,
       blurAspect: blurAspect,
+      screen: config.screen,
     ),
     localBounds,
     origin,

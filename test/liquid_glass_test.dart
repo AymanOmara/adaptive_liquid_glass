@@ -74,6 +74,25 @@ void main() {
     expect(f.localBounds.contains(Offset.zero), isTrue);
   }, variant: ios);
 
+  testWidgets('the frame knows the screen, also after a resize', (t) async {
+    env();
+    addTearDown(t.view.reset);
+    t.view.physicalSize = const Size(1206, 2622);
+    await t.pumpWidget(
+      host(const Center(child: LiquidGlass(child: Text('glass')))),
+    );
+    expect(
+      backdropOf(t).debugLastFrame!.uniforms.screen,
+      const Size(1206, 2622),
+    );
+    t.view.physicalSize = const Size(2622, 1206);
+    await t.pumpAndSettle();
+    expect(
+      backdropOf(t).debugLastFrame!.uniforms.screen,
+      const Size(2622, 1206),
+    );
+  }, variant: ios);
+
   testWidgets('a GlassGroup draws its members in one pass', (t) async {
     env();
     await t.pumpWidget(

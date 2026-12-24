@@ -353,6 +353,7 @@ LayerPass _pass(List<LayerGroupInput> gs, (double, double) blur) {
       glow: glow,
       blurSigma: blur.$1,
       blurAspect: blur.$2,
+      screen: u0.screen,
     ),
     blurSigma: blur.$1,
     blurAspect: blur.$2,

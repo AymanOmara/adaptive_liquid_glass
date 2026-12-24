@@ -476,6 +476,9 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
       return scoped(child: content);
     }
 
+    // The view does not notify of a new size (config.screen); this does.
+    MediaQuery.maybeSizeOf(context);
+
     // The content is a repaint boundary either way, so the shared layer can
     // composite it elsewhere and switching paths never remounts it.
     return GlassLayerAnchor(
@@ -492,6 +495,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
           brightness: brightness!,
           highContrast: MediaQuery.highContrastOf(context),
           opaqueColor: opaque,
+          screen: View.of(context).physicalSize,
         ),
         child: RepaintBoundary(child: scoped(child: content)),
       ),

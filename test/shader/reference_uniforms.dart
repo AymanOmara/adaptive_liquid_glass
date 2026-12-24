@@ -29,6 +29,9 @@ List<double> packGlassUniformsReference(GlassFrameUniforms u) {
   f[6] = u.highContrast ? 1 : 0;
   f[7] = u.constants.cornerZone;
 
+  f[kScreenAt] = u.screen?.width ?? 1e9;
+  f[kScreenAt + 1] = u.screen?.height ?? 1e9;
+
   final o = u.opaqueColor;
   if (o != null) {
     f[8] = o.r;

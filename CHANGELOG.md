@@ -4,6 +4,7 @@ Scrolling and native glass on iOS 26:
 
 - Shader glass that floats over a page (a `GlassTabBar` with custom text sizing, a shader navigation bar) no longer turns grey, or shows grey patches, while native glass scrolls under it. Glass inside such a scroll view now draws shader glass from its first frame; before, each piece switched as it reached the bar. A `GlassBatch` in the same place gives its glass back in the same way.
 - Native glass next to shader glass in the same scroll view (one shader chip in a row of native ones) no longer blanks or turns grey each time the row scrolls into view, with or without a `GlassBatch`.
+- Shader glass that hangs off the right or bottom edge of the screen (a chip scrolling in from the side) keeps its brightness, as iOS's does. It used to turn grey.
 - Glass in a sheet or route above a page with a shader bar keeps its native glass. It used to lose it to a bar on the page below.
 - Native glass no longer redraws while it only scrolls, and one shape changing in a batch redraws only that shape. A view is shown once its glass is really on screen.
 - The system tab bar stays the system's through a rotation.

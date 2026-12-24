@@ -48,10 +48,12 @@ uniform vec4 uBlur[24];    // extra sigma x px, extra sigma y px, taps, -
 // where R.w is set: 9 tone knots, saturation, luma-keyed tone mix, ambient
 // lift, fill rgb, fill opacity.
 uniform vec4 uSmall[8];
+uniform vec4 uScreen;    // screen width, height px, -, -
 // uTexture is the backdrop already blurred by ImageFilter.blur (composed
 // before this shader). FlutterFragCoord is screen-global; uSize is the
 // blurred input's size, which may exceed the screen on the right/bottom, so
-// sampling at px / uSize still returns the pixel under px.
+// sampling at px / uSize still returns the pixel under px. Past the screen
+// it is black, so samples stop at uScreen's last pixel.
 uniform sampler2D uTexture;
 
 out vec4 fragColor;
@@ -64,7 +66,7 @@ vec2 inBand(vec2 p, vec2 band, float inset) {
 }
 
 vec4 tex(vec2 px) {
-  vec2 uv = clamp(px / uSize, vec2(0.0), vec2(1.0));
+  vec2 uv = clamp(min(px, uScreen.xy - 0.5) / uSize, vec2(0.0), vec2(1.0));
   // Engines before Flutter 3.46 stored GLES render targets bottom-up;
   // impellerc defines the UNFLIPPED macro where that is no longer so
   // (flipping there mirrors the backdrop: grey glass on Android GLES).

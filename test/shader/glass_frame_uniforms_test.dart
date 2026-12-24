@@ -50,7 +50,7 @@ void main() {
         }),
       ),
     );
-    expect(f.length, 768);
+    expect(f.length, 772);
     expect(f.sublist(0, 4), [1, 3, -2, 0]);
     expect(f.sublist(4, 8), [
       60,
@@ -633,5 +633,23 @@ void main() {
       clear.fillColor.b,
       clear.fillOpacity,
     ]);
+  });
+
+  test('the screen bounds the backdrop samples', () {
+    final shapes = [s(const Rect.fromLTWH(0, 0, 9, 9))];
+    expect(packGlassUniforms(frame(shapes)).sublist(768), [1e9, 1e9, 0, 0]);
+    expect(
+      packGlassUniforms(
+        GlassFrameUniforms(
+          shapes: shapes,
+          devicePixelRatio: 3,
+          lightAngle: -2,
+          smoothing: 60,
+          constants: GlassConstants.standard,
+          screen: const Size(1206, 2622),
+        ),
+      ).sublist(768),
+      [1206, 2622, 0, 0],
+    );
   });
 }

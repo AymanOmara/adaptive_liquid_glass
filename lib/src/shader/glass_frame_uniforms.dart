@@ -38,6 +38,9 @@ const int kBlurAt = kClipAt + 4 * kMaxPassShapes;
 /// See [kRectsAt].
 const int kSmallAt = kBlurAt + 4 * kMaxPassShapes;
 
+/// See [kRectsAt].
+const int kScreenAt = kSmallAt + 4 * 8;
+
 /// Everything the shader needs for one frame.
 @immutable
 class GlassFrameUniforms {
@@ -55,6 +58,7 @@ class GlassFrameUniforms {
     this.glow = 0,
     this.blurSigma = 0,
     this.blurAspect = 1,
+    this.screen,
   });
 
   /// Light or dark appearance (selects constant sets).
@@ -95,6 +99,10 @@ class GlassFrameUniforms {
 
   /// sigmaX / [blurSigma].
   final double blurAspect;
+
+  /// The screen, physical px: the backdrop has nothing past it. Null leaves
+  /// samples past it alone.
+  final Size? screen;
 }
 
 /// Largest usable `postBlurShare` (the composed blur keeps √0.1 of σ).
@@ -194,7 +202,7 @@ List<GlassShapeUniform> mergeUnions(List<GlassShapeUniform> shapes) {
 }
 
 /// Number of user floats after `uSize`.
-const int kGlassUniformFloats = kSmallAt + 4 * 8;
+const int kGlassUniformFloats = kScreenAt + 4;
 
 /// Packs [u] into the float layout documented in `shaders/liquid_glass.frag`
 /// (N = [kMaxPassShapes] = 24):
@@ -217,6 +225,7 @@ const int kGlassUniformFloats = kSmallAt + 4 * 8;
 /// | 544–639 | uClip[N]       | clip x0, y0, x1, y1 px                    |
 /// | 640–735 | uBlur[N]       | extra sigma x px, extra sigma y px, taps, 0 |
 /// | 736–767 | uSmall[8]      | regular small material, then clear's       |
+/// | 768–771 | uScreen        | screen width, height px                   |
 ///
 /// Per variant: A = (lens decay px, lens band px, lens strength, dispersion),
 /// B = (rim width px, rim intensity, fillOpacity, dim),
@@ -252,6 +261,9 @@ List<double> packGlassUniforms(GlassFrameUniforms u) {
   f[2] = u.lightAngle;
   f[4] = u.smoothing;
   f[6] = u.highContrast ? 1 : 0;
+
+  f[kScreenAt] = u.screen?.width ?? 1e9;
+  f[kScreenAt + 1] = u.screen?.height ?? 1e9;
 
   final o = u.opaqueColor;
   if (o != null) {
