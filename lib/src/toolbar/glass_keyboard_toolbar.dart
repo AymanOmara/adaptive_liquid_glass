@@ -205,8 +205,10 @@ class _GlassKeyboardToolbarState extends State<GlassKeyboardToolbar>
     child: SizedBox(
       height: KeyboardToolbarMetrics.materialHeight,
       width: double.infinity,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        minimum: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: [
             for (final child in widget.children)

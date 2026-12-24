@@ -11,6 +11,7 @@ import '../foreground/glass_backdrop_source.dart';
 import '../layer/glass_layer_scope.dart';
 import '../native/glass_batch.dart';
 import '../navigation/glass_navigation_bar.dart';
+import '../navigation/nav_bar_metrics.dart';
 import '../platform/glass_platform.dart';
 import '../tab_bar/glass_tab_bar.dart';
 import '../tab_bar/glass_tab_bar_minimize_behavior.dart';
@@ -198,6 +199,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
     BuildContext context,
     PreferredSizeWidget accessory,
     GlassTabBar? tabBar,
+    EdgeInsetsDirectional sides,
   ) {
     final h = accessory.preferredSize.height;
     final child = tabBar == null
@@ -206,8 +208,8 @@ class _GlassScaffoldState extends State<GlassScaffold> {
     if (tabBar?.minimizeBehavior != GlassTabBarMinimizeBehavior.onScrollDown) {
       return PositionedDirectional(
         top: 0,
-        start: ScaffoldMetrics.accessoryInset,
-        end: ScaffoldMetrics.accessoryInset,
+        start: ScaffoldMetrics.accessoryInset + sides.start,
+        end: ScaffoldMetrics.accessoryInset + sides.end,
         height: h,
         child: child,
       );
@@ -224,16 +226,20 @@ class _GlassScaffoldState extends State<GlassScaffold> {
         curve: Curves.easeOutCubic,
         builder: (context, t, child) => PositionedDirectional(
           top: lerpDouble(0, rowTop, t),
-          start: lerpDouble(
-            ScaffoldMetrics.accessoryInset,
-            ScaffoldMetrics.accessoryMinimizedStart,
-            t,
-          ),
-          end: lerpDouble(
-            ScaffoldMetrics.accessoryInset,
-            ScaffoldMetrics.accessoryMinimizedEnd,
-            t,
-          ),
+          start:
+              sides.start +
+              lerpDouble(
+                ScaffoldMetrics.accessoryInset,
+                ScaffoldMetrics.accessoryMinimizedStart,
+                t,
+              )!,
+          end:
+              sides.end +
+              lerpDouble(
+                ScaffoldMetrics.accessoryInset,
+                ScaffoldMetrics.accessoryMinimizedEnd,
+                t,
+              )!,
           height: lerpDouble(h, TabBarMetrics.minimizedSize, t),
           child: child!,
         ),
@@ -257,10 +263,12 @@ class _GlassScaffoldState extends State<GlassScaffold> {
               .supportLiquidGlassOnAndroid,
         ) ==
         EffectiveGlassMode.material;
-    if (!material) return bar;
+    // Wrapped on both paths, so a switch between them keeps the bar's state.
     return PreferredSize(
       preferredSize: Size.fromHeight(
-        AppBar.preferredHeightFor(context, bar.materialPreferredSize),
+        material
+            ? AppBar.preferredHeightFor(context, bar.materialPreferredSize)
+            : NavBarMetrics.barHeight,
       ),
       child: bar,
     );
@@ -279,6 +287,19 @@ class _GlassScaffoldState extends State<GlassScaffold> {
     final widget = this.widget;
     final media = MediaQuery.of(context);
     final safeBottom = media.padding.bottom;
+    // The side safe areas (a landscape notch), by reading direction.
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final sides = EdgeInsetsDirectional.only(
+      start: rtl ? media.padding.right : media.padding.left,
+      end: rtl ? media.padding.left : media.padding.right,
+    );
+    final barPadding = const EdgeInsetsDirectional.symmetric(
+      horizontal: ScaffoldMetrics.accessoryInset,
+    ).add(sides);
+    // What an enclosing scaffold's bars (its tab bar, say) take of the
+    // bottom padding; this one's sit above them.
+    final outer =
+        context.dependOnInheritedWidgetOfExactType<_OuterBars>()?.inset ?? 0;
     // The bars step aside for the keyboard, unless it is typing into them.
     final hidden =
         widget.hideBottomBarsWithKeyboard &&
@@ -297,6 +318,8 @@ class _GlassScaffoldState extends State<GlassScaffold> {
     final edgeToEdge = tabBar != null && tabBarEdgeToEdge(context, tabBar);
     final gap = edgeToEdge
         ? 0.0
+        : outer > 0 && safeBottom >= outer
+        ? safeBottom + ScaffoldMetrics.accessoryGap
         : safeBottom <= 0
         ? ScaffoldMetrics.tabBarBottomFlat
         : toolbar != null
@@ -365,7 +388,10 @@ class _GlassScaffoldState extends State<GlassScaffold> {
                 padding: MediaQuery.paddingOf(context)
                     .copyWith(bottom: bottomInset),
               ),
-              child: content,
+              child: _OuterBars(
+                inset: bars > 0 && !hidden ? bottomInset : outer,
+                child: content,
+              ),
             ),
           ),
           if (_scrolls && tabBar != null && !edgeToEdge && !hidden)
@@ -434,21 +460,13 @@ class _GlassScaffoldState extends State<GlassScaffold> {
                                     : tabBar.onSearch != null
                                     // The search tab spreads the bar across.
                                     ? Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.symmetric(
-                                              horizontal: ScaffoldMetrics
-                                                  .accessoryInset,
-                                            ),
+                                        padding: barPadding,
                                         child: keyedTabBar,
                                       )
                                     // As iOS 26: with an accessory the tab bar
                                     // widens to the accessory's width.
                                     : Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.symmetric(
-                                              horizontal: ScaffoldMetrics
-                                                  .accessoryInset,
-                                            ),
+                                        padding: barPadding,
                                         child: TabBarFillScope(
                                           child: keyedTabBar!,
                                         ),
@@ -457,7 +475,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
                             ],
                           ),
                           if (accessory != null)
-                            _accessory(context, accessory, tabBar),
+                            _accessory(context, accessory, tabBar, sides),
                         ],
                       ),
                     ),
@@ -468,7 +486,7 @@ class _GlassScaffoldState extends State<GlassScaffold> {
           if (fab != null)
             PositionedDirectional(
               key: const ValueKey('GlassScaffold.fab'),
-              end: ScaffoldMetrics.floatingActionButtonMargin,
+              end: ScaffoldMetrics.floatingActionButtonMargin + sides.end,
               bottom: bottomInset + ScaffoldMetrics.floatingActionButtonMargin,
               child: Visibility(
                 visible: !hidden,
@@ -480,4 +498,15 @@ class _GlassScaffoldState extends State<GlassScaffold> {
       ),
     );
   }
+}
+
+/// How much of the bottom padding a scaffold's bars take, for a scaffold
+/// inside its body to stack its own bars above them.
+class _OuterBars extends InheritedWidget {
+  const _OuterBars({required this.inset, required super.child});
+
+  final double inset;
+
+  @override
+  bool updateShouldNotify(_OuterBars old) => old.inset != inset;
 }
