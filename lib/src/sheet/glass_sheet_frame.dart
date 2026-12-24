@@ -108,6 +108,10 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
   List<double> _stops = const [];
   double _contentHeight = 0;
 
+  /// The detent the sheet rests at or is on its way to, in [_stops]. Kept
+  /// as an index: two detents can be equally tall in landscape.
+  int _rest = 0;
+
   /// The keyboard's height, and the highest a sheet may rise over it.
   double _keyboard = 0;
   double _limit = 0;
@@ -255,18 +259,14 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     } else {
       target = _stops.reduce((a, b) => (a - h).abs() < (b - h).abs() ? a : b);
     }
+    if (_stops[_rest] != target) _rest = _stops.indexOf(target);
     _spring(target, -v);
   }
 
   /// The screen changed size (a rotation, a resized window): stay at the
   /// same detent, which now has another height.
-  void _follow(List<double> old) {
-    final h = _height.value;
-    var rest = 0;
-    for (var i = 1; i < old.length; i++) {
-      if ((old[i] - h).abs() < (old[rest] - h).abs()) rest = i;
-    }
-    final target = _stops[rest];
+  void _follow() {
+    final target = _stops[_rest];
     // After the frame: the controller's listeners cannot rebuild during it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _height.value = target;
@@ -340,11 +340,18 @@ class _GlassSheetFrameState extends State<GlassSheetFrame>
     _stops = [...heights]..sort();
     if (!_placed) {
       // initialDetent counts in the order the detents were given.
-      _height.value =
-          heights[widget.initialDetent.clamp(0, heights.length - 1)];
+      final initial = widget.initialDetent.clamp(0, heights.length - 1);
+      _height.value = heights[initial];
+      // Its place among the sorted ones, after any equally tall before it.
+      for (var i = 0; i < heights.length; i++) {
+        if (heights[i] < heights[initial] ||
+            (heights[i] == heights[initial] && i < initial)) {
+          _rest++;
+        }
+      }
       _placed = true;
     } else if (old.length == _stops.length && !listEquals(old, _stops)) {
-      _follow(old);
+      _follow();
     }
     final medium = GlassSheetDetent.medium.resolve(size, top);
     final large = GlassSheetDetent.large.resolve(size, top);

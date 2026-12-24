@@ -63,6 +63,9 @@ import 'sheet_scroll.dart';
 /// page shows, blurred, through the content. [contentSurface] makes the
 /// sheet opaque in that colour at every detent (on the Material path it is
 /// the sheet's background colour).
+///
+/// [useRootNavigator] opens it over the whole app, above the bars around a
+/// nested navigator.
 Future<T?> showGlassSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -77,6 +80,7 @@ Future<T?> showGlassSheet<T>({
   Size? grabberSize,
   GlassRenderMode? mode,
   Color? contentSurface,
+  bool useRootNavigator = false,
 }) {
   assert(
     maxHeightFactor == null || (maxHeightFactor > 0 && maxHeightFactor <= 1),
@@ -115,9 +119,10 @@ Future<T?> showGlassSheet<T>({
             ),
       backgroundColor: contentSurface,
       useSafeArea: true,
+      useRootNavigator: useRootNavigator,
     );
   }
-  final navigator = Navigator.of(context);
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   return navigator.push(
     GlassSheetRoute<T>(
       builder: builder,

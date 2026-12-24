@@ -60,6 +60,9 @@ class RenderGlassBackdrop extends RenderProxyBox {
   /// Where the glass was last painted here, in global coordinates.
   Rect? _keepOut;
 
+  /// The same without its margins.
+  Rect? _glassRect;
+
   /// The last computed frame (null when nothing was drawable).
   GlassBackdropDebugFrame? debugLastFrame;
 
@@ -146,7 +149,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
       ShaderGlassKeepOut.instance.report(this, null);
     } else if (_sharedLayer == null) {
       // Back without a repaint, inside a retained repaint boundary.
-      ShaderGlassKeepOut.instance.report(this, _keepOut);
+      ShaderGlassKeepOut.instance.report(this, _keepOut, glass: _glassRect);
     }
     if (hidden == _hidden) return;
     _hidden = hidden;
@@ -213,7 +216,10 @@ class RenderGlassBackdrop extends RenderProxyBox {
     _keepOut = frame == null
         ? null
         : MatrixUtils.transformRect(getTransformTo(null), frame.localBounds);
-    ShaderGlassKeepOut.instance.report(this, _keepOut);
+    _glassRect = frame == null
+        ? null
+        : MatrixUtils.transformRect(getTransformTo(null), frame.glassBounds);
+    ShaderGlassKeepOut.instance.report(this, _keepOut, glass: _glassRect);
     if (frame != null) _markInScene(context);
     final program = GlassProgram.instance.program.value;
     if (frame == null ||

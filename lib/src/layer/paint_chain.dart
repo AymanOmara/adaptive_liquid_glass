@@ -102,6 +102,10 @@ int _indexOf(RenderObject parent, RenderObject child) {
   return found;
 }
 
+/// Whether [parent] paints [child].
+bool showsChild(RenderObject parent, RenderObject child) =>
+    parent.paintsChild(child) && _indexedStackShows(parent, child);
+
 /// The ancestors of [node] (the node excluded), nearest first, up to the
 /// root.
 List<RenderObject> ancestorsOf(RenderObject node) {
@@ -123,7 +127,7 @@ PaintChain describePaintChain(RenderObject node, Set<RenderObject> stopAt) {
   for (var parent = node.parent; parent != null; parent = parent.parent) {
     order.add(_indexOf(parent, child));
     if (stopAt.contains(parent)) break;
-    if (!parent.paintsChild(child) || !_indexedStackShows(parent, child)) {
+    if (!showsChild(parent, child)) {
       painted = false;
     }
     final a = _opacityOf(parent);

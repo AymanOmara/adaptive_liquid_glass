@@ -228,6 +228,13 @@ class _NativeGlassLayerState extends State<NativeGlassLayer>
     if (!_ejected && mounted) setState(() => _ejected = true);
   }
 
+  @override
+  void release() {
+    if (_batch == null) return;
+    _batch = null;
+    if (mounted) setState(() {});
+  }
+
   void _syncBatch() {
     final next = widget.ready && widget.batchable && !_ejected
         ? GlassBatchScope.joinable(context)

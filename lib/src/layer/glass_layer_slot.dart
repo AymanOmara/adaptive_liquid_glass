@@ -154,6 +154,9 @@ class RenderGlassLayerSlot extends RenderBox {
         frame == null
             ? null
             : MatrixUtils.transformRect(toGlobal, frame.localBounds),
+        glass: frame == null
+            ? null
+            : MatrixUtils.transformRect(toGlobal, frame.glassBounds),
       );
       final content = MatrixUtils.transformRect(
         toGlobal,

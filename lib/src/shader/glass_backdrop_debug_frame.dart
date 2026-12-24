@@ -12,6 +12,7 @@ class GlassBackdropDebugFrame {
     this.filterOriginGlobal,
     this.blurSigma, [
     this.blurAspect = 1,
+    this.glassBounds = Rect.zero,
   ]);
 
   /// Uniforms sent to the shader.
@@ -19,6 +20,10 @@ class GlassBackdropDebugFrame {
 
   /// Clip rect, local to the render object.
   final Rect localBounds;
+
+  /// The shapes' own bounds, without the room [localBounds] leaves for
+  /// shadows and blending; local to the render object.
+  final Rect glassBounds;
 
   /// Global logical position of the clip origin.
   final Offset filterOriginGlobal;

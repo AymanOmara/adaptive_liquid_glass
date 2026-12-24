@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../layer/paint_chain.dart' show showsChild;
 import 'native_glass_layer.dart' show kNativeOverhang;
 
 /// Global rects (logical px) where shader glass samples its backdrop.
@@ -17,6 +18,10 @@ class ShaderGlassKeepOut extends ChangeNotifier {
   static final ShaderGlassKeepOut instance = ShaderGlassKeepOut._();
 
   final Map<Object, Rect> _rects = {};
+
+  /// Each owner's glass without the margins its rect has for shadows and
+  /// blending.
+  final Map<Object, Rect> _glass = {};
   bool _pending = false;
 
   /// The current keep-out rects.
@@ -25,14 +30,21 @@ class ShaderGlassKeepOut extends ChangeNotifier {
   /// The current rects with the render object that reported each.
   Iterable<MapEntry<Object, Rect>> get entries => _rects.entries;
 
-  /// Sets (or with null, clears) [owner]'s rect. Listeners hear after the
-  /// frame, so this is safe to call during paint.
-  void report(Object owner, Rect? rect) {
-    if (_rects[owner] == rect) return;
+  /// The bounds of [owner]'s shapes, without the margins of its rect.
+  Rect? glassOf(Object owner) => _glass[owner];
+
+  /// Sets (or with null, clears) [owner]'s rect, and the bounds of its
+  /// shapes ([glass], by default the rect). Listeners hear after the frame,
+  /// so this is safe to call during paint.
+  void report(Object owner, Rect? rect, {Rect? glass}) {
+    glass = rect == null ? null : glass ?? rect;
+    if (_rects[owner] == rect && _glass[owner] == glass) return;
     if (rect == null) {
       _rects.remove(owner);
+      _glass.remove(owner);
     } else {
       _rects[owner] = rect;
+      _glass[owner] = glass!;
     }
     if (_pending) return;
     _pending = true;
@@ -103,7 +115,8 @@ EdgeInsets nativeOverhangFor(
 /// never blocks it, unless [descendants] is set. With [context] (the
 /// group's), glass on a page below the group's own (the tab bar under a
 /// sheet) does not block it either: iOS only moves what is painted after
-/// the native view.
+/// the native view. Nor does glass that is hidden or clipped away, or that
+/// is shown instead of a hidden [box] (another tab's).
 bool nativeGlassWouldCover(
   RenderBox? box, {
   BuildContext? context,
@@ -116,9 +129,12 @@ bool nativeGlassWouldCover(
     box.getTransformTo(null),
     Offset.zero & box.size,
   );
+  late final instead = _shownInstead(box, context);
   for (final MapEntry(key: owner, value: rect) in entries) {
     if (!self.overlaps(rect)) continue;
     if (!descendants && _isWithin(owner, box)) continue;
+    if (instead != null && _isWithin(owner, instead)) continue;
+    if (!(_visible(owner, rect)?.overlaps(self) ?? false)) continue;
     if (context != null && _pageOf(owner, box, context) == _Page.below) {
       continue;
     }
@@ -137,12 +153,14 @@ bool nativeGlassWouldCover(
 /// (one group's shader glass would cover its native neighbours, and so on).
 ///
 /// Glass inside the scroll view moves with the content and doesn't count,
-/// nor does glass on another page (a sheet's, or a page sliding past).
+/// nor does glass on another page (a sheet's, a page sliding past, or
+/// another tab's), nor glass that is itself hidden or clipped away.
 bool shaderGlassFloatsOverScroll(BuildContext context) {
-  final entries = ShaderGlassKeepOut.instance.entries;
-  if (entries.isEmpty) return false;
+  final keepOut = ShaderGlassKeepOut.instance;
+  if (keepOut._rects.isEmpty) return false;
   final self = context.findRenderObject();
   if (self == null) return false;
+  late final instead = _shownInstead(self, context);
   var scrollable = context.findAncestorStateOfType<ScrollableState>();
   while (scrollable != null) {
     final view = scrollable.context.findRenderObject();
@@ -155,10 +173,15 @@ bool shaderGlassFloatsOverScroll(BuildContext context) {
         view.getTransformTo(null),
         Offset.zero & view.size,
       );
-      for (final MapEntry(key: owner, value: rect) in entries) {
-        if (viewport.overlaps(rect) &&
+      for (final owner in keepOut._rects.keys) {
+        // The shapes alone: the shadow of glass beside the scroll view may
+        // fall on it.
+        final glass = keepOut._glass[owner]!;
+        if (viewport.overlaps(glass) &&
             !_isWithin(owner, view) &&
-            _pageOf(owner, view, context) == _Page.same) {
+            !(instead != null && _isWithin(owner, instead)) &&
+            _pageOf(owner, view, context) == _Page.same &&
+            (_visible(owner, glass)?.overlaps(viewport) ?? false)) {
           return true;
         }
       }
@@ -175,6 +198,62 @@ bool _isWithin(Object owner, RenderObject ancestor) {
     if (identical(n, ancestor)) return true;
   }
   return false;
+}
+
+/// The part of [rect] (global, [owner]'s) that is painted and not clipped
+/// away, or null.
+Rect? _visible(Object owner, Rect rect) {
+  if (owner is! RenderObject) return rect;
+  if (!owner.attached) return null;
+  var visible = rect;
+  RenderObject child = owner;
+  for (var parent = owner.parent; parent != null; parent = parent.parent) {
+    if (!showsChild(parent, child)) return null;
+    final clip = parent.describeApproximatePaintClip(child);
+    if (clip != null) {
+      visible = visible.intersect(
+        MatrixUtils.transformRect(parent.getTransformTo(null), clip),
+      );
+      // Less than a pixel is a rounding error.
+      if (visible.width < 0.5 || visible.height < 0.5) return null;
+    }
+    child = parent;
+  }
+  return visible;
+}
+
+/// When [node] is hidden, what holds the content shown in its place (the
+/// stack of a tab view, the overlay of a covered route): glass in there is
+/// never over [node]. Null while [node] is painted.
+RenderObject? _shownInstead(RenderObject node, BuildContext? context) {
+  RenderObject? hider;
+  RenderObject child = node;
+  for (var parent = node.parent; parent != null; parent = parent.parent) {
+    if (!showsChild(parent, child) || _coveredEntry(parent, child, context)) {
+      hider = parent;
+    }
+    child = parent;
+  }
+  for (var n = hider; n != null; n = n.parent) {
+    var children = 0;
+    n.visitChildren((_) => children++);
+    if (children > 1) return n;
+  }
+  return null;
+}
+
+/// Whether [parent] renders an [Overlay] around [context] that keeps
+/// [child] offstage, under an opaque entry.
+bool _coveredEntry(
+  RenderObject parent,
+  RenderObject child,
+  BuildContext? context,
+) {
+  if (context == null || !_isOverlay(parent, context)) return false;
+  var onstage = false;
+  // The overlay skips its offstage children here only.
+  parent.visitChildrenForSemantics((c) => onstage |= identical(c, child));
+  return !onstage;
 }
 
 /// Where some glass is relative to a box: on its page, or on an [Overlay]

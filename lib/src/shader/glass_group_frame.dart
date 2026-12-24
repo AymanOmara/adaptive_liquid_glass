@@ -43,10 +43,8 @@ GlassBackdropDebugFrame? computeGroupFrame({
   ].map((v) => v.shadowRadius).reduce(math.max);
   // The smooth union bulges up to mergeFactor × spacing past the shapes.
   final margin = shadow * 2 + math.max(1.0, c.mergeFactor) * config.spacing + 2;
-  final localBounds = MatrixUtils.transformRect(
-    fromGlobal,
-    union,
-  ).inflate(margin);
+  final glassBounds = MatrixUtils.transformRect(fromGlobal, union);
+  final localBounds = glassBounds.inflate(margin);
   final origin = MatrixUtils.transformPoint(toGlobal, localBounds.topLeft);
 
   final shapes = mergeUnions([
@@ -129,5 +127,6 @@ GlassBackdropDebugFrame? computeGroupFrame({
     origin,
     blurSigma,
     blurAspect,
+    glassBounds,
   );
 }

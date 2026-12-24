@@ -188,6 +188,16 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   /// and comes back) doesn't make every group create its view again.
   bool _underFloating = false;
 
+  /// Whether the last build asked for native glass; other groups measure
+  /// nothing.
+  bool _wantsNative = false;
+
+  /// The scroll view the group was last in.
+  ScrollableState? _scrollable;
+
+  /// Forgets what was measured, which no longer holds.
+  void _forgetKeepOut() => _covers = _measured = _underFloating = false;
+
   /// Re-measures after the frame: a group that moves (a route) over shader
   /// glass changes no keep-out rect, so nothing notifies us.
   void _scheduleKeepOut() {
@@ -200,7 +210,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   }
 
   void _onKeepOut() {
-    if (!mounted || !_active || _underFloating) return;
+    if (!mounted || !_active || !_wantsNative || _underFloating) return;
     _underFloating = shaderGlassFloatsOverScroll(context);
     final next =
         _underFloating ||
@@ -294,6 +304,12 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final scrollable = Scrollable.maybeOf(context);
+    if (!identical(scrollable, _scrollable)) {
+      // Moved out of its scroll view, or into another.
+      _scrollable = scrollable;
+      _forgetKeepOut();
+    }
     _subscribeMotion();
   }
 
@@ -398,10 +414,11 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     };
     // A native view over another group's shader glass greys it: that group
     // draws shader glass too, which composites with its neighbour.
-    if (!_underFloating &&
-        (rendering == GlassMemberRendering.native || _covers)) {
-      _scheduleKeepOut();
-    }
+    final wantsNative = rendering == GlassMemberRendering.native;
+    // Measured while other glass was native or not, as the mode had it.
+    if (wantsNative && !_wantsNative) _forgetKeepOut();
+    _wantsNative = wantsNative;
+    if (wantsNative && !_underFloating) _scheduleKeepOut();
     if (rendering == GlassMemberRendering.native && _covers) {
       rendering = environment.shaderSupported
           ? GlassMemberRendering.backdrop
