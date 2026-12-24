@@ -26,6 +26,11 @@ class SymbolImage {
 
   static const MethodChannel _channel = MethodChannel('adaptive_liquid_glass');
   static final Map<String, Future<SymbolImage?>> _cache = {};
+  static final Map<Future<SymbolImage?>, SymbolImage> _ready = {};
+
+  /// What [future] (from [load]) has already given, so a symbol drawn
+  /// before needs no frame of its fallback.
+  static SymbolImage? ready(Future<SymbolImage?> future) => _ready[future];
 
   /// Renders [name] (an SF Symbol) at [pointSize] and [weight] (UIKit's
   /// names: regular, semibold, …) and [scale] (small, medium, large), once
@@ -41,13 +46,19 @@ class SymbolImage {
       return SynchronousFuture(null);
     }
     final key = '$name|$pointSize|$weight|$scale|$devicePixelRatio';
-    return _cache[key] ??= _render(
+    final cached = _cache[key];
+    if (cached != null) return cached;
+    final future = _cache[key] = _render(
       name,
       pointSize,
       weight,
       scale,
       devicePixelRatio,
     );
+    future.then((image) {
+      if (image != null) _ready[future] = image;
+    }).ignore();
+    return future;
   }
 
   static Future<SymbolImage?> _render(

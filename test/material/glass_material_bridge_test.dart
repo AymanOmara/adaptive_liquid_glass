@@ -203,6 +203,26 @@ void main() {
     expect(modern.MaterialLocalizations.of(inner).okButtonLabel, isNot('OK'));
   }, variant: android);
 
+  testWidgets('a reading direction set above the bridge is kept', (t) async {
+    shaderEnv();
+    late legacy.BuildContext inner;
+    await t.pumpWidget(
+      legacy.MaterialApp(
+        builder: (context, child) => legacy.Directionality(
+          textDirection: legacy.TextDirection.rtl,
+          child: GlassMaterialBridge(child: child!),
+        ),
+        home: legacy.Builder(
+          builder: (context) {
+            inner = context;
+            return const legacy.SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(legacy.Directionality.of(inner), legacy.TextDirection.rtl);
+  }, variant: android);
+
   testWidgets('under a material_ui app the bridge changes nothing', (t) async {
     shaderEnv();
     late legacy.BuildContext inner;
