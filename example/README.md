@@ -15,9 +15,20 @@ flutter run -t lib/quick_start.dart
 
 More entry points:
 
-- `flutter run`: a demo screen and a gallery with one recipe per README
-  cookbook section (`lib/gallery.dart`).
-- `flutter run -t lib/components_demo.dart`: every component on one screen.
+- `flutter run`: a demo screen and a gallery of basic recipes
+  (`lib/gallery.dart`).
+- `flutter run -t lib/components_demo.dart`: most components on one screen.
+- `flutter run -t lib/more_widgets_demo.dart`: `GlassBatch`, popover, menu
+  controller, date wheel and calendar, `GlassForm`, `GlassGroupBox`,
+  `GlassSymbol` and `SliverGlassRefresh`.
+- `flutter run -t lib/more_controls_demo.dart`: paste button, toggle
+  button and multi-date picker.
+- `flutter run -t lib/control_group_demo.dart`,
+  `lib/sidebar_list_demo.dart`, `lib/split_view_demo.dart`,
+  `lib/plain_list_demo.dart`, `lib/text_selection_demo.dart`,
+  `lib/glass_transition_demo.dart`: one component each.
+- `flutter run -t lib/wirdi_gaps_demo.dart`: text alerts, time picker,
+  scrollable sheet and toasts, in a `flutter/material` app.
 - `flutter run -t lib/native_demo.dart`: SwiftUI's own glass (iOS 26+).
 - `flutter run -t lib/edge_to_edge_demo.dart`: the edge-to-edge Material
   tab bar and `GlassLargeTitleScrollView`.

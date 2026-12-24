@@ -57,9 +57,17 @@ class BottomActionBarDemo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: GlassBottomActionBar(
-      leading: const Text(
-        'Total  \$42.00',
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+      // Two lines: the actions need the width at large text sizes.
+      leading: const Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Total'),
+          Text(
+            '\$42.00',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
       actions: [
         GlassButton(
@@ -170,12 +178,18 @@ class SafeAreaBarDemo extends StatelessWidget {
       edge: GlassSafeAreaEdge.bottom,
       bar: Padding(
         padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            GlassButton(onPressed: () {}, child: const Text('3 drafts')),
-            const Spacer(),
-            GlassButton(onPressed: () {}, child: const Text('Compose')),
-          ],
+        // Wraps, so large text moves a button to a second line.
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              GlassButton(onPressed: () {}, child: const Text('3 drafts')),
+              GlassButton(onPressed: () {}, child: const Text('Compose')),
+            ],
+          ),
         ),
       ),
       child: GlassSafeAreaBar(
