@@ -17,12 +17,13 @@ class TabBarMinimizeController extends ChangeNotifier {
   /// 26.4 minimizes after ~75 pt scrolled down since the bar was last
   /// expanded and expands again within ~15 pt of the top. [source] tells the
   /// scroll views apart: the jump from one's position to another's is not a
-  /// scroll.
+  /// scroll, and each starts its own ~75 pt.
   void scrolled(double pixels, double min, [Object? source]) {
     final offset = pixels - min;
     if (source != _source) {
       _source = source;
       _last = null;
+      _down = 0;
     }
     final last = _last ?? offset;
     _last = offset;

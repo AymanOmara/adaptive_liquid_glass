@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Marks the widget a [GlassZoomPageRoute] grows out of and shrinks back
@@ -110,15 +111,21 @@ class GlassZoomSourceState extends State<GlassZoomSource> {
   }
 
   /// Hides the source (counted, so overlapping routes nest).
-  void hide() {
-    if (!mounted) return;
-    setState(() => _hidden++);
-  }
+  void hide() => _changeHidden(1);
 
   /// Undoes one [hide].
-  void show() {
-    if (!mounted || _hidden == 0) return;
-    setState(() => _hidden--);
+  void show() => _changeHidden(-1);
+
+  void _changeHidden(int by) {
+    // A route may go with its navigator while the tree is being built or
+    // torn down, when nothing can be marked for a rebuild.
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) => _changeHidden(by));
+      return;
+    }
+    if (!mounted || _hidden + by < 0) return;
+    setState(() => _hidden += by);
   }
 
   @override

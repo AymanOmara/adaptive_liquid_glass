@@ -153,9 +153,29 @@ class GlassZoomPageRoute<T> extends PageRoute<T> {
 
   @override
   bool didPop(T? result) {
+    _followSource();
     // The source may have moved (scrolled) since the push.
     _measure();
+    // The screen underneath was not laid out while covered: measure again
+    // once it is (the device may have rotated).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     return super.didPop(result);
+  }
+
+  /// Takes the source mounted now when the one pushed from is gone (its
+  /// list was rebuilt under the page).
+  void _followSource() {
+    if (!_hidSource || (_source?.mounted ?? false)) return;
+    final now = GlassZoomSourceState.lookup(namespace, sourceId);
+    if (now == null) return;
+    _source = now..hide();
+  }
+
+  /// Uncovers the screen underneath while a drag shrinks the page, or
+  /// covers it again.
+  void uncover(bool value) {
+    if (overlayEntries.isEmpty || (!value && !animation!.isCompleted)) return;
+    overlayEntries.first.opaque = !value;
   }
 
   void _onStatus(AnimationStatus status) {
@@ -213,7 +233,7 @@ class GlassZoomPageRoute<T> extends PageRoute<T> {
     if (MediaQuery.disableAnimationsOf(context)) {
       // Reduce Motion: a cross-fade at full size.
       return FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+        opacity: animation.drive(CurveTween(curve: Curves.easeInOut)),
         child: child,
       );
     }

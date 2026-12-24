@@ -46,6 +46,7 @@ class GlassSymbol extends StatelessWidget {
     );
     return FutureBuilder<SymbolImage?>(
       future: future,
+      initialData: SymbolImage.ready(future),
       builder: (context, snap) {
         final s = snap.data;
         if (s == null) return Icon(fallback);

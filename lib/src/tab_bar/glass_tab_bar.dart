@@ -37,6 +37,7 @@ import '../platform/glass_platform.dart';
 import 'bar_glow.dart';
 import 'bar_shadow.dart';
 import 'capsule_clipper.dart';
+import 'dispose_listener.dart';
 import 'glass_material_tab_bar_style.dart';
 import 'glass_search_tab_button.dart';
 import 'glass_tab_bar_item.dart';
@@ -369,7 +370,8 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// (which outgrows the row) lies inside it.
   static const double _lensPad = 24;
 
-  bool _placed = false;
+  /// The reading direction the pill was last placed in.
+  bool? _placedRtl;
   bool _held = false;
 
   /// The pressing pointer, whether it has lifted, and whether the press was
@@ -497,8 +499,11 @@ class _GlassTabBarState extends State<GlassTabBar>
           .whenCompleteOrCancel(() {
             // A spring stops within its tolerance, not on the target; a
             // lens left a hair above zero would keep drawing (blurred and
-            // refracted) over the pill.
-            if (!_held && target == 0 && mounted) _press.value = 0;
+            // refracted) over the pill. A settle cut off by another spring
+            // leaves the lens to that one.
+            if (mounted && !_held && target == 0 && !_press.isAnimating) {
+              _press.value = 0;
+            }
           });
     }
   }
@@ -573,9 +578,10 @@ class _GlassTabBarState extends State<GlassTabBar>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Needs the reading direction, so not in initState; a direction change
-    // re-places the pill too.
-    if (!_placed || !_held) _x.value = _slot(widget.selectedIndex).toDouble();
-    _placed = true;
+    // re-places the pill too. Other changes (the glass turning dark) leave
+    // a pill on its way to a tab alone.
+    if (_placedRtl == null || (_placedRtl != _rtl && !_held)) _place();
+    _placedRtl = _rtl;
     final m = TabBarMinimizeScope.maybeOf(context);
     if (m != _minimizer) {
       _minimizer?.removeListener(_onMinimize);
@@ -584,20 +590,38 @@ class _GlassTabBarState extends State<GlassTabBar>
     }
   }
 
+  /// Puts the pill on the selected tab at once; a lens still travelling
+  /// has arrived.
+  void _place() {
+    final slot = _slot(widget.selectedIndex).toDouble();
+    if (_arrival != null) _arrival = slot;
+    _x.value = slot;
+  }
+
   @override
   void didUpdateWidget(GlassTabBar old) {
     super.didUpdateWidget(old);
     if (old.minimizeBehavior != widget.minimizeBehavior) _onMinimize();
+    if (old.selectedIndex != widget.selectedIndex &&
+        (_minimizer?.minimized ?? false)) {
+      // Another tab's page has its own scroll position: the bar comes back
+      // for it. After the frame, as the scaffold listens too.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _minimizer?.expand();
+      });
+    }
     if (_held) return;
     if (old.selectedIndex != widget.selectedIndex) {
       final slot = _slot(widget.selectedIndex).toDouble();
       // A released lens already heading there keeps its travel spring;
       // restarting it as a slide sent a tapped lens across too fast.
       if (!(_x.isAnimating && _xTarget == slot)) {
+        // A lens waiting to arrive settles at the new tab instead.
+        if (_arrival != null) _arrival = slot;
         _springX(TabBarMetrics.slide, slot);
       }
     } else if (old.items.length != widget.items.length) {
-      _x.value = _slot(widget.selectedIndex).toDouble();
+      _place();
     }
   }
 
@@ -621,6 +645,8 @@ class _GlassTabBarState extends State<GlassTabBar>
   }
 
   void _down(DragDownDetails details) {
+    // A lens already up keeps its magnification; a new one starts flat.
+    if (!_lensUp && _press.value <= 0.05) _magnify.value = 0;
     _held = true;
     _lensUp = true;
     _finger = _toSlots(details.localPosition.dx);
@@ -636,8 +662,6 @@ class _GlassTabBarState extends State<GlassTabBar>
     });
     _dragging = false;
     _dragLightTimer?.cancel();
-    // A lens already up keeps its magnification; a new one starts flat.
-    if (!_lensUp && _press.value <= 0.05) _magnify.value = 0;
     if (_reduceMotion) {
       _magnify.value = 1;
     } else {
@@ -754,6 +778,17 @@ class _GlassTabBarState extends State<GlassTabBar>
     if (_minimizer?.minimized ?? false) _onMinimize();
   }
 
+  /// Ends a press whose detector left the tree (the bar changed path under
+  /// the finger), which reports no end; it selects nothing.
+  void _dropPress() {
+    if (!_held) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_held) return;
+      _cancelled = true;
+      _release(0);
+    });
+  }
+
   /// Springs the pill (settling any lens) back to [GlassTabBar.selectedIndex].
   void _reconcile() {
     _cancelPendingRelease();
@@ -841,10 +876,25 @@ class _GlassTabBarState extends State<GlassTabBar>
                   )
           // iOS tab bar labels keep their size at any Dynamic Type setting.
           : MediaQuery.withClampedTextScaling(
-              maxScaleFactor:
-                  widget.labelMaxTextScale ?? TabBarMetrics.maxTextScale,
+              maxScaleFactor: _maxLabelScale,
               child: Builder(builder: _floatingBar),
             ),
+    );
+  }
+
+  /// A label's line height at text scale 1.
+  static final double _labelHeight =
+      (TabBarMetrics.label.fontSize ?? 10) *
+      (TabBarMetrics.label.height ?? 1.2);
+
+  /// The floating bar's largest label scale: what is asked for, as far as
+  /// the label fits under its icon in [GlassTabBar.height].
+  double get _maxLabelScale {
+    final room =
+        _contentHeight - TabBarMetrics.iconSlot - TabBarMetrics.labelGap;
+    return math.min(
+      widget.labelMaxTextScale ?? TabBarMetrics.maxTextScale,
+      math.max(1, room / _labelHeight),
     );
   }
 
@@ -857,10 +907,15 @@ class _GlassTabBarState extends State<GlassTabBar>
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width:
-                constraints.maxWidth -
-                GlassSearchTabButton.size -
-                GlassSearchTabButton.gap,
+            // Nothing to fill in an unbounded width.
+            width: constraints.hasBoundedWidth
+                ? math.max(
+                    0,
+                    constraints.maxWidth -
+                        GlassSearchTabButton.size -
+                        GlassSearchTabButton.gap,
+                  )
+                : null,
             child: TabBarFillScope(child: _sizedBar()),
           ),
           const SizedBox(width: GlassSearchTabButton.gap),
@@ -921,7 +976,10 @@ class _GlassTabBarState extends State<GlassTabBar>
       final fit =
           (constraints.maxWidth - TabBarMetrics.inset * 2 - _pillExtra) /
           _count;
-      _itemWidth = fit < widget.itemWidth || fills ? fit : widget.itemWidth;
+      // Never below zero: a bar may be laid out before it has any width.
+      _itemWidth = fit < widget.itemWidth || (fills && fit.isFinite)
+          ? math.max(0, fit)
+          : widget.itemWidth;
       return ValueListenableBuilder<GlassEnvironment>(
         valueListenable: GlassPlatform.instance.environment,
         builder: (context, environment, _) {
@@ -1114,43 +1172,46 @@ class _GlassTabBarState extends State<GlassTabBar>
     final full = Semantics(
       container: true,
       explicitChildNodes: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onPanDown: _down,
-        onPanUpdate: _drag,
-        onPanEnd: (d) => _release(d.velocity.pixelsPerSecond.dx),
-        onPanCancel: () {
-          // A tap in a scroll view ends here too, with the finger lifted;
-          // a scroll claiming the press does not.
-          _cancelled |= !_lifted;
-          _release(0);
-        },
-        // Under the detector, so it hears the pointer first.
-        child: Listener(
+      child: DisposeListener(
+        onDispose: _dropPress,
+        child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onPointerDown: (event) {
-            if (_held) return;
-            _pointer = event.pointer;
-            _lifted = _cancelled = false;
+          excludeFromSemantics: true,
+          onPanDown: _down,
+          onPanUpdate: _drag,
+          onPanEnd: (d) => _release(d.velocity.pixelsPerSecond.dx),
+          onPanCancel: () {
+            // A tap in a scroll view ends here too, with the finger lifted;
+            // a scroll claiming the press does not.
+            _cancelled |= !_lifted;
+            _release(0);
           },
-          onPointerUp: (event) {
-            if (event.pointer == _pointer) _lifted = true;
-          },
-          onPointerCancel: (event) {
-            if (event.pointer == _pointer) _cancelled = true;
-          },
-          child: AnimatedBuilder(
-            animation: Listenable.merge([
-              _x,
-              _press,
-              _grow,
-              _wobble,
-              _light,
-              _magnify,
-              _pillIn,
-            ]),
-            builder: (context, _) => _bar(_press.value, selected, indicator),
+          // Under the detector, so it hears the pointer first.
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) {
+              if (_held) return;
+              _pointer = event.pointer;
+              _lifted = _cancelled = false;
+            },
+            onPointerUp: (event) {
+              if (event.pointer == _pointer) _lifted = true;
+            },
+            onPointerCancel: (event) {
+              if (event.pointer == _pointer) _cancelled = true;
+            },
+            child: AnimatedBuilder(
+              animation: Listenable.merge([
+                _x,
+                _press,
+                _grow,
+                _wobble,
+                _light,
+                _magnify,
+                _pillIn,
+              ]),
+              builder: (context, _) => _bar(_press.value, selected, indicator),
+            ),
           ),
         ),
       ),
@@ -1159,8 +1220,9 @@ class _GlassTabBarState extends State<GlassTabBar>
       animation: _min,
       builder: (context, _) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
           final box = context.findRenderObject();
-          if (mounted && box is RenderBox && box.attached) {
+          if (box is RenderBox && box.attached) {
             _barLeft = box.localToGlobal(Offset.zero).dx;
           }
         });
@@ -1193,9 +1255,9 @@ class _GlassTabBarState extends State<GlassTabBar>
     );
     final glass = Rect.lerp(Offset.zero & Size(width, height), circle, m)!;
     final sel = widget.selectedIndex;
-    final labelHeight =
-        (TabBarMetrics.label.fontSize ?? 10) *
-        (TabBarMetrics.label.height ?? 1.2);
+    final labelHeight = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: _maxLabelScale)
+        .scale(_labelHeight);
     final column =
         TabBarMetrics.iconSlot + TabBarMetrics.labelGap + labelHeight;
     final iconStart = Offset(
@@ -1732,6 +1794,9 @@ class _GlassTabBarState extends State<GlassTabBar>
     final labelShift = widget.onSearch == null
         ? 0.0
         : (_rtl ? -1 : 1) * TabBarMetrics.searchLabelShift;
+    final l10n = cupertinoL10n(context);
+    final tabs = widget.items.where((item) => !item.isSpacer).length;
+    var place = 0;
     final row = Row(
       children: [
         SizedBox(width: _pillExtra / 2),
@@ -1745,7 +1810,12 @@ class _GlassTabBarState extends State<GlassTabBar>
               selected: i == widget.selectedIndex,
               label: widget.items[i].label,
               value: widget.items[i].badge,
-              onTap: () => widget.onSelected(i),
+              // "Tab 1 of 5", as CupertinoTabBar and UIKit say.
+              hint: l10n.tabSemanticsLabel(tabIndex: ++place, tabCount: tabs),
+              // As a tap: the selected tab picks nothing.
+              onTap: () {
+                if (i != widget.selectedIndex) widget.onSelected(i);
+              },
               child: ExcludeSemantics(
                 child: SizedBox(
                   width: _itemWidth,
