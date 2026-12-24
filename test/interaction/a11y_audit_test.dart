@@ -9,7 +9,7 @@ import '../api/hosts.dart';
 
 /// Keyboard, semantics and large text audit of chips, toasts, buttons,
 /// gauges and indicators.
-final _both = TargetPlatformVariant({
+const _both = TargetPlatformVariant({
   TargetPlatform.iOS,
   TargetPlatform.android,
 });

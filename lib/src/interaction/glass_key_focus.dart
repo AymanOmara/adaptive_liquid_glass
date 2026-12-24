@@ -10,6 +10,7 @@ import 'glass_focus_ring.dart';
 /// stop with a focus ring, Enter/Space for [onActivate] and arrow keys for
 /// [onAdjust].
 class GlassKeyFocus extends StatelessWidget {
+  /// Creates keyboard focus around [child].
   const GlassKeyFocus({
     super.key,
     required this.enabled,

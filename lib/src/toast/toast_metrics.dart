@@ -47,10 +47,10 @@ abstract final class ToastMetrics {
   /// Touch padding around the action's label.
   static const double actionPadding = 8;
 
-  /// The message's most lines.
   /// The widest an action grows, as a share of the screen's width.
   static const double actionMaxFraction = 0.4;
 
+  /// The message's most lines.
   static const int maxLines = 2;
 
   /// The upward drag (towards the screen edge) that dismisses.

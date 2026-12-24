@@ -105,7 +105,7 @@ class GlassFloatingActionButton extends StatelessWidget {
             glassId: glassId,
             // The tooltip names an icon-only button, as on Material.
             semanticLabel:
-                semanticLabel ?? (this.label == null ? tooltip : null),
+                semanticLabel ?? (label == null ? tooltip : null),
           ),
   );
 

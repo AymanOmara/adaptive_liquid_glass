@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/hosts.dart';
 
 /// Keyboard and pointer audit of the controls, on both paths.
-final _both = TargetPlatformVariant({
+const _both = TargetPlatformVariant({
   TargetPlatform.iOS,
   TargetPlatform.android,
 });

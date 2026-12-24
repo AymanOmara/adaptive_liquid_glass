@@ -30,6 +30,11 @@ final _controls = <String, Widget Function()>{
 
 const _slot = Key('slot');
 
+const _both = TargetPlatformVariant({
+  TargetPlatform.iOS,
+  TargetPlatform.android,
+});
+
 const _odd = <double>[double.nan, double.infinity, -5, 5];
 
 void main() {
@@ -37,46 +42,32 @@ void main() {
   tearDown(() => GlassPlatform.instance.debugReset());
 
   for (final MapEntry(key: name, value: build) in _controls.entries) {
-    testWidgets(
-      '$name removed mid-press',
-      (t) async {
-        shaderEnv();
-        await t.pumpWidget(
-          appHost(SizedBox(key: _slot, width: 300, child: build())),
-        );
-        final gesture = await t.startGesture(t.getCenter(find.byKey(_slot)));
-        await t.pump(const Duration(milliseconds: 50));
-        await t.pumpWidget(appHost(const SizedBox()));
-        await gesture.moveBy(const Offset(40, 0));
-        await gesture.up();
-        await t.pumpAndSettle();
-        expect(t.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
+    testWidgets('$name removed mid-press', (t) async {
+      shaderEnv();
+      await t.pumpWidget(
+        appHost(SizedBox(key: _slot, width: 300, child: build())),
+      );
+      final gesture = await t.startGesture(t.getCenter(find.byKey(_slot)));
+      await t.pump(const Duration(milliseconds: 50));
+      await t.pumpWidget(appHost(const SizedBox()));
+      await gesture.moveBy(const Offset(40, 0));
+      await gesture.up();
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }, variant: _both);
 
-    testWidgets(
-      '$name removed mid-press, cancelled',
-      (t) async {
-        shaderEnv();
-        await t.pumpWidget(
-          appHost(SizedBox(key: _slot, width: 300, child: build())),
-        );
-        final gesture = await t.startGesture(t.getCenter(find.byKey(_slot)));
-        await t.pump(const Duration(milliseconds: 50));
-        await t.pumpWidget(appHost(const SizedBox()));
-        await gesture.cancel();
-        await t.pumpAndSettle();
-        expect(t.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
+    testWidgets('$name removed mid-press, cancelled', (t) async {
+      shaderEnv();
+      await t.pumpWidget(
+        appHost(SizedBox(key: _slot, width: 300, child: build())),
+      );
+      final gesture = await t.startGesture(t.getCenter(find.byKey(_slot)));
+      await t.pump(const Duration(milliseconds: 50));
+      await t.pumpWidget(appHost(const SizedBox()));
+      await gesture.cancel();
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }, variant: _both);
   }
 
   for (final odd in _odd) {
@@ -93,21 +84,14 @@ void main() {
       'GlassStepper': () => GlassStepper(value: odd, onChanged: (_) {}),
     };
     for (final MapEntry(key: name, value: build) in cases.entries) {
-      testWidgets(
-        '$name with value $odd',
-        (t) async {
-          final semantics = t.ensureSemantics();
-          shaderEnv();
-          await t.pumpWidget(appHost(SizedBox(width: 300, child: build())));
-          await t.pump(const Duration(seconds: 1));
-          expect(t.takeException(), isNull);
-          semantics.dispose();
-        },
-        variant: TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-        }),
-      );
+      testWidgets('$name with value $odd', (t) async {
+        final semantics = t.ensureSemantics();
+        shaderEnv();
+        await t.pumpWidget(appHost(SizedBox(width: 300, child: build())));
+        await t.pump(const Duration(seconds: 1));
+        expect(t.takeException(), isNull);
+        semantics.dispose();
+      }, variant: _both);
     }
   }
 

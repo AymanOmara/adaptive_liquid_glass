@@ -49,10 +49,10 @@ abstract final class ControlMetrics {
   /// The compact slider's height (`GlassSlider.compact`), for a thin
   /// playback scrubber in a 24-pt host. Not measured: sized to iOS's
   /// media scrubbers.
+  static const double compactSliderHeight = 24;
+
   /// A slider's length where its parent sets none, as Material's.
   static const double sliderUnboundedLength = 144;
-
-  static const double compactSliderHeight = 24;
 
   /// The compact slider's track thickness.
   static const double compactSliderTrack = 4;

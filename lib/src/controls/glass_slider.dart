@@ -373,8 +373,9 @@ class _GlassSliderState extends State<GlassSlider>
                                 : ControlMetrics.sliderThumbHeight,
                           );
                           final label = widget.label;
-                          if (label == null || _press.value <= 0.01)
+                          if (label == null || _press.value <= 0.01) {
                             return track;
+                          }
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
