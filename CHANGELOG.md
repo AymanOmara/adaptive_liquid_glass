@@ -50,6 +50,7 @@ Navigation, search and pickers:
 State, gestures and layout:
 
 - Page, sheet, list, swipe row, disclosure, split view and badge content keeps its state when the widget around it changes form.
+- `GlassRefresh` no longer throws on the next touch after its child swapped the list for something else (an empty state under a builder of its own), nor when a list reports a scroll before its first layout.
 - A press that is cancelled, scrolled away or disabled midway no longer selects a tab, throws or leaves a button held down.
 - Swipe actions run once, also when their row leaves midway, and rows close when their actions are removed. Only one row stays open.
 - Material ripples show on rows inside `GlassScaffold`, `GlassForm` and `GlassSwipeActions`.
@@ -57,10 +58,6 @@ State, gestures and layout:
 - Date pickers and calendars stay within their dates, follow a new selected value and show weekday names and Persian digits correctly. Steppers reach a maximum that is not a whole step away. Values outside the range, or NaN, no longer throw in sliders, gauges and progress views. Sliders and segmented controls end on the tapped value, and a scroll that starts on a segment picks nothing.
 - Popovers, tips, context menus and Material menus open in the right place inside a nested navigator. Popovers stay above the keyboard, and a tip waits until its page is on top.
 - Toasts: a second tap on the action does nothing, waiting Material toasts can be dismissed or replaced, and a Material toast with an action still closes by itself.
-
-## 0.10.2
-
-- `GlassRefresh` no longer throws on the next touch after its child swapped the list for something else (an empty state under a builder of its own), nor when a list reports a scroll before its first layout.
 
 ## 0.10.1
 
