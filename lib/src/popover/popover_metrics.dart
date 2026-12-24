@@ -20,6 +20,9 @@ abstract final class PopoverMetrics {
   /// The closest the bubble comes to the screen's edges.
   static const double margin = 10;
 
+  /// The least height the bubble is given, however tall the keyboard is.
+  static const double minHeight = 120;
+
   /// The bubble's top below its anchor's top (measured from a toolbar
   /// button).
   static const double overlap = 10;

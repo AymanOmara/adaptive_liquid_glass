@@ -118,9 +118,21 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
                 width: TabSidebarMetrics.toggleSlot,
                 child: _toggleButton(context, 'Show Sidebar'),
               ),
-              for (var i = 0; i < bar.items.length; i++)
-                if (!bar.items[i].isSpacer)
-                  _topTab(context, bar.items[i], i, style),
+              // More tabs than fit scroll.
+              Flexible(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  primary: false,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < bar.items.length; i++)
+                        if (!bar.items[i].isSpacer)
+                          _topTab(context, bar.items[i], i, style),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),

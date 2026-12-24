@@ -8,6 +8,7 @@ import '../core/legacy_surface.dart';
 import '../core/liquid_glass_theme.dart';
 import '../core/render_mode_resolver.dart';
 import '../platform/glass_platform.dart';
+import 'alert_scrolling_content.dart';
 import 'glass_alert_action_order.dart';
 import 'glass_dialog_action.dart';
 import 'glass_dialog_route.dart';
@@ -108,7 +109,9 @@ Future<GlassDialogAction?> showGlassAlert({
       barrierDismissible: barrierDismissible ?? true,
       builder: (context) => AlertDialog(
         // Larger text scrolls rather than overflowing the screen.
-        scrollable: MediaQuery.textScalerOf(context).scale(1) > 1,
+        scrollable:
+            content is AlertScrollingContent ||
+            MediaQuery.textScalerOf(context).scale(1) > 1,
         icon: icon,
         title: Text(title),
         content: text != null && content != null

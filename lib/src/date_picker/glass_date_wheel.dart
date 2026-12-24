@@ -439,7 +439,11 @@ class _GlassDateWheelState extends State<GlassDateWheel> {
               effective: effective,
               mode: widget.mode,
               bandHeight: DatePickerWheelMetrics.bandHeight,
-              child: Center(child: wheel),
+              // In less room than UIDatePicker's (a sheet on a 320-pt wide
+              // iPhone) the columns shrink rather than overflow.
+              child: Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: wheel),
+              ),
             ),
           ),
         ),

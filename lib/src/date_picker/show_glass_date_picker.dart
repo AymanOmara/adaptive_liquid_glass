@@ -583,7 +583,9 @@ class _SheetFrame extends StatelessWidget {
         children: [
           Row(
             children: [
-              close,
+              // As in a navigation bar, the buttons keep their size at any
+              // text size.
+              MediaQuery.withNoTextScaling(child: close),
               Expanded(
                 child: title == null
                     ? const SizedBox()
@@ -605,10 +607,16 @@ class _SheetFrame extends StatelessWidget {
                         ),
                       ),
               ),
-              done,
+              MediaQuery.withNoTextScaling(child: done),
             ],
           ),
-          Center(child: child),
+          // A phone on its side has less height than a month needs.
+          Flexible(
+            child: SingleChildScrollView(
+              primary: false,
+              child: Center(child: child),
+            ),
+          ),
         ],
       ),
     );

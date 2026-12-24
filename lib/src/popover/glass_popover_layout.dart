@@ -27,13 +27,20 @@ class GlassPopoverLayout extends SingleChildLayoutDelegate {
   final EdgeInsets padding;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.loose(
-        Size(
-          constraints.maxWidth - PopoverMetrics.margin * 2,
-          constraints.maxHeight - padding.vertical - PopoverMetrics.margin * 2,
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    const margins = PopoverMetrics.margin * 2;
+    return BoxConstraints.loose(
+      Size(
+        math.max(0, constraints.maxWidth - margins),
+        // A keyboard can leave no room at all on a phone on its side: the
+        // bubble then goes behind it rather than vanish.
+        math.max(
+          math.min(PopoverMetrics.minHeight, constraints.maxHeight),
+          constraints.maxHeight - padding.vertical - margins,
         ),
-      );
+      ),
+    );
+  }
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {

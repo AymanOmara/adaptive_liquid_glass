@@ -364,7 +364,8 @@ class _GlassScaffoldState extends State<GlassScaffold> {
       // sampler reads a transparent body as dark, and labels on glass over
       // a light page turn white.
       content = GlassBackdropSource(
-        child: ColoredBox(
+        // A Material, so that the ripples of the rows on it stay visible.
+        child: Material(
           color:
               widget.backgroundColor ??
               Theme.of(context).scaffoldBackgroundColor,

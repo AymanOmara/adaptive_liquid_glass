@@ -165,9 +165,15 @@ String _signature(String message, String detail) {
   final widget = RegExp(
     r'relevant error-causing widget was:\s+(\w+)[^\n]*?/(\w+\.dart:\d+)',
   ).firstMatch(detail);
+  // A failure without a frame of the package: where Flutter threw it.
+  final thrown = RegExp(r'^#\d+\s+([\w.]+)', multiLine: true)
+      .allMatches(detail)
+      .map((m) => m.group(1)!)
+      .where((f) => !f.startsWith('_AssertionError'))
+      .firstOrNull;
   return [
     if (line.length > 140) line.substring(0, 140) else line,
-    if (frame != null) 'at $frame',
+    if (frame != null) 'at $frame' else if (thrown != null) 'at $thrown',
     if (widget != null) 'in ${widget.group(1)} ${widget.group(2)}',
   ].join(' | ');
 }

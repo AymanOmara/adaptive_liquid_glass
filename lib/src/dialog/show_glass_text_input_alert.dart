@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart'
 import '../button/glass_button_role.dart';
 import '../core/glass_render_mode.dart';
 import '../text_field/glass_text_field.dart';
+import 'alert_scrolling_content.dart';
 import 'glass_alert_action_order.dart';
 import 'glass_dialog_action.dart';
 import 'show_glass_alert.dart';
@@ -147,13 +148,15 @@ Future<List<String>?> showGlassTextInputAlert({
     barrierDismissible: barrierDismissible ?? false,
     useRootNavigator: useRootNavigator,
     mode: mode,
-    content: _AlertFields(
-      fields: fields,
-      values: values,
-      valid: valid,
-      accepts: accepts,
-      confirm: confirm,
-      mode: mode,
+    content: AlertScrollingContent(
+      child: _AlertFields(
+        fields: fields,
+        values: values,
+        valid: valid,
+        accepts: accepts,
+        confirm: confirm,
+        mode: mode,
+      ),
     ),
   );
   if (!identical(chosen, confirm)) return null;
