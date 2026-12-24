@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart'
+    show RenderTapRegion, RenderTapRegionSurface;
 
 /// How a render object's ancestors paint it, up to (not including) the
 /// first ancestor in a stop set: what the shared glass layer must redo
@@ -154,3 +156,78 @@ PaintChain describePaintChain(RenderObject node, Set<RenderObject> stopAt) {
     order: order.reversed.toList(),
   );
 }
+
+/// How many fades (`Opacity`, `FadeTransition`, sliver or not) above [node]
+/// fade it without a page beneath it.
+///
+/// Counted from [node] up to the first background that fills the screen from
+/// its top-left corner: a fade around that one fades a whole page, glass and
+/// all.
+int fadesWithoutPage(RenderObject node) {
+  // Most glass has no fade above it, and this runs on every paint.
+  if (!_underFade(node)) return 0;
+  var fades = 0;
+  RenderObject child = node;
+  for (var parent = node.parent; parent != null; parent = parent.parent) {
+    if (_paintsPage(parent) || _pageBehind(parent, child)) return fades;
+    if (_opacityOf(parent) != null) fades++;
+    child = parent;
+  }
+  return fades;
+}
+
+bool _underFade(RenderObject node) {
+  for (var p = node.parent; p != null; p = p.parent) {
+    if (_opacityOf(p) != null) return true;
+  }
+  return false;
+}
+
+/// Whether [o] paints a background over the screen's top-left corner.
+bool _paintsPage(RenderObject o) =>
+    _paintsBackground(o) &&
+    o is RenderBox &&
+    o.hasSize &&
+    MatrixUtils.transformRect(
+      o.getTransformTo(null),
+      Offset.zero & o.size,
+    ).inflate(0.5).contains(Offset.zero);
+
+/// Whether a `Stack` child painted before [child] is such a background.
+bool _pageBehind(RenderObject parent, RenderObject child) {
+  if (parent is! RenderStack) return false;
+  var before = true;
+  var found = false;
+  parent.visitChildren((s) {
+    if (identical(s, child)) before = false;
+    if (!before || found) return;
+    // Down to what the child draws, past what only places or clips it.
+    RenderObject? o = s;
+    while (o != null && !found) {
+      found = _paintsPage(o);
+      o = o is RenderObjectWithChildMixin ? o.child : null;
+    }
+  });
+  return found;
+}
+
+bool _paintsBackground(RenderObject o) => switch (o) {
+  RenderDecoratedBox(position: DecorationPosition.background) => true,
+  RenderPhysicalModel(:final color) => color.a > 0,
+  RenderPhysicalShape(:final color) => color.a > 0,
+  RenderCustomPaint(:final painter) => painter != null,
+  RenderImage() => true,
+  _ => _isColoredBox(o),
+};
+
+/// `ColoredBox`'s render object is private: the one opaque box that is none
+/// of the public ones.
+bool _isColoredBox(RenderObject o) =>
+    o is RenderProxyBoxWithHitTestBehavior &&
+    o.behavior == HitTestBehavior.opaque &&
+    o is! RenderPointerListener &&
+    o is! RenderMouseRegion &&
+    o is! RenderMetaData &&
+    o is! RenderTapRegion &&
+    o is! RenderTapRegionSurface &&
+    o is! RenderSemanticsGestureHandler;

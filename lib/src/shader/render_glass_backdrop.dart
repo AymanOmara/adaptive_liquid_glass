@@ -6,7 +6,10 @@ import 'package:flutter/scheduler.dart';
 
 import '../group/glass_registry.dart';
 import '../layer/glass_layer.dart';
+import '../layer/paint_chain.dart';
 import '../native/shader_glass_keep_out.dart';
+import 'faded_glass_layer.dart';
+import 'flat_glass.dart';
 import 'glass_backdrop.dart';
 import 'glass_backdrop_config.dart';
 import 'glass_backdrop_debug_frame.dart';
@@ -14,29 +17,6 @@ import 'glass_frame_uniforms.dart';
 import 'glass_group_frame.dart';
 import 'glass_program.dart';
 import 'reused_shader.dart';
-
-/// Draws nothing; says when the glass painted beside it enters or leaves
-/// the scene.
-class _SceneMarker extends Layer {
-  _SceneMarker(this.onChange);
-
-  final VoidCallback onChange;
-
-  @override
-  void attach(Object owner) {
-    super.attach(owner);
-    onChange();
-  }
-
-  @override
-  void detach() {
-    super.detach();
-    onChange();
-  }
-
-  @override
-  void addToScene(ui.SceneBuilder builder) {}
-}
 
 /// See [GlassBackdrop].
 class RenderGlassBackdrop extends RenderProxyBox {
@@ -51,8 +31,9 @@ class RenderGlassBackdrop extends RenderProxyBox {
   final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
   final LayerHandle<BackdropFilterLayer> _backdrop =
       LayerHandle<BackdropFilterLayer>();
+  final LayerHandle<FadedGlassLayer> _faded = LayerHandle<FadedGlassLayer>();
   final _shader = reusedFragmentShader();
-  final LayerHandle<_SceneMarker> _marker = LayerHandle<_SceneMarker>();
+  final LayerHandle<GlassSceneMarker> _marker = LayerHandle<GlassSceneMarker>();
   bool _markerCheckScheduled = false;
 
   /// Whether the glass left the scene while this stayed attached.
@@ -131,7 +112,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
   /// (`Offstage`, an inactive `IndexedStack` child, a covered route) tells
   /// us nothing, but takes our layers out of the scene.
   void _markInScene(PaintingContext context) =>
-      context.addLayer(_marker.layer ??= _SceneMarker(_onMarker));
+      context.addLayer(_marker.layer ??= GlassSceneMarker(_onMarker));
 
   // Repainting an ancestor takes the marker out and puts it back, so look
   // once the frame is done.
@@ -181,6 +162,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
   void dispose() {
     _clip.layer = null;
     _backdrop.layer = null;
+    _faded.layer = null;
     _marker.layer = null;
     _clearFilter();
     super.dispose();
@@ -255,6 +237,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
       // A group returning from a route snapshot must release its old
       // per-group filter as soon as the shared layer takes over again.
       _backdrop.layer = null;
+      _faded.layer = null;
       _clearFilter();
       assert(child == null || child!.isRepaintBoundary);
       final t = getTransformTo(null);
@@ -284,6 +267,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
         !ui.ImageFilter.isShaderFilterSupported) {
       _clip.layer = null;
       _backdrop.layer = null;
+      _faded.layer = null;
       _clearFilter();
       super.paint(context, offset);
       return;
@@ -294,13 +278,38 @@ class RenderGlassBackdrop extends RenderProxyBox {
       ..filter = _filterFor(program, frame)
       ..blendMode = BlendMode.srcOver
       ..backdropKey = _backdropKey;
-    _clip.layer = context.pushClipRect(
-      needsCompositing,
-      offset,
-      frame.localBounds,
-      (ctx, o) => ctx.pushLayer(backdrop, (_, _) {}, o),
-      oldLayer: _clip.layer,
-    );
-    super.paint(context, offset);
+    void glassAndContent(PaintingContext context, Offset offset) {
+      _clip.layer = context.pushClipRect(
+        needsCompositing,
+        offset,
+        frame.localBounds,
+        (ctx, o) => ctx.pushLayer(backdrop, (_, _) {}, o),
+        oldLayer: _clip.layer,
+      );
+      super.paint(context, offset);
+    }
+
+    final fades = fadesWithoutPage(this);
+    final fromGlobal = fades == 0 ? null : Matrix4.tryInvert(toGlobal);
+    if (fromGlobal == null) {
+      _faded.layer = null;
+      glassAndContent(context, offset);
+      return;
+    }
+    final faded = _faded.layer ??= FadedGlassLayer();
+    final fromPixels = 1 / frame.uniforms.devicePixelRatio;
+    faded
+      ..fades = fades
+      ..filter = backdrop.filter
+      ..bounds = frame.localBounds
+          .expandToInclude(Offset.zero & size)
+          .shift(offset)
+      ..flat = recordFlatGlass(
+        frame.uniforms,
+        Matrix4.translationValues(offset.dx, offset.dy, 0)
+          ..multiply(fromGlobal)
+          ..scaleByDouble(fromPixels, fromPixels, 1, 1),
+      );
+    context.pushLayer(faded, glassAndContent, offset);
   }
 }

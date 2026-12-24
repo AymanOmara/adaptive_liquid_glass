@@ -189,6 +189,95 @@ void main() {
     expect(a.order, [0]);
     expect(b.order, [1, 1]);
   });
+
+  group('fadesWithoutPage', () {
+    Future<int> count(WidgetTester tester, Widget tree) async {
+      await tester.pumpWidget(
+        Directionality(textDirection: TextDirection.ltr, child: tree),
+      );
+      return fadesWithoutPage(tester.renderObject(find.byKey(_probe)));
+    }
+
+    const color = Color(0xFFFFFFFF);
+    Widget faded(Widget child) => Opacity(opacity: 0.5, child: child);
+    Widget placed(Widget child) => Align(child: child);
+
+    testWidgets('no fade', (tester) async {
+      expect(await count(tester, placed(probe)), 0);
+    });
+
+    testWidgets('fades around the glass count', (tester) async {
+      final tree = placed(
+        faded(
+          const FadeTransition(
+            opacity: AlwaysStoppedAnimation(1),
+            child: probe,
+          ),
+        ),
+      );
+      expect(await count(tester, tree), 2);
+      expect(await count(tester, ColoredBox(color: color, child: tree)), 2);
+    });
+
+    testWidgets('a sliver fade counts', (tester) async {
+      final tree = CustomScrollView(
+        slivers: [
+          SliverOpacity(
+            opacity: 0.5,
+            sliver: SliverToBoxAdapter(child: placed(probe)),
+          ),
+        ],
+      );
+      expect(await count(tester, tree), 1);
+    });
+
+    testWidgets('a card in the fade is no page', (tester) async {
+      final tree = placed(faded(const ColoredBox(color: color, child: probe)));
+      expect(await count(tester, tree), 1);
+    });
+
+    for (final (name, page) in <(String, Widget Function(Widget))>[
+      ('ColoredBox', (c) => ColoredBox(color: color, child: c)),
+      ('Material', (c) => Material(color: color, child: c)),
+      (
+        'DecoratedBox',
+        (c) => DecoratedBox(
+          decoration: const BoxDecoration(color: color),
+          child: c,
+        ),
+      ),
+      (
+        'Stack',
+        (c) => Stack(
+          children: [
+            const Positioned.fill(child: ColoredBox(color: color)),
+            c,
+          ],
+        ),
+      ),
+    ]) {
+      testWidgets('a fade of a whole page ($name) does not count', (
+        tester,
+      ) async {
+        expect(await count(tester, faded(page(placed(probe)))), 0);
+        // One on the page still does.
+        expect(await count(tester, faded(page(placed(faded(probe))))), 1);
+      });
+    }
+
+    testWidgets('a full-screen fade without a background counts', (
+      tester,
+    ) async {
+      final tree = faded(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
+          child: placed(probe),
+        ),
+      );
+      expect(await count(tester, tree), 1);
+    });
+  });
 }
 
 class _Half extends CustomClipper<Rect> {

@@ -1,3 +1,7 @@
+## 0.11.1
+
+- Shader glass inside an `Opacity` or `FadeTransition` keeps its background. Glass with a label used to lose it, or draw it in the wrong place, until the fade ended. Glass alone in its fade looks the same as iOS's own; glass that shares its fade with other widgets (a card, a dialog) is drawn frosted without blur or refraction while the fade runs.
+
 ## 0.11.0
 
 Scrolling and native glass on iOS 26:
