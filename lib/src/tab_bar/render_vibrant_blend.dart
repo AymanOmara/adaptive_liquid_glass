@@ -5,9 +5,9 @@ import 'package:flutter/rendering.dart';
 
 import '../shader/raster_snapshot_gate.dart';
 import '../shader/reused_shader.dart';
-import 'tab_bar_metrics.dart';
 import 'tab_vibrancy_program.dart';
 import 'vibrancy_kind.dart';
+import 'vibrancy_tone.dart';
 import 'vibrant_blend.dart';
 
 /// See [VibrantBlend].
@@ -198,39 +198,7 @@ class RenderVibrantBlend extends RenderProxyBox {
       _stale = false;
     }
     final origin = localToGlobal(Offset(-pad, -pad)) * dpr;
-    final (a, b, c) = switch (_kind) {
-      VibrancyKind.tint => (
-        TabBarMetrics.tintVibrancyGain,
-        _dark
-            ? TabBarMetrics.tintVibrancyReferenceDark
-            : TabBarMetrics.tintVibrancyReference,
-        0.0,
-      ),
-      VibrancyKind.pill =>
-        _dark
-            ? (
-                TabBarMetrics.pillVibrancyScaleDark,
-                TabBarMetrics.pillVibrancyGammaDark,
-                TabBarMetrics.pillVibrancyLiftDark,
-              )
-            : (
-                TabBarMetrics.pillVibrancyScale,
-                TabBarMetrics.pillVibrancyGamma,
-                0.0,
-              ),
-      VibrancyKind.label =>
-        _dark
-            ? (
-                TabBarMetrics.vibrancyLightnessGainDark,
-                TabBarMetrics.vibrancyReferenceDark,
-                TabBarMetrics.vibrancyChromaGainDark,
-              )
-            : (
-                TabBarMetrics.vibrancyLightnessGain,
-                TabBarMetrics.vibrancyReference,
-                TabBarMetrics.vibrancyChromaGain,
-              ),
-    };
+    final (a, b, c, kind) = vibrancyTone(_kind, dark: _dark);
     final shader = _shader.of(program)
       ..setFloat(2, origin.dx)
       ..setFloat(3, origin.dy)
@@ -239,7 +207,7 @@ class RenderVibrantBlend extends RenderProxyBox {
       ..setFloat(6, a)
       ..setFloat(7, b)
       ..setFloat(8, c)
-      ..setFloat(9, _kind.index.toDouble())
+      ..setFloat(9, kind)
       ..setImageSampler(1, image);
     final backdrop = _backdrop.layer ??= BackdropFilterLayer();
     backdrop.filter = ui.ImageFilter.shader(shader);

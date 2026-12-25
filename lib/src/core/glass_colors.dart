@@ -325,6 +325,20 @@ abstract final class GlassColors {
         darkColor: Color(0xF2FFFFFF),
       );
 
+  /// [tabBarSelected] on iOS 27.
+  static const CupertinoDynamicColor tabBarSelectedIos27 =
+      CupertinoDynamicColor.withBrightness(
+        color: Color(0xFF0082F8),
+        darkColor: Color(0xFF0697FF),
+      );
+
+  /// [tabBarLabel] on iOS 27: solid.
+  static const CupertinoDynamicColor tabBarLabelIos27 =
+      CupertinoDynamicColor.withBrightness(
+        color: Color(0xFF000000),
+        darkColor: Color(0xFFFFFFFF),
+      );
+
   /// The pill behind the selected tab at rest (black at 7% / white at
   /// 14.5%: 235 on the light bar, 53 on the dark one).
   static const CupertinoDynamicColor tabBarPill =

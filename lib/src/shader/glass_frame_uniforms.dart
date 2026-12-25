@@ -223,7 +223,7 @@ const int kGlassUniformFloats = kScreenAt + 4;
 /// | 440–447 | uVar[34..35]   | regular R, then clear R                   |
 /// | 448–543 | uExtra[N]      | group index, smoothing px, opacity, light |
 /// | 544–639 | uClip[N]       | clip x0, y0, x1, y1 px                    |
-/// | 640–735 | uBlur[N]       | extra sigma x px, extra sigma y px, taps, 0 |
+/// | 640–735 | uBlur[N]       | extra sigma x, y px, taps, page share     |
 /// | 736–767 | uSmall[8]      | regular small material, then clear's       |
 /// | 768–771 | uScreen        | screen width, height px                   |
 ///
@@ -315,6 +315,7 @@ List<double> packGlassUniforms(GlassFrameUniforms u) {
       f[kBlurAt + at + 1] = extra.$2 * dpr;
       f[kBlurAt + at + 2] = extra.$3;
     }
+    f[kBlurAt + at + 3] = v.pageShare;
     final tint = s.tint;
     if (tint != null) {
       f[kTintsAt + at] = tint.r;

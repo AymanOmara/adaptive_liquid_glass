@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,7 @@ import '../core/glass_colors.dart';
 import '../core/glass_variant_constants.dart';
 import '../core/liquid_glass_theme.dart';
 import '../shader/shader_glass_budget.dart';
+import 'tab_bar_ios27.dart';
 
 /// The tab bar's lens, fitted to iOS 26.4's tab bar (Kept) frame by frame.
 ///
@@ -271,7 +273,8 @@ const _barPressedFillOpacity = 0.35;
 
 /// [child] with regular glass drawn as the tab bar, first in the Android
 /// shader budget. [light] blends the dark
-/// bar from rest (0) to its held look (1) and its dragged look (2).
+/// bar from rest (0) to its held look (1) and its dragged look (2). On iOS
+/// 27 a drag looks like a hold.
 Widget withTabBarGlass(
   BuildContext context,
   Widget child, {
@@ -282,14 +285,28 @@ Widget withTabBarGlass(
   final c = theme.constants;
   final p = light.clamp(0.0, 1.0);
   final m = (light - 1).clamp(0.0, 1.0);
-  final rest = GlassVariantConstants.fromJson(
-    _tabBarDarkOverrides,
-    c.regularDark,
-  );
+  final ios27 = TabBarIos27.active;
+  final lightGlass = {
+    ..._tabBarLightOverrides,
+    if (ios27) ...TabBarIos27.lightGlass,
+  };
+  final darkGlass = {
+    ..._tabBarDarkOverrides,
+    if (ios27) ...TabBarIos27.darkGlass,
+  };
+  final rest = GlassVariantConstants.fromJson(darkGlass, c.regularDark);
   final dark = p == 0
       ? rest
+      : ios27
+      ? GlassVariantConstants.fromJson({
+          ...darkGlass,
+          'toneKnots': [
+            for (final knot in rest.toneKnots)
+              math.min(1.0, knot + TabBarIos27.heldLift * p),
+          ],
+        }, c.regularDark)
       : GlassVariantConstants.fromJson({
-          ..._tabBarDarkOverrides,
+          ...darkGlass,
           'fillColor': _hex(
             Color.lerp(
               rest.fillColor,
@@ -313,9 +330,10 @@ Widget withTabBarGlass(
         }, c.regularDark);
   return LiquidGlassTheme(
     data: theme.copyWith(
+      lightAngle: ios27 ? TabBarIos27.lightAngle : null,
       constants: c.copyWith(
         regular: _sized(
-          GlassVariantConstants.fromJson(_tabBarLightOverrides, c.regular),
+          GlassVariantConstants.fromJson(lightGlass, c.regular),
           sizeScale,
         ),
         regularDark: _sized(dark, sizeScale),

@@ -41,33 +41,32 @@ void main() {
 
   if (sigma < 0.5) {
     fragColor = texture(uTexture, uv);
-    return;
+  } else {
+    vec2 axis = uAxis < 0.5 ? vec2(1.0 / uSize.x, 0.0) : vec2(0.0, 1.0 / uSize.y);
+    float stride = max(1.0, 3.0 * sigma / float(kHalf));
+
+    // Gaussian weights by recurrence: w(i) = exp(-(i*stride)^2 / 2 sigma^2)
+    // with two multiplies per tap instead of an exp().
+    float inv2s2 = 1.0 / (2.0 * sigma * sigma);
+    float g1 = exp(-stride * stride * inv2s2);
+    float g2 = g1 * g1;
+
+    vec4 acc = texture(uTexture, uv);
+    float wsum = 1.0;
+    float w = 1.0;
+    for (int i = 1; i <= kHalf; i++) {
+      w *= g1;
+      g1 *= g2;
+      vec2 off = axis * (float(i) * stride);
+      vec2 sp = uv + off;
+      vec2 sm = uv - off;
+      // Drop taps outside the texture rather than smear its edge pixel.
+      float ip = step(0.0, sp.x) * step(sp.x, 1.0) * step(0.0, sp.y) * step(sp.y, 1.0);
+      float im = step(0.0, sm.x) * step(sm.x, 1.0) * step(0.0, sm.y) * step(sm.y, 1.0);
+      acc += texture(uTexture, clamp(sp, 0.0, 1.0)) * (w * ip);
+      acc += texture(uTexture, clamp(sm, 0.0, 1.0)) * (w * im);
+      wsum += w * ip + w * im;
+    }
+    fragColor = acc / wsum;
   }
-
-  vec2 axis = uAxis < 0.5 ? vec2(1.0 / uSize.x, 0.0) : vec2(0.0, 1.0 / uSize.y);
-  float stride = max(1.0, 3.0 * sigma / float(kHalf));
-
-  // Gaussian weights by recurrence: w(i) = exp(-(i*stride)^2 / 2 sigma^2)
-  // with two multiplies per tap instead of an exp().
-  float inv2s2 = 1.0 / (2.0 * sigma * sigma);
-  float g1 = exp(-stride * stride * inv2s2);
-  float g2 = g1 * g1;
-
-  vec4 acc = texture(uTexture, uv);
-  float wsum = 1.0;
-  float w = 1.0;
-  for (int i = 1; i <= kHalf; i++) {
-    w *= g1;
-    g1 *= g2;
-    vec2 off = axis * (float(i) * stride);
-    vec2 sp = uv + off;
-    vec2 sm = uv - off;
-    // Drop taps outside the texture rather than smear its edge pixel.
-    float ip = step(0.0, sp.x) * step(sp.x, 1.0) * step(0.0, sp.y) * step(sp.y, 1.0);
-    float im = step(0.0, sm.x) * step(sm.x, 1.0) * step(0.0, sm.y) * step(sm.y, 1.0);
-    acc += texture(uTexture, clamp(sp, 0.0, 1.0)) * (w * ip);
-    acc += texture(uTexture, clamp(sm, 0.0, 1.0)) * (w * im);
-    wsum += w * ip + w * im;
-  }
-  fragColor = acc / wsum;
 }

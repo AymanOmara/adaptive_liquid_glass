@@ -86,6 +86,7 @@ List<double> packGlassUniformsReference(GlassFrameUniforms u) {
     if (extra != null) {
       f.setAll(kBlurAt + i * 4, [extra.$1 * dpr, extra.$2 * dpr, extra.$3, 0]);
     }
+    f[kBlurAt + i * 4 + 3] = v.pageShare;
     if (tint != null) {
       f.setAll(kTintsAt + i * 4, [
         tint.r,

@@ -11,6 +11,7 @@ import '../symbol/glass_symbol.dart';
 import 'bar_shadow.dart';
 import 'glass_tab_bar.dart';
 import 'glass_tab_bar_item.dart';
+import 'tab_bar_ios27.dart';
 import 'tab_bar_metrics.dart';
 import 'tab_lens.dart';
 import 'tab_sidebar_metrics.dart';
@@ -62,7 +63,7 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
   }
 
   Color _selected(BuildContext context) => CupertinoDynamicColor.resolve(
-    widget.tabBar.tint ?? GlassColors.tabBarSelected,
+    widget.tabBar.tint ?? TabBarIos27.selected,
     context,
   );
 
@@ -302,7 +303,7 @@ class _GlassTabSidebarState extends State<GlassTabSidebar>
         ) ==
         EffectiveGlassMode.shader;
     return CustomPaint(
-      painter: shader ? const BarShadow() : null,
+      painter: shader ? BarShadow.of(context) : null,
       child: withTabBarGlass(context, child),
     );
   }

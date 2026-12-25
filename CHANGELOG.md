@@ -1,3 +1,9 @@
+## Unreleased
+
+- On iOS 27 the stock `GlassTabBar` is the system's own bar, as on iOS 26. It used to be drawn by Flutter with iOS 26's look, which is frostier and has a lighter selected pill in dark mode.
+- The drawn tab bar (`GlassRenderMode.shader`, or a bar with custom colours or sizing) takes iOS 27's look on iOS 27: frostier glass, a fainter shadow, a thin outline, a pill that darkens in dark mode, and a dark bar that brightens while held. iOS 26 and earlier, and Android, look the same as before.
+- Builds no longer print a "Shader Warning" about multiple `return` statements for the package's shaders. They look the same.
+
 ## 0.11.1
 
 - Shader glass inside an `Opacity` or `FadeTransition` keeps its background. Glass with a label used to lose it, or draw it in the wrong place, until the fade ended. Glass alone in its fade looks the same as iOS's own; glass that shares its fade with other widgets (a card, a dialog) is drawn frosted without blur or refraction while the fade runs.

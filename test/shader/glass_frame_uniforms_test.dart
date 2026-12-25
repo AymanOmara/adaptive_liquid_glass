@@ -433,6 +433,20 @@ void main() {
     },
   );
 
+  test('pageShare packs into uBlur.w per shape; 0 by default', () {
+    final shapes = [
+      s(const Rect.fromLTWH(0, 0, 200, 60)),
+      s(const Rect.fromLTWH(0, 80, 200, 60), v: GlassVariant.clear),
+    ];
+    final c = GlassConstants.fromJson({
+      'regular': {'pageShare': 0.12},
+    });
+    final f = packGlassUniforms(frame(shapes, constants: c));
+    expect(f[643], closeTo(0.12, 1e-9));
+    expect(f[647], 0);
+    expect(packGlassUniforms(frame(shapes))[643], 0);
+  });
+
   test('count is capped at 24', () {
     final f = packGlassUniforms(
       frame(List.generate(30, (i) => s(Rect.fromLTWH(i * 10.0, 0, 5, 5)))),

@@ -9,7 +9,9 @@ uniform vec2 uSize;     // set by the engine: the backdrop, physical px
 uniform vec4 uBox;      // the glyph image's origin and size, physical px
 uniform vec4 uTone;     // kind (w): 0 label (x lightness gain, y reference
                         // lightness, z chroma gain), 1 tint (x gain, y
-                        // reference), 2 pill (x scale, y gamma, z lift)
+                        // reference), 2 pill (x scale, y gamma, z lift),
+                        // 3 tint moved by one lightness (x gain, y
+                        // reference, z weight of the brightest channel)
 uniform sampler2D uTexture;
 uniform sampler2D uGlyphs;
 
@@ -36,22 +38,24 @@ void main() {
   }
   if (g.a <= 0.0) {
     fragColor = c;
-    return;
+  } else {
+    vec3 gc = g.rgb / g.a;
+    vec3 bc = c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
+    if (uTone.w > 2.5) {
+      float l = mix(lum(bc), max(bc.r, max(bc.g, bc.b)), uTone.z);
+      vec3 t = clamp(gc + vec3(uTone.x * (l - uTone.y)), 0.0, 1.0);
+      fragColor = mix(c, vec4(t, 1.0), g.a);
+    } else if (uTone.w > 1.5) {
+      vec3 p = clamp(uTone.x * pow(bc, vec3(uTone.y)) + vec3(uTone.z), 0.0, 1.0);
+      fragColor = mix(c, vec4(p, 1.0), g.a);
+    } else if (uTone.w > 0.5) {
+      vec3 t = clamp(gc + uTone.x * (bc - vec3(uTone.y)), 0.0, 1.0);
+      fragColor = mix(c, vec4(t, 1.0), g.a);
+    } else {
+      float lb = lum(bc);
+      float l = lum(gc) + uTone.x * (lb - uTone.y);
+      vec3 v = clamp(vec3(l) + uTone.z * (bc - vec3(lb)), 0.0, 1.0);
+      fragColor = mix(c, vec4(v, 1.0), g.a);
+    }
   }
-  vec3 gc = g.rgb / g.a;
-  vec3 bc = c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
-  if (uTone.w > 1.5) {
-    vec3 p = clamp(uTone.x * pow(bc, vec3(uTone.y)) + vec3(uTone.z), 0.0, 1.0);
-    fragColor = mix(c, vec4(p, 1.0), g.a);
-    return;
-  }
-  if (uTone.w > 0.5) {
-    vec3 t = clamp(gc + uTone.x * (bc - vec3(uTone.y)), 0.0, 1.0);
-    fragColor = mix(c, vec4(t, 1.0), g.a);
-    return;
-  }
-  float lb = lum(bc);
-  float l = lum(gc) + uTone.x * (lb - uTone.y);
-  vec3 v = clamp(vec3(l) + uTone.z * (bc - vec3(lb)), 0.0, 1.0);
-  fragColor = mix(c, vec4(v, 1.0), g.a);
 }

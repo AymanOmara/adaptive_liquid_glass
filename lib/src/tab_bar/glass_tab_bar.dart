@@ -48,6 +48,7 @@ import 'native_system_tab_bar.dart';
 import 'rim_fade.dart';
 import 'tab_bar_edge_to_edge.dart';
 import 'tab_bar_fill_scope.dart';
+import 'tab_bar_ios27.dart';
 import 'tab_bar_metrics.dart';
 import 'tab_bar_minimize_controller.dart';
 import 'tab_bar_minimize_scope.dart';
@@ -926,7 +927,7 @@ class _GlassTabBarState extends State<GlassTabBar>
           // The circle is the bar's material (UIKit draws both), with the
           // bar's shadow in shader mode.
           CustomPaint(
-            painter: _searchShader(context) ? const BarShadow() : null,
+            painter: _searchShader(context) ? BarShadow.of(context) : null,
             child: withTabBarGlass(
               context,
               GlassSearchTabButton(
@@ -1126,7 +1127,7 @@ class _GlassTabBarState extends State<GlassTabBar>
         constraints.constrainWidth(nativeWidth) == nativeWidth &&
         constraints.constrainHeight(widget.height) == widget.height &&
         environment.platform == TargetPlatform.iOS &&
-        environment.iosMajorVersion == 26 &&
+        (environment.iosMajorVersion ?? 0) >= 26 &&
         nativeItems != null &&
         nativeItems.length >= 2 &&
         nativeItems.length <= 4 &&
@@ -1166,7 +1167,7 @@ class _GlassTabBarState extends State<GlassTabBar>
 
   Widget _flutterGlassBarBody(BuildContext context) {
     final selected = CupertinoDynamicColor.resolve(
-      widget.tint ?? GlassColors.tabBarSelected,
+      widget.tint ?? TabBarIos27.selected,
       context,
     );
     final indicator = CupertinoDynamicColor.resolve(
@@ -1285,7 +1286,7 @@ class _GlassTabBarState extends State<GlassTabBar>
             Positioned.fromRect(
               rect: glass,
               child: CustomPaint(
-                painter: _shaderBar ? const BarShadow() : null,
+                painter: _shaderBar ? BarShadow.of(context) : null,
                 child: withTabBarGlass(
                   context,
                   // The circle keeps the bar's material, not a smaller
@@ -1435,7 +1436,7 @@ class _GlassTabBarState extends State<GlassTabBar>
             top: -growY,
             bottom: -growY,
             child: CustomPaint(
-              painter: _shaderBar ? const BarShadow() : null,
+              painter: _shaderBar ? BarShadow.of(context) : null,
               child: withTabBarGlass(
                 context,
                 light: _light.value,
@@ -1759,14 +1760,16 @@ class _GlassTabBarState extends State<GlassTabBar>
     if (_nativeBar) {
       final dark = GlassGroupScope.brightnessOf(context) == Brightness.dark;
       return GlassContentFill(
-        style: dark
+        style: dark && !TabBarIos27.active
             ? TabBarMetrics.nativePillStyleDark
             : TabBarMetrics.nativePillStyle,
         opacity:
             opacity *
-            (dark
-                ? TabBarMetrics.nativePillOpacityDark
-                : TabBarMetrics.nativePillOpacity),
+            switch ((dark, TabBarIos27.active)) {
+              (true, true) => TabBarIos27.nativePillOpacityDark,
+              (true, false) => TabBarMetrics.nativePillOpacityDark,
+              (false, _) => TabBarMetrics.nativePillOpacity,
+            },
       );
     }
     if (!_shaderBar) return plain;
@@ -1856,7 +1859,9 @@ class _GlassTabBarState extends State<GlassTabBar>
                                     ? TabBarMetrics.nativeLabelVibrancyLevelDark
                                     : TabBarMetrics.nativeLabelVibrancyLevel)
                               : dark
-                              ? TabBarMetrics.tintVibrancyReferenceDark
+                              ? (TabBarIos27.active
+                                    ? TabBarIos27.tintReferenceDark
+                                    : TabBarMetrics.tintVibrancyReferenceDark)
                               : TabBarMetrics.tintVibrancyReference,
                           child: VibrantBlend(
                             enabled:
@@ -1936,8 +1941,8 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// light over dark (GlassForeground's sampled brightness).
   static Color _labelColor(BuildContext context) =>
       GlassForeground.backgroundBrightnessOf(context) == Brightness.light
-      ? GlassColors.tabBarLabel.color
-      : GlassColors.tabBarLabel.darkColor;
+      ? TabBarIos27.label.color
+      : TabBarIos27.label.darkColor;
 
   /// iOS magnifies each tab under the lens about its own centre, so a tab
   /// at the lens's rim stays in view.

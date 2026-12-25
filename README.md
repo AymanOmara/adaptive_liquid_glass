@@ -50,8 +50,8 @@ on Medium.
 | Android 7.0 (API 24) and later | Material 3 surfaces and widgets, or shader glass if you [opt in](#the-ios-look-on-android) |
 | Web, macOS, Windows, Linux | The Material 3 path, as on Android, with no native code. `pickGlassPhotos` and SF Symbol images stay iOS and Android only |
 
-Built and measured on iOS 26.4 (iPhone 17 Pro simulator). iOS 27 has not
-been tested yet. Requires Flutter 3.47 or later.
+Built and measured on iOS 26.4 (iPhone 17 Pro simulator). On iOS 27
+only the tab bar, native and drawn, has been matched. Requires Flutter 3.47 or later.
 
 ## How close it is to SwiftUI
 

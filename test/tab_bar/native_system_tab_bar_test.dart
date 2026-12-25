@@ -608,6 +608,7 @@ void main() {
 
   for (final customization in [
     'stock',
+    'ios-27',
     'dot-badge',
     'custom-height',
     'search',
@@ -619,9 +620,9 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       GlassProgram.instance.debugReset(skipLoad: true);
-      GlassPlatform.instance.debugEnvironment = const GlassEnvironment(
+      GlassPlatform.instance.debugEnvironment = GlassEnvironment(
         platform: TargetPlatform.iOS,
-        iosMajorVersion: 26,
+        iosMajorVersion: customization == 'ios-27' ? 27 : 26,
         reduceTransparency: false,
         shaderSupported: true,
       );
@@ -684,7 +685,7 @@ void main() {
       await t.pumpAndSettle();
       expect(
         find.byType(NativeSystemTabBar),
-        customization == 'stock' || customization == 'dot-badge'
+        const {'stock', 'ios-27', 'dot-badge'}.contains(customization)
             ? findsOneWidget
             : findsNothing,
       );

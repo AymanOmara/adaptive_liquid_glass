@@ -49,6 +49,7 @@ class GlassVariantConstants {
     this.glowStrength = 0.25,
     this.pressLift = 0,
     this.postBlurShare = 0,
+    this.pageShare = 0,
     this.normalRadiusScale = 1,
     this.lensEdge = 0,
     this.lensEdgeDecay = 0.6,
@@ -166,6 +167,7 @@ class GlassVariantConstants {
     glowStrength: GlassJson.number(j, 'glowStrength', base.glowStrength),
     pressLift: GlassJson.number(j, 'pressLift', base.pressLift),
     postBlurShare: GlassJson.number(j, 'postBlurShare', base.postBlurShare),
+    pageShare: GlassJson.number(j, 'pageShare', base.pageShare),
     normalRadiusScale: GlassJson.number(
       j,
       'normalRadiusScale',
@@ -397,6 +399,11 @@ class GlassVariantConstants {
   /// through the lens, so the refracted band is blurred like SwiftUI's.
   final double postBlurShare;
 
+  /// Share of the page behind the glass that shows through it untouched,
+  /// in place of that share of the glass (0..1): iOS 27's tab bar keeps a
+  /// faint sharp copy of the page over its frost. 0 disables it.
+  final double pageShare;
+
   /// Lens normals follow a rounder outline: each corner radius × this,
   /// capped at half the shorter side (Task 17d, measured: 1.5–1.6 on
   /// SwiftUI rects). 1 uses the outline itself; capsules and circles are
@@ -540,6 +547,7 @@ class GlassVariantConstants {
     'glowStrength': glowStrength,
     'pressLift': pressLift,
     'postBlurShare': postBlurShare,
+    'pageShare': pageShare,
     'normalRadiusScale': normalRadiusScale,
     'lensEdge': lensEdge,
     'lensEdgeDecay': lensEdgeDecay,
