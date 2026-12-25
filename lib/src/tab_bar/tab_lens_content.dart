@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 
 import 'tab_lens.dart';
 import 'tab_lens_program.dart';
+import 'vibrancy_kind.dart';
+import 'vibrant_blend.dart';
 
 /// The tab lens's content: [child] (the tinted tabs, unclipped) refracted
 /// with the lens's displacement and clipped to [lens], drawn over the lens
@@ -18,6 +20,8 @@ class TabLensContent extends StatelessWidget {
     required this.lens,
     this.dispersion = tabLensContentDispersion,
     this.motion = 0,
+    this.vibrant = false,
+    this.dark = false,
     required this.fallback,
     required this.child,
   });
@@ -35,6 +39,13 @@ class TabLensContent extends StatelessWidget {
   /// Horizontal motion blur length (logical px): the lens's travel over
   /// a frame's exposure.
   final double motion;
+
+  /// Whether the tabs' tint follows the lens glass behind it, as the
+  /// selected tab's does at rest on iOS 27 (see [VibrantBlend]).
+  final bool vibrant;
+
+  /// Whether that glass is dark.
+  final bool dark;
 
   /// Shown until the shader is available.
   final Widget fallback;
@@ -67,10 +78,17 @@ class TabLensContent extends StatelessWidget {
             ..setFloat(15, tabLensContentBlur)
             ..setFloat(16, motion);
           return IgnorePointer(
-            child: ImageFiltered(
-              imageFilter: ui.ImageFilter.shader(shader),
-              child: SizedBox.fromSize(size: box, child: child),
-            ),
+            child: vibrant
+                ? VibrantBlend(
+                    kind: VibrancyKind.tint,
+                    dark: dark,
+                    filter: ui.ImageFilter.shader(shader),
+                    child: SizedBox.fromSize(size: box, child: child),
+                  )
+                : ImageFiltered(
+                    imageFilter: ui.ImageFilter.shader(shader),
+                    child: SizedBox.fromSize(size: box, child: child),
+                  ),
           );
         },
       );

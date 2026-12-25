@@ -168,14 +168,27 @@ Widget withTabLens(
   final theme = LiquidGlassTheme.of(context);
   return LiquidGlassTheme(
     data: theme.copyWith(
+      lightAngle: TabBarIos27.active ? TabBarIos27.lightAngle : null,
       constants: theme.constants.copyWith(
-        clear: _inset(_bent(tabLensLight, bend), overhang),
-        clearDark: _inset(_bent(tabLensDark, bend), overhang),
+        clear: _inset(
+          _bent(_ios27(tabLensLight, TabBarIos27.lensLight), bend),
+          overhang,
+        ),
+        clearDark: _inset(
+          _bent(_ios27(tabLensDark, TabBarIos27.lensDark), bend),
+          overhang,
+        ),
       ),
     ),
     child: child,
   );
 }
+
+/// [c] with [overrides] where the device's own tab bar has the iOS 27 look.
+GlassVariantConstants _ios27(
+  GlassVariantConstants c,
+  Map<String, Object?> overrides,
+) => TabBarIos27.active ? GlassVariantConstants.fromJson(overrides, c) : c;
 
 /// [c] refracting only the bar under a lens overhanging it by [overhang],
 /// and [tabLensBackdropReach] beyond it.
@@ -195,6 +208,7 @@ GlassVariantConstants _bent(GlassVariantConstants c, double bend) => bend >= 1
         'dispersion': c.dispersion * bend,
         'dispersionTangent': c.dispersionTangent * bend,
         'rimMix': c.rimMix * bend,
+        'rimIntensity': c.rimIntensity * bend,
       }, c);
 
 /// Overrides on regular glass for the tab bar itself, fitted to iOS 26.4's

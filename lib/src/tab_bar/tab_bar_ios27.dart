@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../core/glass_colors.dart';
+import '../core/glass_variant_constants.dart';
 import '../platform/glass_platform.dart';
 
 /// The drawn tab bar's iOS 27 look, fitted to SwiftUI's `TabView` on iOS
@@ -146,4 +147,47 @@ abstract final class TabBarIos27 {
   /// (`TabBarMetrics.nativePillStyle`): 22 levels on a black page, up to 31
   /// over greys. In light mode iOS 26's 0.072 still matches a white page.
   static const double nativePillOpacityDark = 0.09;
+
+  /// The held lens over the pill (`TabBarMetrics.lensGrowX`): 116.6 by 74
+  /// pt, still a plain capsule.
+  static const double lensGrowX = 22.2;
+
+  /// See [lensGrowX].
+  static const double lensGrowY = 19.9;
+
+  static const _lens = <String, Object?>{
+    // The band is as wide at the round ends as above and below the bar.
+    'lensVertical': 0.0,
+    'lensEllipse': 0.0,
+    // A thin light line above and below only (lit from [lightAngle]), inside
+    // the dark one ([lensOutline]).
+    'rimMix': 0.0,
+    'rimIntensity': 0.3,
+    'rimBack': 1.0,
+    'rimWidth': 1.6,
+    'dispersion': 0.1,
+    'dispersionTangent': -1.0,
+    'dim': 0.0,
+  };
+
+  /// On top of iOS 26's lens (`tabLensLight`).
+  static const lensLight = _lens;
+
+  /// On top of iOS 26's dark lens (`tabLensDark`).
+  static const lensDark = <String, Object?>{
+    ..._lens,
+    'toneKnots': GlassVariantConstants.identityToneKnots,
+  };
+
+  /// The dark line around the held lens. See BarShadow.
+  static const double lensOutline = 0.2;
+
+  /// See [lensOutline].
+  static const double lensOutlineEnds = 0.1;
+
+  /// [lensOutline] in dark mode, the same all round.
+  static const double lensOutlineDark = 0.6;
+
+  /// The light lens's shadow (`TabBarMetrics.lensShadowOpacity`).
+  static const double lensShadowOpacity = 0.05;
 }

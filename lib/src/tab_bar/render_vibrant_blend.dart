@@ -18,6 +18,7 @@ class RenderVibrantBlend extends RenderProxyBox {
     required this._dark,
     required this._kind,
     required this._devicePixelRatio,
+    this._filter,
   });
 
   bool _enabled;
@@ -48,6 +49,17 @@ class RenderVibrantBlend extends RenderProxyBox {
   set kind(VibrancyKind value) {
     if (value == _kind) return;
     _kind = value;
+    markNeedsPaint();
+  }
+
+  ui.ImageFilter? _filter;
+
+  /// See [VibrantBlend.filter].
+  ui.ImageFilter? get filter => _filter;
+  set filter(ui.ImageFilter? value) {
+    if (value == _filter) return;
+    if ((value == null) != (_filter == null)) markNeedsCompositingBitsUpdate();
+    _filter = value;
     markNeedsPaint();
   }
 
@@ -136,7 +148,8 @@ class RenderVibrantBlend extends RenderProxyBox {
   }
 
   @override
-  bool get alwaysNeedsCompositing => _enabled && _program != null;
+  bool get alwaysNeedsCompositing =>
+      _filter != null || (_enabled && _program != null);
 
   @override
   void dispose() {
@@ -155,7 +168,31 @@ class RenderVibrantBlend extends RenderProxyBox {
     _hidden.layer = null;
     _clip.layer = null;
     _backdrop.layer = null;
-    super.paint(context, offset);
+    final filter = _filter;
+    if (filter == null) {
+      super.paint(context, offset);
+    } else {
+      context.pushLayer(
+        ImageFilterLayer(imageFilter: filter),
+        super.paint,
+        offset,
+      );
+    }
+  }
+
+  // Glyphs overhang their slots (the icon, the label's descenders). A
+  // filter's child has that room already: the filter reads its box.
+  double get _pad => _filter == null ? size.shortestSide : 0;
+
+  /// Where the glyph image lies on screen, in physical pixels: scaled with
+  /// this box, as the held bar grows its tabs.
+  @visibleForTesting
+  Rect get glyphBoxOnScreen {
+    final box = (Offset.zero & size).inflate(_pad);
+    return Rect.fromPoints(
+      localToGlobal(box.topLeft) * _devicePixelRatio,
+      localToGlobal(box.bottomRight) * _devicePixelRatio,
+    );
   }
 
   @override
@@ -172,14 +209,16 @@ class RenderVibrantBlend extends RenderProxyBox {
       _plain(context, offset);
       return;
     }
-    // Glyphs overhang their slots (the icon, the label's descenders).
-    final pad = size.shortestSide;
+    final pad = _pad;
     final bounds = (offset & size).inflate(pad);
     final dpr = _devicePixelRatio;
     // The glyphs, painted into a hidden layer and rasterised.
     var image = _image;
     if (image == null || _stale || _imageSize != size) {
-      final glyphs = _glyphs.layer = OffsetLayer();
+      final filter = _filter;
+      final glyphs = _glyphs.layer = filter == null
+          ? OffsetLayer()
+          : ImageFilterLayer(imageFilter: filter);
       _hidden.layer = context.pushOpacity(offset, 0, (context, offset) {
         context.pushLayer(
           glyphs,
@@ -197,18 +236,26 @@ class RenderVibrantBlend extends RenderProxyBox {
       _imageSize = size;
       _stale = false;
     }
-    final origin = localToGlobal(Offset(-pad, -pad)) * dpr;
+    final box = glyphBoxOnScreen;
     final (a, b, c, kind) = vibrancyTone(_kind, dark: _dark);
     final shader = _shader.of(program)
-      ..setFloat(2, origin.dx)
-      ..setFloat(3, origin.dy)
-      ..setFloat(4, bounds.width * dpr)
-      ..setFloat(5, bounds.height * dpr)
+      ..setFloat(2, box.left)
+      ..setFloat(3, box.top)
+      ..setFloat(4, box.width)
+      ..setFloat(5, box.height)
       ..setFloat(6, a)
       ..setFloat(7, b)
       ..setFloat(8, c)
       ..setFloat(9, kind)
-      ..setImageSampler(1, image);
+      // Scaled glyphs are smoothed, not rasterised again: the bar grows
+      // over many frames.
+      ..setImageSampler(
+        1,
+        image,
+        filterQuality: (box.width - bounds.width * dpr).abs() < 0.5
+            ? FilterQuality.none
+            : FilterQuality.low,
+      );
     final backdrop = _backdrop.layer ??= BackdropFilterLayer();
     backdrop.filter = ui.ImageFilter.shader(shader);
     _clip.layer = context.pushClipRect(

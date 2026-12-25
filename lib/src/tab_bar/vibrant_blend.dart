@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 
 import '../group/scroll_chain.dart';
@@ -18,6 +20,7 @@ class VibrantBlend extends SingleChildRenderObjectWidget {
     this.enabled = true,
     this.dark = false,
     this.kind = VibrancyKind.label,
+    this.filter,
     super.child,
   });
 
@@ -30,6 +33,11 @@ class VibrantBlend extends SingleChildRenderObjectWidget {
 
   /// Whether the glass is dark (iOS's dark vibrancy).
   final bool dark;
+
+  /// Applied to [child] before it is blended (or painted normally); [child]
+  /// must hold all it draws within its own box. An `ImageFiltered` child
+  /// would need compositing, and so not be blended.
+  final ui.ImageFilter? filter;
 
   /// What moves the blend on screen without repainting it: the enclosing
   /// scroll positions and the route's animations.
@@ -49,6 +57,7 @@ class VibrantBlend extends SingleChildRenderObjectWidget {
       enabled: enabled,
       dark: dark,
       kind: kind,
+      filter: filter,
       devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
     )..motion = _motionOf(context);
   }
@@ -64,6 +73,7 @@ class VibrantBlend extends SingleChildRenderObjectWidget {
       ..motion = _motionOf(context)
       ..dark = dark
       ..kind = kind
+      ..filter = filter
       ..devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
   }
 }

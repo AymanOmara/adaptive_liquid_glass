@@ -31,7 +31,26 @@ class BarShadow extends CustomPainter {
     );
   }
 
-  /// The shadow's strength; 0 draws nothing.
+  /// The held lens's shadow and, with [ios27], its dark outline.
+  factory BarShadow.lens({required bool dark, required bool ios27}) =>
+      BarShadow(
+        // Only the light lens casts a shadow.
+        opacity: dark
+            ? 0
+            : ios27
+            ? TabBarIos27.lensShadowOpacity
+            : TabBarMetrics.lensShadowOpacity,
+        offset: TabBarMetrics.lensShadowOffset,
+        sigma: TabBarMetrics.lensShadowSigma,
+        outline: !ios27
+            ? 0
+            : dark
+            ? TabBarIos27.lensOutlineDark
+            : TabBarIos27.lensOutline,
+        outlineEnds: ios27 && !dark ? TabBarIos27.lensOutlineEnds : 0,
+      );
+
+  /// The shadow's strength; 0 draws none.
   final double opacity;
 
   /// The shadow's shift from the glass, downwards.
@@ -49,7 +68,8 @@ class BarShadow extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (opacity <= 0) return;
+    final outlined = outline > 0 || outlineEnds > 0;
+    if (opacity <= 0 && !outlined) return;
     final stadium = RRect.fromRectAndRadius(
       Offset.zero & size,
       Radius.circular(size.shortestSide / 2),
@@ -65,13 +85,15 @@ class BarShadow extends CustomPainter {
         Path()..addRRect(stadium),
       ),
     );
-    canvas.drawRRect(
-      stadium.shift(offset),
-      Paint()
-        ..color = GlassColors.tabBarShadow.withValues(alpha: opacity)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
-    );
-    if (outline > 0 || outlineEnds > 0) _paintOutline(canvas, stadium);
+    if (opacity > 0) {
+      canvas.drawRRect(
+        stadium.shift(offset),
+        Paint()
+          ..color = GlassColors.tabBarShadow.withValues(alpha: opacity)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
+      );
+    }
+    if (outlined) _paintOutline(canvas, stadium);
     canvas.restore();
   }
 

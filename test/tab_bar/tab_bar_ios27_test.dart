@@ -1,5 +1,6 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_colors.dart';
+import 'package:adaptive_liquid_glass/src/core/glass_constants.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_variant_constants.dart';
 import 'package:adaptive_liquid_glass/src/group/glass_content_fill.dart';
 import 'package:adaptive_liquid_glass/src/group/glass_content_glyphs.dart';
@@ -121,6 +122,60 @@ void main() {
     expect(_shadow(t).outline, 0);
     expect(_shadow(t).outlineEnds, greaterThan(0));
   }, variant: _ios);
+
+  /// The held lens's glass, light and dark.
+  Future<(GlassVariantConstants, GlassVariantConstants)> lens(
+    WidgetTester t, {
+    double bend = 1,
+  }) async {
+    late GlassConstants found;
+    await t.pumpWidget(
+      Builder(
+        builder: (context) => withTabLens(
+          context,
+          Builder(
+            builder: (context) {
+              found = LiquidGlassTheme.of(context).constants;
+              return const SizedBox();
+            },
+          ),
+          bend: bend,
+        ),
+      ),
+    );
+    return (found.clear, found.clearDark);
+  }
+
+  testWidgets('iOS 27: the held lens has an even band and a rim', (t) async {
+    env(ios: 27);
+    final (light, dark) = await lens(t);
+    for (final c in [light, dark]) {
+      expect(c.lensVertical, 0);
+      expect(c.lensEllipse, 0);
+      expect(c.rimIntensity, 0.3);
+    }
+    expect(dark.toneKnots, GlassVariantConstants.identityToneKnots);
+    // The rim goes with the bend as the lens settles.
+    expect((await lens(t, bend: 0)).$1.rimIntensity, 0);
+  }, variant: _ios);
+
+  testWidgets('iOS 26 keeps its held lens', (t) async {
+    env(ios: 26);
+    final (light, dark) = await lens(t);
+    expect(light.lensVertical, tabLensLight.lensVertical);
+    expect(light.rimIntensity, tabLensLight.rimIntensity);
+    expect(dark.toneKnots, tabLensDark.toneKnots);
+  }, variant: _ios);
+
+  test('only the iOS 27 lens has a dark outline', () {
+    for (final dark in [false, true]) {
+      final now = BarShadow.lens(dark: dark, ios27: true);
+      final before = BarShadow.lens(dark: dark, ios27: false);
+      expect(now.outline, greaterThan(0));
+      expect((before.outline, before.outlineEnds), (0, 0));
+      expect(before.opacity, dark ? 0 : TabBarMetrics.lensShadowOpacity);
+    }
+  });
 
   /// The dark bar's glass at [light] (0 at rest, 1 held).
   Future<GlassVariantConstants> dark(WidgetTester t, double light) async {

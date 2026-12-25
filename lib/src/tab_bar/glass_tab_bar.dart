@@ -1378,13 +1378,19 @@ class _GlassTabBarState extends State<GlassTabBar>
     final wobble = _wobble.value * t;
     // 0 held, 1 dragged (the bar's light goes from 1 to 2).
     final dragged = (_light.value - 1).clamp(0.0, 1.0);
+    final ios27Lens = _shaderBar && TabBarIos27.active;
+    final lensDark = GlassGroupScope.brightnessOf(context) == Brightness.dark;
+    final lensGrowX = ios27Lens
+        ? TabBarIos27.lensGrowX
+        : TabBarMetrics.lensGrowX;
     final lensGrowY =
-        TabBarMetrics.lensGrowY - TabBarMetrics.lensDragDropY * dragged;
+        (ios27Lens ? TabBarIos27.lensGrowY : TabBarMetrics.lensGrowY) -
+        TabBarMetrics.lensDragDropY * dragged;
     final lens = Rect.fromCenter(
       center: Offset(x, _contentHeight / 2),
       width:
           _pillWidth +
-          TabBarMetrics.lensGrowX * p -
+          lensGrowX * p -
           TabBarMetrics.lensTravelNarrow * _travelling * t,
       height: _contentHeight + lensGrowY * p + wobble * 2,
     );
@@ -1530,23 +1536,19 @@ class _GlassTabBarState extends State<GlassTabBar>
               ),
             ),
           ),
-          // iOS's light tab lens casts a shadow; UIKit's clear glass none,
-          // and the shader's, full at the outline, read too dark beside it.
-          if (lensShown &&
-              GlassGroupScope.brightnessOf(context) != Brightness.dark)
+          // iOS's light tab lens casts a shadow, and iOS 27's has a dark
+          // outline; UIKit's clear glass has neither, and the shader's
+          // shadow, full at the outline, read too dark beside it.
+          if (lensShown && (!lensDark || ios27Lens))
             Positioned.fromRect(
               rect: lens.shift(
                 const Offset(TabBarMetrics.inset, TabBarMetrics.inset),
               ),
               child: GlassLayerContent(
                 enabled: _shaderBar,
-                child: const IgnorePointer(
+                child: IgnorePointer(
                   child: CustomPaint(
-                    painter: BarShadow(
-                      opacity: TabBarMetrics.lensShadowOpacity,
-                      offset: TabBarMetrics.lensShadowOffset,
-                      sigma: TabBarMetrics.lensShadowSigma,
-                    ),
+                    painter: BarShadow.lens(dark: lensDark, ios27: ios27Lens),
                   ),
                 ),
               ),
@@ -1631,6 +1633,8 @@ class _GlassTabBarState extends State<GlassTabBar>
                   ),
                   lens: lens.shift(Offset(_lensPad - lean, _lensPad)),
                   motion: _motionBlur,
+                  vibrant: ios27Lens,
+                  dark: lensDark,
                   fallback: const SizedBox.shrink(),
                   child: ColoredBox(
                     // Keeps the filter's layer the size of the box.
