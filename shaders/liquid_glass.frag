@@ -49,7 +49,7 @@ uniform vec4 uBlur[24];    // extra sigma x px, extra sigma y px, taps, page sha
 // where R.w is set: 9 tone knots, saturation, luma-keyed tone mix, ambient
 // lift, fill rgb, fill opacity.
 uniform vec4 uSmall[8];
-uniform vec4 uScreen;    // screen width, height px, -, -
+uniform vec4 uScreen;    // screen width, height px, edge softness px (regular, clear)
 // uTexture is the backdrop already blurred by ImageFilter.blur (composed
 // before this shader). FlutterFragCoord is screen-global; uSize is the
 // blurred input's size, which may exceed the screen on the right/bottom, so
@@ -100,8 +100,8 @@ float shapeOf(vec2 p, vec4 rc, vec4 info, float rs, float zf) {
   vec2 hs = rc.zw * 0.5;
   float hm = min(hs.x, hs.y);
   float r = min(info.x * rs, hm);
-  float n = info.z > 0.0 ? info.z : uGlobal2.y;
-  if (info.z <= 0.0 && zf > 1.0 && r > 0.0) {
+  float n = info.z == 0.0 ? uGlobal2.y : abs(info.z);
+  if (info.z == 0.0 && zf > 1.0 && r > 0.0) {
     float zone = min(zf * r, hm);
     if (zone > r) {
       n = -1.0 / log2(clamp(1.0 - 0.29289322 * r / zone, 0.5, 0.9999));
@@ -110,7 +110,15 @@ float shapeOf(vec2 p, vec4 rc, vec4 info, float rs, float zf) {
       n = 2.0;
     }
   }
-  return sdSuperellipseBox(p - (rc.xy + hs), hs, r, n);
+  vec2 o = p - (rc.xy + hs);
+  float d = sdSuperellipseBox(o, hs, r, n);
+  if (info.z < 0.0 && r > 0.0) {
+    // iOS 27's capsule: see CapsuleEase, which draws the same outline.
+    float s = clamp((abs(o.x) - hs.x) / r + 1.53, 0.0, 1.0);
+    float room = clamp((hs.x - r) / (0.53 * r), 0.0, 1.0);
+    d += 0.1025 * r * room * s * s * (1.0 - s);
+  }
+  return d;
 }
 
 float smin(float a, float b, float k) {
@@ -304,11 +312,12 @@ void main() {
       vec4 P = mix(uVar[30], uVar[31], clearMix);
       float hc = uGlobal2.z;
 
-      float inside = 1.0 - smoothstep(-0.75, 0.75, d);
+      float soft = mix(uScreen.z, uScreen.w, clearMix);
+      float inside = 1.0 - smoothstep(-soft, soft, d);
 
       // Shadow outside the shape; full strength at the edge (max(d, 0)). It is
       // black at alpha `sh` over the untouched backdrop, and is also kept under
-      // the anti-aliased edge (|d| < 0.75) so no bright ring appears there.
+      // the anti-aliased edge (|d| < soft) so no bright ring appears there.
       float sr = max(C.x * 0.5, 1.0);
       // Moved down by P.w px: the shape's distance one offset up.
       float dSh = d;

@@ -649,9 +649,14 @@ void main() {
     ]);
   });
 
-  test('the screen bounds the backdrop samples', () {
+  test('the screen size and the edge softness are packed', () {
     final shapes = [s(const Rect.fromLTWH(0, 0, 9, 9))];
-    expect(packGlassUniforms(frame(shapes)).sublist(768), [1e9, 1e9, 0, 0]);
+    expect(packGlassUniforms(frame(shapes)).sublist(768), [
+      1e9,
+      1e9,
+      0.75,
+      0.75,
+    ]);
     expect(
       packGlassUniforms(
         GlassFrameUniforms(
@@ -663,7 +668,7 @@ void main() {
           screen: const Size(1206, 2622),
         ),
       ).sublist(768),
-      [1206, 2622, 0, 0],
+      [1206, 2622, 0.75, 0.75],
     );
   });
 }

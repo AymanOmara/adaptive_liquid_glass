@@ -286,7 +286,10 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// The lens settling into the pill, with the bar shrinking back.
   void _settle([SpringDescription? spring]) {
     _lensUp = false;
-    _springPress(spring ?? TabBarMetrics.release, 0);
+    _springPress(
+      _ios27Lens ? TabBarIos27.release : spring ?? TabBarMetrics.release,
+      0,
+    );
     _springGrow(0);
   }
 
@@ -353,6 +356,15 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// Whether the bar's glass is drawn by the shader, which then needs the
   /// bar's own shadow (BarShadow); UIKit draws native glass's.
   bool _shaderBar = false;
+
+  /// Whether the lens looks and moves as on iOS 27.
+  bool get _ios27Lens => _shaderBar && TabBarIos27.active;
+
+  SpringDescription get _travel =>
+      _ios27Lens ? TabBarIos27.travel : TabBarMetrics.travel;
+
+  /// The speed (pt/s) the lens has got used to ([TabBarIos27.squashMemory]).
+  double _usualSpeed = 0;
 
   /// Whether the bar resolves to native iOS glass.
   bool _nativeBar = false;
@@ -520,6 +532,11 @@ class _GlassTabBarState extends State<GlassTabBar>
       return;
     }
     final velocity = _xVelocity;
+    if (_ios27Lens) {
+      _lastVelocity = velocity;
+      _stepSquash(dt, velocity.abs() * _itemWidth);
+      return;
+    }
     // Only a dragged lens wobbles: SwiftUI's TabView (iOS 26.4) keeps a
     // lens travelling to a pressed tab at its height (Kept's wobble was
     // measured dragging).
@@ -548,6 +565,41 @@ class _GlassTabBarState extends State<GlassTabBar>
       _wobbleVelocity = 0;
       _wobbleTicker.stop();
     }
+  }
+
+  /// Integrates the iOS 27 lens's stretch from its [speed] (pt/s) into
+  /// [_wobble], as a share of its width ([TabBarIos27.squashGain]).
+  void _stepSquash(double dt, double speed) {
+    final spring = TabBarIos27.squash;
+    final k = spring.stiffness / spring.mass;
+    final c = spring.damping / spring.mass;
+    const steps = 4;
+    final h = dt / steps;
+    var y = _wobble.value;
+    for (var i = 0; i < steps; i++) {
+      _usualSpeed += (speed - _usualSpeed) * h / TabBarIos27.squashMemory;
+      final stretch = TabBarIos27.squashGain * (speed - _usualSpeed);
+      // Eases into its limit.
+      final target =
+          TabBarIos27.squashMax * _tanh(stretch / TabBarIos27.squashMax);
+      _wobbleVelocity += (k * (target - y) - c * _wobbleVelocity) * h;
+      y += _wobbleVelocity * h;
+    }
+    _wobble.value = y;
+    if (!_held &&
+        !_xMoving &&
+        y.abs() < 0.001 &&
+        _wobbleVelocity.abs() < 0.001) {
+      _wobble.value = 0;
+      _wobbleVelocity = 0;
+      _usualSpeed = 0;
+      _wobbleTicker.stop();
+    }
+  }
+
+  static double _tanh(double x) {
+    final e = math.exp(2 * x);
+    return (e - 1) / (e + 1);
   }
 
   void _startWobble() {
@@ -687,9 +739,17 @@ class _GlassTabBarState extends State<GlassTabBar>
     // settles and lifts again (iOS 26.4).
     final target = _lensTarget(_finger);
     final travels = (target - _x.value).abs() > 0.5 && !_reduceMotion;
-    _springPress(travels ? TabBarMetrics.pop : TabBarMetrics.press, 1);
-    _springX(TabBarMetrics.travel, target);
-    if (travels) {
+    final ios27 = _ios27Lens;
+    _springPress(
+      ios27
+          ? TabBarIos27.press
+          : travels
+          ? TabBarMetrics.pop
+          : TabBarMetrics.press,
+      1,
+    );
+    _springX(_travel, target);
+    if (travels && !ios27) {
       _reliftAt = target;
       _x.addListener(_reliftOnArrival);
     }
@@ -749,10 +809,7 @@ class _GlassTabBarState extends State<GlassTabBar>
       slot = _slot(index);
     }
     final travelling = (_x.value - slot).abs() > 0.15;
-    _springX(
-      travelling ? TabBarMetrics.travel : TabBarMetrics.slide,
-      slot.toDouble(),
-    );
+    _springX(travelling ? _travel : TabBarMetrics.slide, slot.toDouble());
     if (travelling && !_reduceMotion && _holdTimer == null) {
       // iOS keeps a held lens until it arrives, then settles it into the
       // pill. A quick tap's lens settles at tapHold, still travelling.
@@ -760,7 +817,7 @@ class _GlassTabBarState extends State<GlassTabBar>
       _x.addListener(_settleOnArrival);
     } else if (_holdTimer != null) {
       // A quick tap's travelling lens lifts less than a held one.
-      if (travelling && !_reduceMotion) {
+      if (travelling && !_reduceMotion && !_ios27Lens) {
         _springPress(TabBarMetrics.pop, TabBarMetrics.tapLift);
       }
       _shrink(() {
@@ -1375,10 +1432,11 @@ class _GlassTabBarState extends State<GlassTabBar>
                   _itemWidth);
     // The wobble belongs to the held lens: it fades with it and never
     // reaches the pill.
-    final wobble = _wobble.value * t;
+    final ios27Lens = _ios27Lens;
+    final wobble = ios27Lens ? 0.0 : _wobble.value * t;
+    final squash = ios27Lens ? _wobble.value : 0.0;
     // 0 held, 1 dragged (the bar's light goes from 1 to 2).
     final dragged = (_light.value - 1).clamp(0.0, 1.0);
-    final ios27Lens = _shaderBar && TabBarIos27.active;
     final lensDark = GlassGroupScope.brightnessOf(context) == Brightness.dark;
     final lensGrowX = ios27Lens
         ? TabBarIos27.lensGrowX
@@ -1388,11 +1446,14 @@ class _GlassTabBarState extends State<GlassTabBar>
         TabBarMetrics.lensDragDropY * dragged;
     final lens = Rect.fromCenter(
       center: Offset(x, _contentHeight / 2),
-      width:
-          _pillWidth +
-          lensGrowX * p -
-          TabBarMetrics.lensTravelNarrow * _travelling * t,
-      height: _contentHeight + lensGrowY * p + wobble * 2,
+      width: ios27Lens
+          ? (_pillWidth + lensGrowX * p) * (1 + squash)
+          : _pillWidth +
+                lensGrowX * p -
+                TabBarMetrics.lensTravelNarrow * _travelling * t,
+      height:
+          (_contentHeight + lensGrowY * p + wobble * 2) /
+          (1 + TabBarIos27.squashFlatten * squash),
     );
     // The bar grows on its own spring, not the lens's (see _grow).
     final g = _grow.value;

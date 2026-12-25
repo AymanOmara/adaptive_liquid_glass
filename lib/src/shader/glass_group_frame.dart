@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import '../group/entry_geometry.dart';
 import '../group/glass_registry.dart';
+import 'capsule_ease.dart';
 import 'glass_backdrop_config.dart';
 import 'glass_backdrop_debug_frame.dart';
 import 'glass_frame_uniforms.dart';
@@ -59,7 +60,11 @@ GlassBackdropDebugFrame? computeGroupFrame({
         variant: g.entry.glass.variant,
         tint: g.entry.glass.tintColor,
         unionId: g.entry.unionId,
-        cornerExponent: g.circularCorners ? 2.0 : null,
+        cornerExponent: !g.circularCorners
+            ? null
+            : c.of(g.entry.glass.variant, config.brightness).capsuleEase > 0
+            ? CapsuleEase.exponent
+            : 2,
         light: g.entry.press.light,
         blurSigma: composedBlurSigma(
           c.of(g.entry.glass.variant, config.brightness),

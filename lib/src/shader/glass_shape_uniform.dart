@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/glass_constants.dart';
 import '../core/glass_variant.dart';
+import 'capsule_ease.dart';
 
 /// One shape for the shader, in physical px, texture space.
 @immutable
@@ -40,7 +41,7 @@ class GlassShapeUniform {
 
   /// Superellipse exponent for this shape's corners; null uses
   /// [GlassConstants.cornerExponent]. 2 gives exact circular arcs (capsules,
-  /// circles).
+  /// circles), [CapsuleEase.exponent] iOS 27's capsule.
   final double? cornerExponent;
 
   /// Index of the shape's glass group within a shared-layer pass; shapes of

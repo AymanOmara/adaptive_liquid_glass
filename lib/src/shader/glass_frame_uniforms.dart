@@ -225,7 +225,8 @@ const int kGlassUniformFloats = kScreenAt + 4;
 /// | 544–639 | uClip[N]       | clip x0, y0, x1, y1 px                    |
 /// | 640–735 | uBlur[N]       | extra sigma x, y px, taps, page share     |
 /// | 736–767 | uSmall[8]      | regular small material, then clear's       |
-/// | 768–771 | uScreen        | screen width, height px                   |
+/// | 768–771 | uScreen        | screen width, height px, regular edge     |
+/// |         |                | softness px, then clear's                 |
 ///
 /// Per variant: A = (lens decay px, lens band px, lens strength, dispersion),
 /// B = (rim width px, rim intensity, fillOpacity, dim),
@@ -475,6 +476,11 @@ Float64List _packConstants(
       v.smallMaterial == null ? 0 : 1,
     ]);
     k += 4;
+  }
+  // The edge's softness per variant (uScreen.zw).
+  k = kScreenAt + 2;
+  for (final v in variantSets) {
+    f[k++] = v.edgeSoftness;
   }
   // Without a small material the variant's own values go in, so a merge of
   // a shape that has one with a shape that has none blends between them.

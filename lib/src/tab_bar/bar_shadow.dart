@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../core/glass_colors.dart';
 import '../group/glass_group_scope.dart';
+import '../shader/capsule_ease.dart';
 import 'tab_bar_ios27.dart';
 import 'tab_bar_metrics.dart';
 
@@ -17,6 +20,10 @@ class BarShadow extends CustomPainter {
     this.sigma = TabBarMetrics.shadowSigma,
     this.outline = 0,
     this.outlineEnds = 0,
+    this.outlineSoft = 0,
+    this.outlineSoftEnds = 0,
+    this.endsFalloff = 2,
+    this.eased = false,
   });
 
   /// The bar's shadow for this device's iOS and [context]'s appearance.
@@ -28,6 +35,12 @@ class BarShadow extends CustomPainter {
       sigma: TabBarIos27.shadowSigma,
       outline: dark ? TabBarIos27.outlineDark : TabBarIos27.outline,
       outlineEnds: dark ? TabBarIos27.outlineEndsDark : TabBarIos27.outlineEnds,
+      outlineSoft: dark ? 0 : TabBarIos27.outlineSoft,
+      outlineSoftEnds: dark
+          ? TabBarIos27.outlineSoftEndsDark
+          : TabBarIos27.outlineSoftEnds,
+      endsFalloff: TabBarIos27.outlineEndsFalloff,
+      eased: true,
     );
   }
 
@@ -66,23 +79,40 @@ class BarShadow extends CustomPainter {
   /// What the round ends add to [outline], most at their tips.
   final double outlineEnds;
 
+  /// [outline] again, in soft light: it darkens the page's mid tones and
+  /// leaves black and white as they are.
+  final double outlineSoft;
+
+  /// What the round ends add to [outlineSoft].
+  final double outlineSoftEnds;
+
+  /// How fast the ends' share fades from their tips: the power of the way
+  /// along them.
+  final double endsFalloff;
+
+  /// Whether the glass has iOS 27's capsule outline ([CapsuleEase]).
+  final bool eased;
+
+  bool get _outlined =>
+      outline > 0 || outlineEnds > 0 || outlineSoft > 0 || outlineSoftEnds > 0;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final outlined = outline > 0 || outlineEnds > 0;
-    if (opacity <= 0 && !outlined) return;
+    if (opacity <= 0 && !_outlined) return;
+    final rect = Offset.zero & size;
     final stadium = RRect.fromRectAndRadius(
-      Offset.zero & size,
+      rect,
       Radius.circular(size.shortestSide / 2),
     );
+    final glass = eased ? CapsuleEase.path(rect) : (Path()..addRRect(stadium));
     // The glass is translucent: the shadow is painted only outside it,
     // so the bar itself is not darkened.
     canvas.save();
     canvas.clipPath(
       Path.combine(
         PathOperation.difference,
-        Path()
-          ..addRect((Offset.zero & size).inflate(sigma * 3 + offset.distance)),
-        Path()..addRRect(stadium),
+        Path()..addRect(rect.inflate(sigma * 3 + offset.distance)),
+        glass,
       ),
     );
     if (opacity > 0) {
@@ -93,14 +123,32 @@ class BarShadow extends CustomPainter {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
       );
     }
-    if (outlined) _paintOutline(canvas, stadium);
+    if (outline > 0 || outlineEnds > 0) {
+      _paintOutline(canvas, rect, glass, outline, outlineEnds);
+    }
+    if (outlineSoft > 0 || outlineSoftEnds > 0) {
+      _paintOutline(
+        canvas,
+        rect,
+        glass,
+        outlineSoft,
+        outlineSoftEnds,
+        BlendMode.softLight,
+      );
+    }
     canvas.restore();
   }
 
   // Two lines, each 1/3 pt: the inner at full strength, the outer at half.
   // Only the half of a stroke outside the glass is left by the clip.
-  void _paintOutline(Canvas canvas, RRect stadium) {
-    final rect = stadium.outerRect;
+  void _paintOutline(
+    Canvas canvas,
+    Rect rect,
+    Path glass,
+    double flat,
+    double ends, [
+    BlendMode blend = BlendMode.srcOver,
+  ]) {
     final end = rect.shortestSide / 2 / rect.width;
     // How far along the cap a point is, 1 at the tip and 0 at the flat edge.
     const steps = [1.0, 0.75, 0.5, 0.25, 0.0];
@@ -108,12 +156,13 @@ class BarShadow extends CustomPainter {
       final colors = [
         for (final n in steps)
           GlassColors.tabBarShadow.withValues(
-            alpha: strength * (outline + outlineEnds * n * n),
+            alpha: strength * (flat + ends * math.pow(n, endsFalloff)),
           ),
       ];
-      canvas.drawRRect(
-        stadium,
+      canvas.drawPath(
+        glass,
         Paint()
+          ..blendMode = blend
           ..style = PaintingStyle.stroke
           ..strokeWidth = width * 2
           ..shader = LinearGradient(
@@ -136,5 +185,9 @@ class BarShadow extends CustomPainter {
       old.offset != offset ||
       old.sigma != sigma ||
       old.outline != outline ||
-      old.outlineEnds != outlineEnds;
+      old.outlineEnds != outlineEnds ||
+      old.outlineSoft != outlineSoft ||
+      old.outlineSoftEnds != outlineSoftEnds ||
+      old.endsFalloff != endsFalloff ||
+      old.eased != eased;
 }

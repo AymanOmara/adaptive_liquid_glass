@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../core/glass_colors.dart';
 import '../core/glass_variant_constants.dart';
+import '../core/swiftui_spring.dart';
 import '../platform/glass_platform.dart';
 
 /// The drawn tab bar's iOS 27 look, fitted to SwiftUI's `TabView` on iOS
@@ -42,6 +43,12 @@ abstract final class TabBarIos27 {
     'rimMix': 0.0511,
     'rimMixWidth': 5.3,
     'rimMixCut': 30.0,
+    // Bends the page a little, at the edge only.
+    'lensStrength': -1.4,
+    'lensDecay': 5.0,
+    'lensEdge': 0.0,
+    'edgeSoftness': 0.5,
+    'capsuleEase': 1.0,
   };
 
   /// On top of the iOS 26 bar's light glass.
@@ -52,7 +59,7 @@ abstract final class TabBarIos27 {
     'pageShare': 0.13,
     'saturation': 1.55,
     'toneLumaMix': 0.944,
-    'rimIntensity': 0.125,
+    'rimIntensity': 0.147,
     'toneKnots': [
       0.3217,
       0.4189,
@@ -101,16 +108,29 @@ abstract final class TabBarIos27 {
 
   /// The dark line hugging the glass from outside: its strength along the
   /// flat edges, and what the round ends add. See BarShadow.
-  static const double outline = 0.095;
+  static const double outline = 0.09;
 
   /// See [outline].
-  static const double outlineEnds = 0.215;
+  static const double outlineEnds = 0.155;
+
+  /// See [outline]: a second line in soft light, which only darkens the
+  /// page's mid tones.
+  static const double outlineSoft = 0.19;
+
+  /// See [outlineSoft].
+  static const double outlineSoftEnds = 0.5;
 
   /// [outline] in dark mode: at the round ends only.
   static const double outlineDark = 0;
 
   /// See [outlineDark].
-  static const double outlineEndsDark = 0.59;
+  static const double outlineEndsDark = 0.58;
+
+  /// [outlineSoftEnds] in dark mode.
+  static const double outlineSoftEndsDark = 0.33;
+
+  /// How fast the ends' share of the line fades from their tips.
+  static const double outlineEndsFalloff = 2.5;
 
   /// The selected tint moves by one lightness for all its channels: this
   /// share of the glass's change from the reference.
@@ -154,6 +174,45 @@ abstract final class TabBarIos27 {
 
   /// See [lensGrowX].
   static const double lensGrowY = 19.9;
+
+  /// The lens rising from the pill. It rises once and stays up, wherever it
+  /// travels; iOS 26's pops, settles and lifts again on arrival.
+  static final SpringDescription press = swiftUISpring(
+    response: 0.257,
+    dampingFraction: 0.808,
+  );
+
+  /// The lens settling into the pill.
+  static final SpringDescription release = swiftUISpring(
+    response: 0.286,
+    dampingFraction: 0.835,
+  );
+
+  /// The lens sent to another tab. It runs a little past it and back.
+  static final SpringDescription travel = swiftUISpring(
+    response: 0.44,
+    dampingFraction: 0.74,
+  );
+
+  /// The lens stretches along its way and flattens as it speeds up, then
+  /// eases back at a steady speed: this much for each pt/s it is faster than
+  /// it has lately been ([squashMemory]), up to [squashMax], on [squash].
+  static const double squashGain = 0.000276;
+
+  /// The most the lens is asked to stretch, as a share of its width.
+  static const double squashMax = 0.136;
+
+  /// How long, in seconds, the lens takes to get used to a speed.
+  static const double squashMemory = 0.604;
+
+  /// How much more the lens flattens than it stretches.
+  static const double squashFlatten = 2;
+
+  /// The stretch's oscillator; see [squashGain].
+  static final SpringDescription squash = swiftUISpring(
+    response: 0.521,
+    dampingFraction: 0.595,
+  );
 
   static const _lens = <String, Object?>{
     // The band is as wide at the round ends as above and below the bar.

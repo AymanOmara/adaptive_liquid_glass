@@ -9,7 +9,12 @@ import 'reference_uniforms.dart';
 
 void main() {
   final other = GlassConstants.fromJson({
-    'regular': {'fillSizeRef': 40.0, 'fillSizeDrop': 0.2, 'blurSigma': 7.0},
+    'regular': {
+      'fillSizeRef': 40.0,
+      'fillSizeDrop': 0.2,
+      'blurSigma': 7.0,
+      'edgeSoftness': 0.5,
+    },
     'clear': {'fillSizeRef': 0.0},
   });
 
@@ -20,7 +25,7 @@ void main() {
         radius: 8.0 + i,
         variant: i.isEven ? GlassVariant.regular : GlassVariant.clear,
         tint: i % 3 == 0 ? const Color(0x80FF8800) : null,
-        cornerExponent: i % 4 == 0 ? 2 : null,
+        cornerExponent: const [2.0, null, -2.0, null][i % 4],
         group: i ~/ 3,
         smoothing: i % 5 == 0 ? 12 : null,
         opacity: i % 2 == 0 ? 1 : 0.5,

@@ -60,6 +60,8 @@ class GlassVariantConstants {
     this.toneLift = 0,
     this.blurAspectPower = 0,
     this.rimBack = 0.35,
+    this.edgeSoftness = 0.75,
+    this.capsuleEase = 0,
     this.lensVertical = 0,
     this.rimTint = 0,
     this.rimHue = 0,
@@ -190,6 +192,8 @@ class GlassVariantConstants {
       base.blurAspectPower,
     ),
     rimBack: GlassJson.number(j, 'rimBack', base.rimBack),
+    edgeSoftness: GlassJson.number(j, 'edgeSoftness', base.edgeSoftness),
+    capsuleEase: GlassJson.number(j, 'capsuleEase', base.capsuleEase),
     lensVertical: GlassJson.number(j, 'lensVertical', base.lensVertical),
     rimTint: GlassJson.number(j, 'rimTint', base.rimTint),
     rimHue: GlassJson.number(j, 'rimHue', base.rimHue),
@@ -466,6 +470,15 @@ class GlassVariantConstants {
   /// far/near ratio.
   final double rimBack;
 
+  /// How far the glass fades out on each side of its outer edge, physical
+  /// px. 0.5 leaves a straight edge on whole pixels sharp.
+  final double edgeSoftness;
+
+  /// Above 0, a horizontal capsule's flat sides run into its round ends as
+  /// iOS 27's do: gradually, slightly inside a plain capsule's outline (see
+  /// `CapsuleEase`). 0 keeps half-circle ends.
+  final double capsuleEase;
+
   /// How much the lens (main and edge terms) is limited to where the
   /// outline faces up or down: 0 bends all round (the default); 1 leaves
   /// the sideways-facing outline unbent, so a horizontal capsule's round
@@ -558,6 +571,8 @@ class GlassVariantConstants {
     'toneLift': toneLift,
     'blurAspectPower': blurAspectPower,
     'rimBack': rimBack,
+    'edgeSoftness': edgeSoftness,
+    'capsuleEase': capsuleEase,
     'lensVertical': lensVertical,
     'rimTint': rimTint,
     'rimHue': rimHue,

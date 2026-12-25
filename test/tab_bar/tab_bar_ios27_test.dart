@@ -95,6 +95,11 @@ void main() {
       expect(_shadow(t).opacity, TabBarMetrics.shadowOpacity);
       expect(_shadow(t).outline, 0);
       expect(_shadow(t).outlineEnds, 0);
+      expect(_shadow(t).outlineSoft, 0);
+      expect(_shadow(t).outlineSoftEnds, 0);
+      expect(_shadow(t).eased, isFalse);
+      expect(c.regular.capsuleEase, 0);
+      expect(c.regular.edgeSoftness, 0.75);
       expect(_ink(t, 'History'), GlassColors.tabBarSelected.color.toARGB32());
       expect(_ink(t, 'Settings'), GlassColors.tabBarLabel.color.toARGB32());
       expect(vibrancyTone(VibrancyKind.pill, dark: false), (
@@ -112,6 +117,11 @@ void main() {
     await _pump(t);
     expect(_shadow(t).opacity, lessThan(TabBarMetrics.shadowOpacity));
     expect(_shadow(t).outline, greaterThan(0));
+    expect(_shadow(t).outlineSoft, greaterThan(0));
+    // The glass and the lines around it share iOS 27's capsule.
+    expect(_shadow(t).eased, isTrue);
+    expect(_theme(t).constants.regular.capsuleEase, 1);
+    expect(_theme(t).constants.regularDark.capsuleEase, 1);
     expect(
       _ink(t, 'History'),
       GlassColors.tabBarSelectedIos27.color.toARGB32(),
@@ -120,7 +130,9 @@ void main() {
     // The dark bar's outline shows at its round ends only.
     await _pump(t, brightness: Brightness.dark);
     expect(_shadow(t).outline, 0);
+    expect(_shadow(t).outlineSoft, 0);
     expect(_shadow(t).outlineEnds, greaterThan(0));
+    expect(_shadow(t).outlineSoftEnds, greaterThan(0));
   }, variant: _ios);
 
   /// The held lens's glass, light and dark.
@@ -172,6 +184,7 @@ void main() {
       final now = BarShadow.lens(dark: dark, ios27: true);
       final before = BarShadow.lens(dark: dark, ios27: false);
       expect(now.outline, greaterThan(0));
+      expect((now.eased, now.outlineSoft), (false, 0));
       expect((before.outline, before.outlineEnds), (0, 0));
       expect(before.opacity, dark ? 0 : TabBarMetrics.lensShadowOpacity);
     }

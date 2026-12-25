@@ -31,6 +31,12 @@ List<double> packGlassUniformsReference(GlassFrameUniforms u) {
 
   f[kScreenAt] = u.screen?.width ?? 1e9;
   f[kScreenAt + 1] = u.screen?.height ?? 1e9;
+  f[kScreenAt + 2] = u.constants
+      .of(GlassVariant.regular, u.brightness)
+      .edgeSoftness;
+  f[kScreenAt + 3] = u.constants
+      .of(GlassVariant.clear, u.brightness)
+      .edgeSoftness;
 
   final o = u.opaqueColor;
   if (o != null) {
