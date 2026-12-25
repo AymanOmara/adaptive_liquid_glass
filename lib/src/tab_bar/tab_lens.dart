@@ -314,10 +314,7 @@ Widget withTabBarGlass(
       : ios27
       ? GlassVariantConstants.fromJson({
           ...darkGlass,
-          'toneKnots': [
-            for (final knot in rest.toneKnots)
-              math.min(1.0, knot + TabBarIos27.heldLift * p),
-          ],
+          'toneKnots': _lifted(rest.toneKnots, TabBarIos27.heldLiftDark * p),
         }, c.regularDark)
       : GlassVariantConstants.fromJson({
           ...darkGlass,
@@ -342,12 +339,17 @@ Widget withTabBarGlass(
               lerpDouble(rest.toneKnots[i], _barLitToneKnots[i], p),
           ],
         }, c.regularDark);
+  final lit = GlassVariantConstants.fromJson(lightGlass, c.regular);
   return LiquidGlassTheme(
     data: theme.copyWith(
       lightAngle: ios27 ? TabBarIos27.lightAngle : null,
       constants: c.copyWith(
         regular: _sized(
-          GlassVariantConstants.fromJson(lightGlass, c.regular),
+          ios27 && p > 0
+              ? GlassVariantConstants.fromJson({
+                  'toneKnots': _lifted(lit.toneKnots, TabBarIos27.heldLift * p),
+                }, lit)
+              : lit,
           sizeScale,
         ),
         regularDark: _sized(dark, sizeScale),
@@ -357,6 +359,11 @@ Widget withTabBarGlass(
     child: ShaderBudgetPriority(child: child),
   );
 }
+
+/// [knots], each [by] lighter.
+List<double> _lifted(List<double> knots, double by) => [
+  for (final knot in knots) math.min(1.0, knot + by),
+];
 
 /// [v] with its size references scaled by [k], so a shape [k] times the
 /// bar's size is drawn with the bar's own material (the minimized bar).

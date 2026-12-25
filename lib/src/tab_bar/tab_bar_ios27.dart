@@ -99,10 +99,17 @@ abstract final class TabBarIos27 {
     ],
   };
 
-  /// What holding the dark bar adds to each of its tone knots: the whole
-  /// bar reads 11/255 lighter, whatever the page. The glow under the
-  /// finger is on top of that (see BarGlow).
-  static const double heldLift = 0.0655;
+  /// What holding the bar adds to each of its tone knots: the whole bar
+  /// reads 11/255 lighter, whatever the page. The glow under the finger is
+  /// on top of that (see BarGlow).
+  static const double heldLift = 0.0685;
+
+  /// See [heldLift].
+  static const double heldLiftDark = 0.086;
+
+  /// Peak white of the dark bar's glow under the finger, a little stronger
+  /// than iOS 26's (TabBarMetrics.glow).
+  static const double darkGlow = 0.115;
 
   /// The bar's shadow, much fainter than iOS 26's. See BarShadow.
   static const double shadowOpacity = 0.015;

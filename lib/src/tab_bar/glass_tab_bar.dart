@@ -1506,6 +1506,9 @@ class _GlassTabBarState extends State<GlassTabBar>
     final glow =
         light.clamp(0.0, 1.0) *
         (1 - TabBarMetrics.dragGlowDrop * (light - 1).clamp(0.0, 1.0));
+    final glowPeak = ios27Lens && lensDark
+        ? TabBarIos27.darkGlow
+        : TabBarMetrics.glow;
     final baseRow = ClipPath(
       clipper: HoleClipper(lensShown ? lens : null),
       child: _row(
@@ -1579,7 +1582,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                                           x + glowInsetX,
                                           _contentHeight / 2 + glowInsetY,
                                         ),
-                                        opacity: TabBarMetrics.glow * glow,
+                                        opacity: glowPeak * glow,
                                       ),
                                     ),
                                   ),

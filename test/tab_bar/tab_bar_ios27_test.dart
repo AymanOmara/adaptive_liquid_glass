@@ -198,16 +198,16 @@ void main() {
     }
   });
 
-  /// The dark bar's glass at [light] (0 at rest, 1 held).
-  Future<GlassVariantConstants> dark(WidgetTester t, double light) async {
-    late GlassVariantConstants found;
+  /// The bar's light and dark glass at [light] (0 at rest, 1 held).
+  Future<GlassConstants> glass(WidgetTester t, double light) async {
+    late GlassConstants found;
     await t.pumpWidget(
       Builder(
         builder: (context) => withTabBarGlass(
           context,
           Builder(
             builder: (context) {
-              found = LiquidGlassTheme.of(context).constants.regularDark;
+              found = LiquidGlassTheme.of(context).constants;
               return const SizedBox();
             },
           ),
@@ -218,24 +218,35 @@ void main() {
     return found;
   }
 
-  testWidgets('iOS 27: holding the dark bar lifts every tone alike', (t) async {
+  testWidgets('iOS 27: holding the bar lifts every tone alike', (t) async {
     env(ios: 27);
-    final rest = await dark(t, 0);
-    final held = await dark(t, 1);
-    expect(held.fillColor, rest.fillColor);
-    expect(held.fillOpacity, rest.fillOpacity);
-    for (var i = 0; i < 8; i++) {
-      expect(
-        held.toneKnots[i],
-        closeTo(math.min(1, rest.toneKnots[i] + TabBarIos27.heldLift), 1e-6),
-      );
+    final atRest = await glass(t, 0);
+    final onHold = await glass(t, 1);
+    for (final (rest, held, lift) in [
+      (atRest.regular, onHold.regular, TabBarIos27.heldLift),
+      (atRest.regularDark, onHold.regularDark, TabBarIos27.heldLiftDark),
+    ]) {
+      expect(held.fillColor, rest.fillColor);
+      expect(held.fillOpacity, rest.fillOpacity);
+      for (var i = 0; i < rest.toneKnots.length; i++) {
+        expect(
+          held.toneKnots[i],
+          closeTo(math.min(1, rest.toneKnots[i] + lift), 1e-6),
+        );
+      }
     }
-    expect(held.toneKnots.last, lessThanOrEqualTo(1));
+  }, variant: _ios);
+
+  testWidgets('iOS 26: holding the light bar changes no tone', (t) async {
+    env(ios: 26);
+    final rest = await glass(t, 0);
+    final held = await glass(t, 1);
+    expect(held.regular.toneKnots, rest.regular.toneKnots);
   }, variant: _ios);
 
   testWidgets('iOS 26: holding the dark bar still clears its fill', (t) async {
     env(ios: 26);
-    final held = await dark(t, 1);
+    final held = (await glass(t, 1)).regularDark;
     expect(held.fillColor, GlassColors.tabBarPressedFill);
     expect(held.fillOpacity, 0.35);
     expect(held.toneKnots.first, 0.031);
