@@ -9,15 +9,15 @@ import 'shader_lens_test.dart' show env, lens;
 
 const _ios = TargetPlatformVariant({TargetPlatform.iOS});
 
-Widget _bar() => plainHost(
+Widget _bar({int selected = 0, ValueChanged<int>? onSelected}) => plainHost(
   GlassTabBar(
     mode: GlassRenderMode.shader,
     items: const [
       GlassTabBarItem(icon: CupertinoIcons.clock, label: 'History'),
       GlassTabBarItem(icon: CupertinoIcons.gear, label: 'Settings'),
     ],
-    selectedIndex: 0,
-    onSelected: (_) {},
+    selectedIndex: selected,
+    onSelected: onSelected ?? (_) {},
   ),
 );
 
@@ -54,6 +54,51 @@ void main() {
         .map((r) => r.center.dx)
         .reduce((a, b) => a > b ? a : b);
     expect(furthest - rest.center.dx, inInclusiveRange(1, 6));
+  }, variant: _ios);
+
+  // The pill on each frame after a quick tap on the other tab.
+  Future<List<Rect>> tapped(WidgetTester t) async {
+    var selected = 0;
+    await t.pumpWidget(
+      StatefulBuilder(
+        builder: (_, setState) => _bar(
+          selected: selected,
+          onSelected: (i) => setState(() => selected = i),
+        ),
+      ),
+    );
+    await t.tap(find.text('Settings'));
+    final pill = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.decoration is ShapeDecoration &&
+          (w.decoration as ShapeDecoration).shape is StadiumBorder,
+    );
+    final frames = <Rect>[];
+    for (var i = 0; i < 120; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      if (lens.evaluate().isEmpty) frames.add(t.getRect(pill));
+    }
+    await t.pumpAndSettle();
+    return frames;
+  }
+
+  testWidgets('iOS 27: a tapped pill settles narrower, never shorter', (
+    t,
+  ) async {
+    env(ios: 27);
+    final frames = await tapped(t);
+    final rest = frames.last;
+    final narrowest = frames.reduce((a, b) => a.width < b.width ? a : b);
+    expect(narrowest.width, lessThan(rest.width - 3));
+    expect(narrowest.height, greaterThan(rest.height));
+  }, variant: _ios);
+
+  testWidgets('iOS 26: a tapped pill settles smaller, as before', (t) async {
+    env(ios: 26);
+    final frames = await tapped(t);
+    final narrowest = frames.reduce((a, b) => a.width < b.width ? a : b);
+    expect(narrowest.height, lessThanOrEqualTo(frames.last.height));
   }, variant: _ios);
 
   testWidgets('iOS 26: the lens narrows on its way, as before', (t) async {

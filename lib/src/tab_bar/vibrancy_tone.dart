@@ -9,6 +9,10 @@ import 'vibrancy_kind.dart';
   required bool dark,
 }) => TabBarIos27.active ? _ios27(kind, dark) : _ios26(kind, dark);
 
+/// `tab_vibrancy.frag`'s uBlur for [kind], in points.
+double vibrancyBlur(VibrancyKind kind) =>
+    TabBarIos27.active && kind == VibrancyKind.pill ? TabBarIos27.pillBlur : 0;
+
 (double, double, double, double) _ios27(VibrancyKind kind, bool dark) =>
     switch (kind) {
       // Kind 3: one lightness moves every channel.
@@ -21,10 +25,21 @@ import 'vibrancy_kind.dart';
                 3,
               )
             : (TabBarIos27.tintGain, TabBarIos27.tintReference, 0, 3),
+      // Kind 4: it shades by lightness, so the glass keeps its colour.
       VibrancyKind.pill =>
         dark
-            ? (TabBarIos27.pillScaleDark, 1, TabBarIos27.pillLiftDark, 2)
-            : (TabBarIos27.pillScale, 1, TabBarIos27.pillLift, 2),
+            ? (
+                TabBarIos27.pillScaleDark,
+                TabBarIos27.pillLightnessDark,
+                TabBarIos27.pillLiftDark,
+                4,
+              )
+            : (
+                TabBarIos27.pillScale,
+                TabBarIos27.pillLightness,
+                TabBarIos27.pillLift,
+                4,
+              ),
       // Solid ink: the labels no longer follow the glass.
       VibrancyKind.label => (0, 0, 0, 0),
     };

@@ -247,6 +247,7 @@ class RenderVibrantBlend extends RenderProxyBox {
       ..setFloat(7, b)
       ..setFloat(8, c)
       ..setFloat(9, kind)
+      ..setFloat(10, vibrancyBlur(_kind) * dpr)
       // Scaled glyphs are smoothed, not rasterised again: the bar grows
       // over many frames.
       ..setImageSampler(

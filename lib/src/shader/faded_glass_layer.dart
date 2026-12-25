@@ -35,6 +35,10 @@ class FadedGlassLayer extends ContainerLayer {
   /// (see `fadesWithoutPage`). 0 draws the children as they are.
   int fades = 0;
 
+  /// How many of the first children draw the glass: its backdrop and, with a
+  /// `PageBlend`, that pass. The rest are the content.
+  int glassLayers = 1;
+
   /// The glass, as in the backdrop filter that is the first child.
   ui.ImageFilter? filter;
 
@@ -124,10 +128,15 @@ class FadedGlassLayer extends ContainerLayer {
       ..pop();
   }
 
-  /// Everything but the backdrop, the first child.
+  /// Everything but the glass, the first [glassLayers] children.
   void _addContent(ui.SceneBuilder builder) {
-    for (var c = firstChild?.nextSibling; c != null; c = c.nextSibling) {
-      c.addToScene(builder);
+    var skip = glassLayers;
+    for (var c = firstChild; c != null; c = c.nextSibling) {
+      if (skip > 0) {
+        skip--;
+      } else {
+        c.addToScene(builder);
+      }
     }
   }
 

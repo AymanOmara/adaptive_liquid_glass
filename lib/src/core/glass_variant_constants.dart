@@ -50,6 +50,8 @@ class GlassVariantConstants {
     this.pressLift = 0,
     this.postBlurShare = 0,
     this.pageShare = 0,
+    this.pageBlend = 0,
+    this.pageBlendSaturation = 1,
     this.normalRadiusScale = 1,
     this.lensEdge = 0,
     this.lensEdgeDecay = 0.6,
@@ -170,6 +172,12 @@ class GlassVariantConstants {
     pressLift: GlassJson.number(j, 'pressLift', base.pressLift),
     postBlurShare: GlassJson.number(j, 'postBlurShare', base.postBlurShare),
     pageShare: GlassJson.number(j, 'pageShare', base.pageShare),
+    pageBlend: GlassJson.number(j, 'pageBlend', base.pageBlend),
+    pageBlendSaturation: GlassJson.number(
+      j,
+      'pageBlendSaturation',
+      base.pageBlendSaturation,
+    ),
     normalRadiusScale: GlassJson.number(
       j,
       'normalRadiusScale',
@@ -408,6 +416,16 @@ class GlassVariantConstants {
   /// faint sharp copy of the page over its frost. 0 disables it.
   final double pageShare;
 
+  /// Share of the sharp page laid over the glass only where it is darker
+  /// (< 0) or lighter (> 0) than the glass, colour channel by colour
+  /// channel (−1..1): iOS 27's tab bar does the first in dark mode and the
+  /// second in light. 0 disables it.
+  final double pageBlend;
+
+  /// How much stronger than the page's own the colours of [pageBlend]'s
+  /// page are (1 = the same).
+  final double pageBlendSaturation;
+
   /// Lens normals follow a rounder outline: each corner radius × this,
   /// capped at half the shorter side (Task 17d, measured: 1.5–1.6 on
   /// SwiftUI rects). 1 uses the outline itself; capsules and circles are
@@ -561,6 +579,8 @@ class GlassVariantConstants {
     'pressLift': pressLift,
     'postBlurShare': postBlurShare,
     'pageShare': pageShare,
+    'pageBlend': pageBlend,
+    'pageBlendSaturation': pageBlendSaturation,
     'normalRadiusScale': normalRadiusScale,
     'lensEdge': lensEdge,
     'lensEdgeDecay': lensEdgeDecay,

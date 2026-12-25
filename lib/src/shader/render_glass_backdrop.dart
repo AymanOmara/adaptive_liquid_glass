@@ -16,6 +16,7 @@ import 'glass_backdrop_debug_frame.dart';
 import 'glass_frame_uniforms.dart';
 import 'glass_group_frame.dart';
 import 'glass_program.dart';
+import 'page_blend.dart';
 import 'reused_shader.dart';
 
 /// See [GlassBackdrop].
@@ -33,6 +34,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
       LayerHandle<BackdropFilterLayer>();
   final LayerHandle<FadedGlassLayer> _faded = LayerHandle<FadedGlassLayer>();
   final _shader = reusedFragmentShader();
+  final _blendShader = reusedFragmentShader();
   final LayerHandle<GlassSceneMarker> _marker = LayerHandle<GlassSceneMarker>();
   bool _markerCheckScheduled = false;
 
@@ -71,6 +73,10 @@ class RenderGlassBackdrop extends RenderProxyBox {
   }
 
   BackdropKey? _backdropKey;
+
+  /// Lets the page blend read the same page as the glass when
+  /// [backdropKey] is null.
+  late final BackdropKey _ownKey = BackdropKey();
 
   /// Shared capture key.
   BackdropKey? get backdropKey => _backdropKey;
@@ -178,6 +184,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
 
   void _clearFilter() {
     _shader.clear();
+    _blendShader.clear();
     _filter = null;
     _filterShader = null;
     _filterFloats = null;
@@ -273,11 +280,13 @@ class RenderGlassBackdrop extends RenderProxyBox {
       return;
     }
 
+    final blend = PageBlend.of(frame.uniforms);
+    final key = _backdropKey ?? (blend == null ? null : _ownKey);
     final backdrop = _backdrop.layer ??= BackdropFilterLayer();
     backdrop
       ..filter = _filterFor(program, frame)
       ..blendMode = BlendMode.srcOver
-      ..backdropKey = _backdropKey;
+      ..backdropKey = key;
     void glassAndContent(PaintingContext context, Offset offset) {
       _clip.layer = context.pushClipRect(
         needsCompositing,
@@ -285,6 +294,13 @@ class RenderGlassBackdrop extends RenderProxyBox {
         frame.localBounds,
         (ctx, o) => ctx.pushLayer(backdrop, (_, _) {}, o),
         oldLayer: _clip.layer,
+      );
+      blend?.paint(
+        context,
+        offset,
+        frame.localBounds,
+        _blendShader.of(program),
+        key!,
       );
       super.paint(context, offset);
     }
@@ -300,6 +316,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
     final fromPixels = 1 / frame.uniforms.devicePixelRatio;
     faded
       ..fades = fades
+      ..glassLayers = blend == null ? 1 : 2
       ..filter = backdrop.filter
       ..bounds = frame.localBounds
           .expandToInclude(Offset.zero & size)

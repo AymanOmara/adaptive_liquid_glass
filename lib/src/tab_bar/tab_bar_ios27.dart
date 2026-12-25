@@ -56,20 +56,22 @@ abstract final class TabBarIos27 {
     ..._glass,
     'fillColor': '#FFFFFF',
     'fillOpacity': 0.4,
-    'pageShare': 0.13,
-    'saturation': 1.55,
+    'pageShare': 0.098,
+    'pageBlend': 0.371,
+    'pageBlendSaturation': 2.081,
+    'saturation': 1.525,
     'toneLumaMix': 0.944,
     'rimIntensity': 0.147,
     'toneKnots': [
-      0.3217,
-      0.4189,
-      0.5043,
-      0.6054,
-      0.6896,
-      0.7551,
-      0.8333,
-      0.9079,
-      1.0,
+      0.288,
+      0.387,
+      0.4793,
+      0.5785,
+      0.6616,
+      0.7428,
+      0.8239,
+      0.904,
+      0.9739,
     ],
   };
 
@@ -78,20 +80,22 @@ abstract final class TabBarIos27 {
     ..._glass,
     'fillColor': '#1E1E1E',
     'fillOpacity': 0.3,
-    'pageShare': 0.1726,
-    'saturation': 1.43,
+    'pageShare': 0.0,
+    'pageBlend': -0.337,
+    'pageBlendSaturation': 1.272,
+    'saturation': 1.411,
     'toneLumaMix': 1.0,
-    'rimIntensity': 0.2102,
+    'rimIntensity': 0.31,
     'toneKnots': [
-      0.1655,
-      0.3317,
-      0.4778,
-      0.5902,
-      0.6824,
-      0.7783,
-      0.8452,
-      0.8904,
-      0.9148,
+      0.219,
+      0.3824,
+      0.5183,
+      0.6382,
+      0.7135,
+      0.7945,
+      0.8754,
+      0.944,
+      0.9997,
     ],
   };
 
@@ -150,15 +154,26 @@ abstract final class TabBarIos27 {
   /// its luminance, in dark mode (0 in light). Read from one photo.
   static const double tintPeakDark = 0.8;
 
-  /// The selected pill over glass x: scale·x + lift. It darkens the glass
-  /// in dark mode too, where iOS 26's lightens it.
-  static const double pillScale = 1.12;
+  /// The selected pill over glass x of lightness l:
+  /// scale·x + [pillLightness]·l + lift. It darkens the glass in dark mode
+  /// too, where iOS 26's lightens it, and keeps its colour.
+  static const double pillScale = 1.194;
 
   /// See [pillScale].
-  static const double pillLift = -0.2;
+  static const double pillLightness = -0.071;
+
+  /// See [pillScale].
+  static const double pillLift = -0.192;
+
+  /// How far (sigma, points) the pill softens the glass under it, which
+  /// otherwise shows the page sharp.
+  static const double pillBlur = 2;
 
   /// [pillScale] in dark mode.
-  static const double pillScaleDark = 0.87;
+  static const double pillScaleDark = 1.208;
+
+  /// [pillLightness] in dark mode.
+  static const double pillLightnessDark = -0.338;
 
   /// See [pillScaleDark].
   static const double pillLiftDark = -0.0686;
@@ -194,6 +209,25 @@ abstract final class TabBarIos27 {
     dampingFraction: 0.74,
   );
 
+  /// How long a quick tap's lens stays up before it settles, still
+  /// travelling.
+  static const Duration tapHold = Duration(milliseconds: 141);
+
+  /// How far a quick tap's lens lifts once the finger is gone.
+  static const double tapLift = 0.64;
+
+  /// [release] after a quick tap: slower, and a little past the pill.
+  static final SpringDescription tapSettle = swiftUISpring(
+    response: 0.628,
+    dampingFraction: 0.413,
+  );
+
+  /// [travel] once a quick tap's lens settles: it coasts to its tab.
+  static final SpringDescription tapTravel = swiftUISpring(
+    response: 0.747,
+    dampingFraction: 1.04,
+  );
+
   /// The lens stretches along its way and flattens as it speeds up, then
   /// eases back at a steady speed: this much for each pt/s it is faster than
   /// it has lately been ([squashMemory]), up to [squashMax], on [squash].
@@ -204,6 +238,9 @@ abstract final class TabBarIos27 {
 
   /// How long, in seconds, the lens takes to get used to a speed.
   static const double squashMemory = 0.604;
+
+  /// [squashMemory] while the lens is slower than it has lately been.
+  static const double squashMemorySlowing = 0.296;
 
   /// How much more the lens flattens than it stretches.
   static const double squashFlatten = 2;

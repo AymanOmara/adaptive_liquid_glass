@@ -287,7 +287,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   void _settle([SpringDescription? spring]) {
     _lensUp = false;
     _springPress(
-      _ios27Lens ? TabBarIos27.release : spring ?? TabBarMetrics.release,
+      spring ?? (_ios27Lens ? TabBarIos27.release : TabBarMetrics.release),
       0,
     );
     _springGrow(0);
@@ -577,7 +577,10 @@ class _GlassTabBarState extends State<GlassTabBar>
     final h = dt / steps;
     var y = _wobble.value;
     for (var i = 0; i < steps; i++) {
-      _usualSpeed += (speed - _usualSpeed) * h / TabBarIos27.squashMemory;
+      final memory = speed > _usualSpeed
+          ? TabBarIos27.squashMemory
+          : TabBarIos27.squashMemorySlowing;
+      _usualSpeed += (speed - _usualSpeed) * h / memory;
       final stretch = TabBarIos27.squashGain * (speed - _usualSpeed);
       // Eases into its limit.
       final target =
@@ -711,7 +714,8 @@ class _GlassTabBarState extends State<GlassTabBar>
     _cancelPendingRelease();
     _cancelRelift();
     _holdTimer?.cancel();
-    _holdTimer = Timer(TabBarMetrics.tapHold, () {
+    final hold = _ios27Lens ? TabBarIos27.tapHold : TabBarMetrics.tapHold;
+    _holdTimer = Timer(hold, () {
       _holdTimer = null;
       final settle = _pendingSettle;
       _pendingSettle = null;
@@ -817,12 +821,37 @@ class _GlassTabBarState extends State<GlassTabBar>
       _x.addListener(_settleOnArrival);
     } else if (_holdTimer != null) {
       // A quick tap's travelling lens lifts less than a held one.
-      if (travelling && !_reduceMotion && !_ios27Lens) {
-        _springPress(TabBarMetrics.pop, TabBarMetrics.tapLift);
+      final ios27 = _ios27Lens;
+      if (travelling && !_reduceMotion) {
+        _springPress(
+          ios27 ? TabBarIos27.press : TabBarMetrics.pop,
+          ios27 ? TabBarIos27.tapLift : TabBarMetrics.tapLift,
+        );
       }
       _shrink(() {
-        _settle(TabBarMetrics.tapSettle);
-        if (travelling && !_reduceMotion) _pillIn.forward(from: 0);
+        // In place, the iOS 27 lens settles as a held one does.
+        _settle(
+          !ios27
+              ? TabBarMetrics.tapSettle
+              : travelling
+              ? TabBarIos27.tapSettle
+              : null,
+        );
+        if (travelling && !_reduceMotion) {
+          if (ios27) {
+            if (_x.isAnimating) _springX(TabBarIos27.tapTravel, _xTarget);
+            // The tab shrinks back with the lens.
+            _magnify.animateWith(
+              SpringSimulation(
+                TabBarIos27.tapSettle,
+                _magnify.value,
+                0,
+                _magnify.velocity,
+              ),
+            );
+          }
+          _pillIn.forward(from: 0);
+        }
       });
     } else {
       _shrink(_settle);
@@ -1444,6 +1473,9 @@ class _GlassTabBarState extends State<GlassTabBar>
     final lensGrowY =
         (ios27Lens ? TabBarIos27.lensGrowY : TabBarMetrics.lensGrowY) -
         TabBarMetrics.lensDragDropY * dragged;
+    // The iOS 27 lens narrows as it settles but never gets shorter than the
+    // pill.
+    final growP = ios27Lens ? math.max(p, 0.0) : p;
     final lens = Rect.fromCenter(
       center: Offset(x, _contentHeight / 2),
       width: ios27Lens
@@ -1452,7 +1484,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                 lensGrowX * p -
                 TabBarMetrics.lensTravelNarrow * _travelling * t,
       height:
-          (_contentHeight + lensGrowY * p + wobble * 2) /
+          (_contentHeight + lensGrowY * growP + wobble * 2) /
           (1 + TabBarIos27.squashFlatten * squash),
     );
     // The bar grows on its own spring, not the lens's (see _grow).

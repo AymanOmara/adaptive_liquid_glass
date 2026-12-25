@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_colors.dart';
 import 'package:adaptive_liquid_glass/src/core/glass_constants.dart';
@@ -76,8 +78,11 @@ void main() {
     env(ios: 27);
     await _pump(t);
     final c = _theme(t).constants;
-    expect(c.regular.pageShare, 0.13);
-    expect(c.regularDark.pageShare, 0.1726);
+    expect(c.regular.pageShare, 0.098);
+    expect(c.regularDark.pageShare, 0);
+    // Light glass takes the page where it is lighter, dark where darker.
+    expect(c.regular.pageBlend, 0.371);
+    expect(c.regularDark.pageBlend, -0.337);
     expect(c.regular.fillOpacity, 0.4);
     expect(c.regularDark.fillOpacity, 0.3);
     expect(_theme(t).lightAngle, TabBarIos27.lightAngle);
@@ -89,6 +94,8 @@ void main() {
       await _pump(t);
       final c = _theme(t).constants;
       expect(c.regular.pageShare, 0);
+      expect(c.regular.pageBlend, 0);
+      expect(c.regularDark.pageBlend, 0);
       expect(c.regular.fillOpacity, 0.7);
       expect(c.regularDark.fillOpacity, 0.7);
       expect(_theme(t).lightAngle, const LiquidGlassThemeData().lightAngle);
@@ -109,6 +116,7 @@ void main() {
         2,
       ));
       expect(vibrancyTone(VibrancyKind.tint, dark: true).$4, 1);
+      expect(vibrancyBlur(VibrancyKind.pill), 0);
     }, variant: _ios);
   }
 
@@ -218,8 +226,8 @@ void main() {
     expect(held.fillOpacity, rest.fillOpacity);
     for (var i = 0; i < 8; i++) {
       expect(
-        held.toneKnots[i] - rest.toneKnots[i],
-        closeTo(TabBarIos27.heldLift, 1e-6),
+        held.toneKnots[i],
+        closeTo(math.min(1, rest.toneKnots[i] + TabBarIos27.heldLift), 1e-6),
       );
     }
     expect(held.toneKnots.last, lessThanOrEqualTo(1));
@@ -280,12 +288,15 @@ void main() {
     // Kind 3: one lightness for every channel.
     expect(vibrancyTone(VibrancyKind.tint, dark: false).$4, 3);
     expect(vibrancyTone(VibrancyKind.tint, dark: true).$4, 3);
-    final (scale, gamma, lift, kind) = vibrancyTone(
+    // Kind 4: a grey page darkens, its colours stay.
+    final (scale, lightness, lift, kind) = vibrancyTone(
       VibrancyKind.pill,
       dark: true,
     );
-    expect(kind, 2);
-    expect(gamma, 1);
-    expect(scale * 0.4 + lift, lessThan(0.4));
+    expect(kind, 4);
+    expect((scale + lightness) * 0.4 + lift, lessThan(0.4));
+    // Only the pill softens the glass under it.
+    expect(vibrancyBlur(VibrancyKind.pill), TabBarIos27.pillBlur);
+    expect(vibrancyBlur(VibrancyKind.tint), 0);
   });
 }

@@ -45,7 +45,7 @@ class _Scene implements ui.SceneBuilder {
     ui.BackdropFilterEngineLayer? oldLayer,
     int? backdropId,
   }) {
-    calls.add('backdrop');
+    calls.add(blendMode == BlendMode.srcOver ? 'backdrop' : 'blend');
     return _Engine();
   }
 
@@ -106,12 +106,14 @@ void main() {
   const flat = ['picture flat', 'offset', 'picture content', 'pop'];
 
   /// What the glass adds under one or two fades; [wrap] puts layers between
-  /// it and the inner one, [beside] something in the fade with it.
+  /// it and the inner one, [beside] something in the fade with it, [blend]
+  /// a second pass over the glass.
   List<String> glassIn({
     required int alpha,
     int? outer,
     int fades = 1,
     bool beside = false,
+    bool blend = false,
     ContainerLayer? wrap,
   }) {
     final scene = _Scene();
@@ -127,10 +129,19 @@ void main() {
       ..append(
         ClipRectLayer(clipRect: const Rect.fromLTWH(0, 0, 40, 40))
           ..append(BackdropFilterLayer(filter: filter)),
-      )
-      ..append(
-        OffsetLayer()..append(PictureLayer(Rect.zero)..picture = content),
       );
+    if (blend) {
+      glass
+        ..glassLayers = 2
+        ..append(
+          ClipRectLayer(clipRect: const Rect.fromLTWH(0, 0, 40, 40))..append(
+            BackdropFilterLayer(filter: filter, blendMode: BlendMode.darken),
+          ),
+        );
+    }
+    glass.append(
+      OffsetLayer()..append(PictureLayer(Rect.zero)..picture = content),
+    );
     Layer inner = glass;
     if (wrap != null) inner = wrap..append(glass);
     final fade = OpacityLayer(alpha: alpha)
@@ -180,6 +191,19 @@ void main() {
       ),
       flat,
     );
+  });
+
+  test('a second pass over the glass is drawn at rest only', () {
+    expect(glassIn(alpha: 255, blend: true), [
+      ...normal.take(4),
+      'clip 40',
+      'blend',
+      'pop',
+      'pop',
+      ...normal.skip(4),
+    ]);
+    expect(glassIn(alpha: 100, blend: true), alone);
+    expect(glassIn(alpha: 100, blend: true, beside: true), flat);
   });
 
   test('every counted fade matters, a fade around the page does not', () {

@@ -7,6 +7,7 @@ import '../native/shader_glass_keep_out.dart';
 import '../shader/glass_frame_uniforms.dart';
 import '../shader/glass_group_frame.dart';
 import '../shader/glass_program.dart';
+import '../shader/page_blend.dart';
 import '../shader/render_glass_backdrop.dart';
 import '../shader/reused_shader.dart';
 import 'glass_layer.dart';
@@ -213,6 +214,20 @@ class RenderGlassLayerSlot extends RenderBox {
           }
           final shader = _shaders[passIndex++].of(program);
           _paintPass(context, offset, fromGlobal, shader, p, _keys[i]);
+          // Impeller ignores a clip path under the blend's mode, and would
+          // blend the path's whole bounding box.
+          final blend = p.clipPath == null ? PageBlend.of(p.uniforms) : null;
+          if (blend == null) continue;
+          if (_shaders.length <= passIndex) {
+            _shaders.add(reusedFragmentShader());
+          }
+          blend.paint(
+            context,
+            offset,
+            MatrixUtils.transformRect(fromGlobal, p.bounds),
+            _shaders[passIndex++].of(program),
+            _keys[i],
+          );
         }
       }
       for (final c in contents) {
