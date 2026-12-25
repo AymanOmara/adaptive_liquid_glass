@@ -52,6 +52,20 @@ class GlassVariantConstants {
     this.pageShare = 0,
     this.pageBlend = 0,
     this.pageBlendSaturation = 1,
+    this.pageBlendSigma = 0,
+    this.pageBlendSizeLo = 0,
+    this.pageBlendSizeHi = 0,
+    this.pageMix = 0,
+    this.quadLensAmount = 0,
+    this.quadLensAmountPerHalf = 0,
+    this.quadLensAmountMax = 0,
+    this.quadLensBand = 0,
+    this.quadLensBandPerHalf = 0,
+    this.quadLensShare = 1,
+    this.outline = 0,
+    this.outlineSide = 0,
+    this.tintDeepen = 0,
+    this.tintLighten = 0,
     this.normalRadiusScale = 1,
     this.lensEdge = 0,
     this.lensEdgeDecay = 0.6,
@@ -178,6 +192,40 @@ class GlassVariantConstants {
       'pageBlendSaturation',
       base.pageBlendSaturation,
     ),
+    pageBlendSigma: GlassJson.number(j, 'pageBlendSigma', base.pageBlendSigma),
+    pageBlendSizeLo: GlassJson.number(
+      j,
+      'pageBlendSizeLo',
+      base.pageBlendSizeLo,
+    ),
+    pageBlendSizeHi: GlassJson.number(
+      j,
+      'pageBlendSizeHi',
+      base.pageBlendSizeHi,
+    ),
+    pageMix: GlassJson.number(j, 'pageMix', base.pageMix),
+    quadLensAmount: GlassJson.number(j, 'quadLensAmount', base.quadLensAmount),
+    quadLensAmountPerHalf: GlassJson.number(
+      j,
+      'quadLensAmountPerHalf',
+      base.quadLensAmountPerHalf,
+    ),
+    quadLensAmountMax: GlassJson.number(
+      j,
+      'quadLensAmountMax',
+      base.quadLensAmountMax,
+    ),
+    quadLensBand: GlassJson.number(j, 'quadLensBand', base.quadLensBand),
+    quadLensBandPerHalf: GlassJson.number(
+      j,
+      'quadLensBandPerHalf',
+      base.quadLensBandPerHalf,
+    ),
+    quadLensShare: GlassJson.number(j, 'quadLensShare', base.quadLensShare),
+    outline: GlassJson.number(j, 'outline', base.outline),
+    outlineSide: GlassJson.number(j, 'outlineSide', base.outlineSide),
+    tintDeepen: GlassJson.number(j, 'tintDeepen', base.tintDeepen),
+    tintLighten: GlassJson.number(j, 'tintLighten', base.tintLighten),
     normalRadiusScale: GlassJson.number(
       j,
       'normalRadiusScale',
@@ -426,6 +474,62 @@ class GlassVariantConstants {
   /// page are (1 = the same).
   final double pageBlendSaturation;
 
+  /// Frost of the page that [pageBlend] and [pageMix] lay over the glass, in
+  /// points.
+  final double pageBlendSigma;
+
+  /// Half the shorter side, in points, up to which [pageBlend] is whole.
+  final double pageBlendSizeLo;
+
+  /// Half the shorter side, in points, from which [pageBlend] is gone
+  /// (0 = every size has it): iOS 27 lays the page over small glass only.
+  final double pageBlendSizeHi;
+
+  /// Share of a second, nearly sharp ([pageBlendSigma]) copy of the glass laid
+  /// over it (0..1): iOS 27's clear glass is two such layers. 0 disables it.
+  final double pageMix;
+
+  /// iOS 27's lens, which replaces the exponential one ([lensStrength] and so
+  /// on) once [quadLensBand] or [quadLensBandPerHalf] is set: the page moves
+  /// `amount · (1 − depth / band)²` points along the normal, where amount and
+  /// band both grow with half the shorter side. This is the amount at size 0.
+  final double quadLensAmount;
+
+  /// What [quadLensAmount] gains per point of half the shorter side.
+  final double quadLensAmountPerHalf;
+
+  /// The most [quadLensAmount] reaches, in points (0 = no limit).
+  final double quadLensAmountMax;
+
+  /// Depth in points at which the quadratic lens ends, at size 0.
+  final double quadLensBand;
+
+  /// What [quadLensBand] gains per point of half the shorter side.
+  final double quadLensBandPerHalf;
+
+  /// Share of the quadratic lens the frosted glass itself bends by. The page
+  /// laid over it ([pageBlend], [pageMix]) always bends by all of it.
+  final double quadLensShare;
+
+  /// Darkness of the two-pixel line iOS 27 draws right outside the shape
+  /// (0..1), where its edge is level.
+  final double outline;
+
+  /// What [outline] gains where the edge is upright.
+  final double outlineSide;
+
+  /// How much a tint deepens where the glass under it is dark, as iOS 27's
+  /// light glass does: the share of its colour lost over black glass (0 = the
+  /// tint is one flat colour).
+  final double tintDeepen;
+
+  /// How far a tint moves toward white where the glass under it is light, as
+  /// iOS 27's dark glass does (0 = the tint is one flat colour).
+  final double tintLighten;
+
+  /// Whether the quadratic lens is on.
+  bool get hasQuadLens => quadLensBand != 0 || quadLensBandPerHalf != 0;
+
   /// Lens normals follow a rounder outline: each corner radius × this,
   /// capped at half the shorter side (Task 17d, measured: 1.5–1.6 on
   /// SwiftUI rects). 1 uses the outline itself; capsules and circles are
@@ -581,6 +685,20 @@ class GlassVariantConstants {
     'pageShare': pageShare,
     'pageBlend': pageBlend,
     'pageBlendSaturation': pageBlendSaturation,
+    'pageBlendSigma': pageBlendSigma,
+    'pageBlendSizeLo': pageBlendSizeLo,
+    'pageBlendSizeHi': pageBlendSizeHi,
+    'pageMix': pageMix,
+    'quadLensAmount': quadLensAmount,
+    'quadLensAmountPerHalf': quadLensAmountPerHalf,
+    'quadLensAmountMax': quadLensAmountMax,
+    'quadLensBand': quadLensBand,
+    'quadLensBandPerHalf': quadLensBandPerHalf,
+    'quadLensShare': quadLensShare,
+    'outline': outline,
+    'outlineSide': outlineSide,
+    'tintDeepen': tintDeepen,
+    'tintLighten': tintLighten,
     'normalRadiusScale': normalRadiusScale,
     'lensEdge': lensEdge,
     'lensEdgeDecay': lensEdgeDecay,

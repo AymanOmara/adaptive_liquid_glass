@@ -50,7 +50,7 @@ void main() {
         }),
       ),
     );
-    expect(f.length, 772);
+    expect(f.length, 792);
     expect(f.sublist(0, 4), [1, 3, -2, 0]);
     expect(f.sublist(4, 8), [
       60,
@@ -651,7 +651,7 @@ void main() {
 
   test('the screen size and the edge softness are packed', () {
     final shapes = [s(const Rect.fromLTWH(0, 0, 9, 9))];
-    expect(packGlassUniforms(frame(shapes)).sublist(768), [
+    expect(packGlassUniforms(frame(shapes)).sublist(768, 772), [
       1e9,
       1e9,
       0.75,
@@ -667,7 +667,7 @@ void main() {
           constants: GlassConstants.standard,
           screen: const Size(1206, 2622),
         ),
-      ).sublist(768),
+      ).sublist(768, 772),
       [1206, 2622, 0.75, 0.75],
     );
   });

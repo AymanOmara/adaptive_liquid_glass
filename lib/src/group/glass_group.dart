@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../core/effective_glass_mode.dart';
 import '../core/glass_brightness.dart';
 import '../core/glass_constants.dart';
+import '../core/glass_ios27.dart';
 import '../core/glass_render_mode.dart';
 import '../core/liquid_glass_theme.dart';
 import '../core/liquid_glass_theme_data.dart';
@@ -388,8 +389,11 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = LiquidGlassTheme.of(context);
-    final constants = NavBarGlassScope.resolve(context, theme.constants);
     final environment = GlassPlatform.instance.environment.value;
+    final constants = GlassIos27.resolve(
+      NavBarGlassScope.resolve(context, theme.constants),
+      environment.iosMajorVersion,
+    );
     final mode = resolveGlassMode(
       requested: widget.mode ?? theme.defaultMode,
       environment: environment,
@@ -489,7 +493,11 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
         backdropKey: BackdropGroup.of(context)?.backdropKey,
         config: GlassBackdropConfig(
           spacing: widget.spacing,
-          lightAngle: theme.lightAngle,
+          lightAngle: GlassIos27.resolveLight(
+            theme.lightAngle,
+            const LiquidGlassThemeData().lightAngle,
+            environment.iosMajorVersion,
+          ),
           devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
           constants: constants,
           brightness: brightness!,

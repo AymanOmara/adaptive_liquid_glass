@@ -50,6 +50,14 @@ uniform vec4 uBlur[24];    // extra sigma x px, extra sigma y px, taps, page sha
 // lift, fill rgb, fill opacity.
 uniform vec4 uSmall[8];
 uniform vec4 uScreen;    // screen width, height px, edge softness px (regular, clear)
+// Per variant, regular then clear: S = quadratic lens (amount px, amount per
+// half shorter side, band px, band per half shorter side), T = (the glass's
+// share of it, outline alpha, what it gains at upright edges, largest amount
+// px; 0 = the exponential lens).
+uniform vec4 uQuad[4];
+// How a tint follows the glass under it, regular (xy) then clear (zw): how
+// much it deepens over dark glass, how far it lightens over light glass.
+uniform vec4 uTintShade;
 // uTexture is the backdrop already blurred by ImageFilter.blur (composed
 // before this shader). FlutterFragCoord is screen-global; uSize is the
 // blurred input's size, which may exceed the screen on the right/bottom, so
@@ -310,6 +318,8 @@ void main() {
       vec4 N = mix(uVar[25], uVar[28], clearMix);
       vec4 O = mix(uVar[26], uVar[29], clearMix);
       vec4 P = mix(uVar[30], uVar[31], clearMix);
+      vec4 S = mix(uQuad[0], uQuad[2], clearMix);
+      vec4 T = mix(uQuad[1], uQuad[3], clearMix);
       float hc = uGlobal2.z;
 
       float soft = mix(uScreen.z, uScreen.w, clearMix);
@@ -339,6 +349,17 @@ void main() {
       }
       float dOut = max(dSh, 0.0);
       float sh = C.y * exp(-(dOut * dOut) / (2.0 * sr * sr));
+      // iOS 27's outline: two device pixels at 3x right outside the shape,
+      // darker where the edge is upright.
+      if (T.y + T.z > 0.0) {
+        float line = clamp(1.27 - 0.53 * d * 3.0 / uGlobal.y, 0.0, 1.0);
+        if (line > 0.0 && inside < 1.0) {
+          vec2 go = vec2(lensField(px + vec2(1.0, 0.0)) - lensField(px - vec2(1.0, 0.0)),
+              lensField(px + vec2(0.0, 1.0)) - lensField(px - vec2(0.0, 1.0)));
+          float ol = (T.y + T.z * go.x * go.x / max(dot(go, go), 1e-6)) * line;
+          sh += ol * (1.0 - sh);
+        }
+      }
       vec4 shadow = vec4(0.0, 0.0, 0.0, sh) * (1.0 - inside);
       if (inside <= 0.0) {
         fragColor = shadow * keep;
@@ -396,6 +417,15 @@ void main() {
         float lensAmt = lensK * v;
         // d(lensAmt)/d(depth), for the post-lens blur's Jacobian.
         float dLens = v > 0.0 ? -lensK * ex / ls / max(1.0 - cut, 1e-6) : 0.0;
+        // iOS 27's lens: amount x (1 - depth / band)^2, both growing with size.
+        if (T.w > 0.0) {
+          float qa = min(S.x + S.y * halfMin, T.w) * T.x * (1.0 - 0.5 * hc);
+          float qb = max(S.z + S.w * halfMin, 1.0);
+          float qt = clamp(1.0 - max(ldepth, 0.0) / qb, 0.0, 1.0);
+          v = qt * qt;
+          lensAmt = -qa * v;
+          dLens = 2.0 * qa * qt / qb;
+        }
         // Lens edge term (Task 17d, measured: SwiftUI's lens is steeper in the
         // outer 1-2 pt): an extra inward offset I.y x exp(-depth / I.z).
         float le = I.y * exp(-max(ldepth, 0.0) / max(I.z, 1e-3));
@@ -600,7 +630,29 @@ void main() {
         // smallSizeHi <= 0.
         if (sw > 0.0) col = mix(col, toneLut(col, M, N, O.x), sw);
 
-        col = mix(col, tint.rgb, tint.a);
+        // iOS 27's tint is not one flat colour (measured on 23 tints): light
+        // glass deepens it where the glass is dark, dark glass lightens it
+        // where the glass is light, and a grey takes on some of the glass.
+        vec2 shade = mix(uTintShade.xy, uTintShade.zw, clearMix);
+        if (tint.a > 0.0 && shade.x + shade.y > 0.0) {
+          vec3 t = tint.rgb;
+          float hi = max(t.r, max(t.g, t.b));
+          float lo = min(t.r, min(t.g, t.b));
+          float under = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+          float hue = smoothstep(0.0, 0.1, (hi - lo) / max(hi, 1e-4));
+          // Reds to violets keep their strongest channel instead of scaling.
+          float warm = 1.0 - smoothstep(0.37, 0.55, t.g / max(hi, 1e-4));
+          vec3 rel = (2.0 * t - hi - lo) / max(hi - lo, 1e-4);
+          vec3 deep = -t + 0.135 * (t - dot(t, vec3(0.2126, 0.7152, 0.0722)))
+              + 0.342 * warm * hi * rel;
+          vec3 moved = shade.x * (1.0 - under) * deep
+              + shade.y * under * min(1.0, hi / 0.8) * (1.0 - t);
+          float grey = shade.x > 0.0 ? min(1.0, 2.0 * hi) : 4.0 * hi * (1.0 - hi);
+          moved = mix(0.31 * grey * (col - 0.5), moved, hue);
+          col = clamp(mix(col, t + moved, tint.a), 0.0, 1.0);
+        } else {
+          col = mix(col, tint.rgb, tint.a);
+        }
 
         // Ambient colour (item 8, fitted on the regular photo scenes: the
         // residual sat where our frosted backdrop is grey but SwiftUI's glass

@@ -230,5 +230,28 @@ List<double> packGlassUniformsReference(GlassFrameUniforms u) {
     ]);
     k += 16;
   }
+  // The quadratic lens and the outline, S and T per variant (uQuad).
+  k = kQuadAt;
+  for (final v in variantSets) {
+    final on = v.quadLensBand != 0 || v.quadLensBandPerHalf != 0;
+    final max = v.quadLensAmountMax;
+    f.setAll(k, [
+      on ? v.quadLensAmount * dpr : 0,
+      on ? v.quadLensAmountPerHalf : 0,
+      on ? v.quadLensBand * dpr : 0,
+      on ? v.quadLensBandPerHalf : 0,
+      on ? v.quadLensShare : 0,
+      v.outline,
+      v.outlineSide,
+      on ? (max > 0 ? max * dpr : 1e6) : 0,
+    ]);
+    k += 8;
+  }
+  // Tint shading per variant (uTintShade).
+  k = kTintShadeAt;
+  for (final v in variantSets) {
+    f.setAll(k, [v.tintDeepen, v.tintLighten]);
+    k += 2;
+  }
   return f;
 }

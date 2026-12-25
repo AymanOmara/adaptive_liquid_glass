@@ -41,6 +41,12 @@ const int kSmallAt = kBlurAt + 4 * kMaxPassShapes;
 /// See [kRectsAt].
 const int kScreenAt = kSmallAt + 4 * 8;
 
+/// Where the shader's `uQuad` starts.
+const int kQuadAt = kScreenAt + 4;
+
+/// Where the shader's `uTintShade` starts.
+const int kTintShadeAt = kQuadAt + 4 * 4;
+
 /// Everything the shader needs for one frame.
 @immutable
 class GlassFrameUniforms {
@@ -202,7 +208,7 @@ List<GlassShapeUniform> mergeUnions(List<GlassShapeUniform> shapes) {
 }
 
 /// Number of user floats after `uSize`.
-const int kGlassUniformFloats = kScreenAt + 4;
+const int kGlassUniformFloats = kTintShadeAt + 4;
 
 /// Packs [u] into the float layout documented in `shaders/liquid_glass.frag`
 /// (N = [kMaxPassShapes] = 24):
@@ -227,6 +233,8 @@ const int kGlassUniformFloats = kScreenAt + 4;
 /// | 736–767 | uSmall[8]      | regular small material, then clear's       |
 /// | 768–771 | uScreen        | screen width, height px, regular edge     |
 /// |         |                | softness px, then clear's                 |
+/// | 772–787 | uQuad[4]       | regular S, T, then clear S, T             |
+/// | 788–791 | uTintShade     | tint deepen, lighten: regular, then clear |
 ///
 /// Per variant: A = (lens decay px, lens band px, lens strength, dispersion),
 /// B = (rim width px, rim intensity, fillOpacity, dim),
@@ -499,6 +507,30 @@ Float64List _packConstants(
       s?.fillOpacity ?? v.fillOpacity,
     ]);
     k += 16;
+  }
+  // The quadratic lens and the outline: S, T per variant.
+  k = kQuadAt;
+  for (final v in variantSets) {
+    if (v.hasQuadLens) {
+      final max = v.quadLensAmountMax;
+      f.setAll(k, [
+        v.quadLensAmount * dpr,
+        v.quadLensAmountPerHalf,
+        v.quadLensBand * dpr,
+        v.quadLensBandPerHalf,
+        v.quadLensShare,
+      ]);
+      f[k + 7] = max > 0 ? max * dpr : 1e6;
+    }
+    f[k + 5] = v.outline;
+    f[k + 6] = v.outlineSide;
+    k += 8;
+  }
+  // The tint's shading per variant.
+  k = kTintShadeAt;
+  for (final v in variantSets) {
+    f[k++] = v.tintDeepen;
+    f[k++] = v.tintLighten;
   }
   return f;
 }

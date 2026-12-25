@@ -36,7 +36,7 @@ class FadedGlassLayer extends ContainerLayer {
   int fades = 0;
 
   /// How many of the first children draw the glass: its backdrop and, with a
-  /// `PageBlend`, that pass. The rest are the content.
+  /// `PageBlend`, its passes. The rest are the content.
   int glassLayers = 1;
 
   /// The glass, as in the backdrop filter that is the first child.

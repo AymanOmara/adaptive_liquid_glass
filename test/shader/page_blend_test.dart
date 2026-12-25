@@ -13,13 +13,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-GlassConstants _constants(double blend) {
+GlassConstants _constants(
+  double blend, [
+  Map<String, Object?> more = const {},
+]) {
   final base = GlassConstants.standard;
   GlassVariantConstants of(GlassVariantConstants c) =>
       GlassVariantConstants.fromJson({
         ...c.toJson(),
         'pageBlend': blend,
         'pageBlendSaturation': 1.5,
+        ...more,
       }, c);
   return base.copyWith(
     regular: of(base.regular),
@@ -27,18 +31,24 @@ GlassConstants _constants(double blend) {
   );
 }
 
-GlassFrameUniforms _uniforms(double blend) => GlassFrameUniforms(
+GlassFrameUniforms _uniforms(
+  double blend, {
+  Map<String, Object?> more = const {},
+  double height = 40,
+  Color? tint,
+}) => GlassFrameUniforms(
   shapes: [
-    const GlassShapeUniform(
-      rect: Rect.fromLTWH(0, 0, 90, 40),
+    GlassShapeUniform(
+      rect: Rect.fromLTWH(0, 0, 90, height),
       radius: 20,
       variant: GlassVariant.regular,
+      tint: tint,
     ),
   ],
   devicePixelRatio: 3,
   lightAngle: 0,
   smoothing: 0,
-  constants: _constants(blend),
+  constants: _constants(blend, more),
   brightness: Brightness.light,
 );
 
@@ -49,7 +59,7 @@ void main() {
   });
 
   test('no second pass unless the constants ask for one', () {
-    expect(PageBlend.of(_uniforms(0)), isNull);
+    expect(PageBlend.of(_uniforms(0)), isEmpty);
   });
 
   test('the sign picks darker or lighter, the size the share', () {
@@ -57,7 +67,7 @@ void main() {
       (-0.25, BlendMode.darken),
       (0.25, BlendMode.lighten),
     ]) {
-      final pass = PageBlend.of(_uniforms(blend))!;
+      final pass = PageBlend.of(_uniforms(blend)).single;
       expect(pass.blendMode, mode);
       final c = pass.uniforms.constants.regular;
       expect(c.pageShare, 0.75);
@@ -67,6 +77,48 @@ void main() {
       expect(c.lensStrength, isNegative, reason: 'bent inward');
       expect(pass.uniforms.shapes.single.rect, _uniforms(0).shapes.single.rect);
     }
+  });
+
+  test('the page fades out on large glass', () {
+    // 90 x 40 px at 3x: half the shorter side is 6.7 pt.
+    double? share(double lo, double hi) => PageBlend.of(
+      _uniforms(0.25, more: {'pageBlendSizeLo': lo, 'pageBlendSizeHi': hi}),
+    ).firstOrNull?.uniforms.shapes.single.opacity;
+    expect(share(10, 20), 1);
+    expect(share(0, 40 / 3), closeTo(0.5, 1e-6));
+    expect(share(1, 5), isNull);
+  });
+
+  test('the page is tinted like the glass', () {
+    const tint = Color(0x990A84FF);
+    final u = _uniforms(0.25, tint: tint);
+    final pass = PageBlend.of(u).single.uniforms;
+    expect(pass.shapes.single.tint, tint);
+    expect(
+      pass.constants.regular.tintStrength,
+      u.constants.regular.tintStrength,
+    );
+  });
+
+  test('the nearly sharp copy keeps the glass and covers its share', () {
+    final u = _uniforms(
+      0,
+      more: {'pageMix': 0.25, 'pageBlendSigma': 0.5, 'outline': 0.2},
+    );
+    final pass = PageBlend.of(u).single;
+    expect(pass.blendMode, BlendMode.srcOver);
+    final c = pass.uniforms.constants.regular;
+    expect(c.pageShare, 0.75);
+    expect(c.toneKnots, u.constants.regular.toneKnots);
+    expect(c.rimIntensity, u.constants.regular.rimIntensity);
+    expect(c.outline, 0);
+    expect(c.shadowOpacity, 0);
+    expect(pass.uniforms.shapes.single.blurSigma, 0.5);
+    expect(
+      PageBlend.of(u).single.uniforms.constants,
+      same(pass.uniforms.constants),
+      reason: 'not rebuilt every frame',
+    );
   });
 
   test('constants with another blend are not equal', () {

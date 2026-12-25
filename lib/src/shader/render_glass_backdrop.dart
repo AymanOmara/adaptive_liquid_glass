@@ -34,7 +34,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
       LayerHandle<BackdropFilterLayer>();
   final LayerHandle<FadedGlassLayer> _faded = LayerHandle<FadedGlassLayer>();
   final _shader = reusedFragmentShader();
-  final _blendShader = reusedFragmentShader();
+  final _blendShaders = [reusedFragmentShader(), reusedFragmentShader()];
   final LayerHandle<GlassSceneMarker> _marker = LayerHandle<GlassSceneMarker>();
   bool _markerCheckScheduled = false;
 
@@ -184,7 +184,9 @@ class RenderGlassBackdrop extends RenderProxyBox {
 
   void _clearFilter() {
     _shader.clear();
-    _blendShader.clear();
+    for (final s in _blendShaders) {
+      s.clear();
+    }
     _filter = null;
     _filterShader = null;
     _filterFloats = null;
@@ -280,8 +282,8 @@ class RenderGlassBackdrop extends RenderProxyBox {
       return;
     }
 
-    final blend = PageBlend.of(frame.uniforms);
-    final key = _backdropKey ?? (blend == null ? null : _ownKey);
+    final blends = PageBlend.of(frame.uniforms);
+    final key = _backdropKey ?? (blends.isEmpty ? null : _ownKey);
     final backdrop = _backdrop.layer ??= BackdropFilterLayer();
     backdrop
       ..filter = _filterFor(program, frame)
@@ -295,13 +297,15 @@ class RenderGlassBackdrop extends RenderProxyBox {
         (ctx, o) => ctx.pushLayer(backdrop, (_, _) {}, o),
         oldLayer: _clip.layer,
       );
-      blend?.paint(
-        context,
-        offset,
-        frame.localBounds,
-        _blendShader.of(program),
-        key!,
-      );
+      for (final (i, blend) in blends.indexed) {
+        blend.paint(
+          context,
+          offset,
+          frame.localBounds,
+          _blendShaders[i].of(program),
+          key!,
+        );
+      }
       super.paint(context, offset);
     }
 
@@ -316,7 +320,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
     final fromPixels = 1 / frame.uniforms.devicePixelRatio;
     faded
       ..fades = fades
-      ..glassLayers = blend == null ? 1 : 2
+      ..glassLayers = 1 + blends.length
       ..filter = backdrop.filter
       ..bounds = frame.localBounds
           .expandToInclude(Offset.zero & size)

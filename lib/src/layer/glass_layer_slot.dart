@@ -216,18 +216,19 @@ class RenderGlassLayerSlot extends RenderBox {
           _paintPass(context, offset, fromGlobal, shader, p, _keys[i]);
           // Impeller ignores a clip path under the blend's mode, and would
           // blend the path's whole bounding box.
-          final blend = p.clipPath == null ? PageBlend.of(p.uniforms) : null;
-          if (blend == null) continue;
-          if (_shaders.length <= passIndex) {
-            _shaders.add(reusedFragmentShader());
+          if (p.clipPath != null) continue;
+          for (final blend in PageBlend.of(p.uniforms)) {
+            if (_shaders.length <= passIndex) {
+              _shaders.add(reusedFragmentShader());
+            }
+            blend.paint(
+              context,
+              offset,
+              MatrixUtils.transformRect(fromGlobal, p.bounds),
+              _shaders[passIndex++].of(program),
+              _keys[i],
+            );
           }
-          blend.paint(
-            context,
-            offset,
-            MatrixUtils.transformRect(fromGlobal, p.bounds),
-            _shaders[passIndex++].of(program),
-            _keys[i],
-          );
         }
       }
       for (final c in contents) {
