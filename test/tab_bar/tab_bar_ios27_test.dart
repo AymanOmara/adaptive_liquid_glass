@@ -75,8 +75,8 @@ void main() {
     env(ios: 27);
     await _pump(t);
     final c = _theme(t).constants;
-    expect(c.regular.pageShare, 0.12);
-    expect(c.regularDark.pageShare, 0.12);
+    expect(c.regular.pageShare, 0.13);
+    expect(c.regularDark.pageShare, 0.1726);
     expect(c.regular.fillOpacity, 0.4);
     expect(c.regularDark.fillOpacity, 0.3);
     expect(_theme(t).lightAngle, TabBarIos27.lightAngle);

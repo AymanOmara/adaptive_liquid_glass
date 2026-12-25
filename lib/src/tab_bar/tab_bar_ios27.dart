@@ -6,7 +6,7 @@ import '../core/glass_colors.dart';
 import '../platform/glass_platform.dart';
 
 /// The drawn tab bar's iOS 27 look, fitted to SwiftUI's `TabView` on iOS
-/// 27.0 over white, black, grey ramps and `photo.png`. iOS 26's bar (and
+/// 27.0 over white, black, grey ramps, stripes, noise and photos. iOS 26's bar (and
 /// Android's) keeps the values in `TabBarMetrics` and `tab_lens.dart`.
 abstract final class TabBarIos27 {
   /// Whether this device's own tab bar has the iOS 27 look.
@@ -26,13 +26,13 @@ abstract final class TabBarIos27 {
   static const double lightAngle = math.pi / 2;
 
   static const _glass = <String, Object?>{
-    // Frosted far more than iOS 26's bar, with a faint sharp copy of the
-    // page on top.
-    'pageShare': 0.12,
-    'blurSigma': 9.0,
-    'frostWideSigma': 20.0,
-    'frostWideSizeDrop': 0.0,
-    'toneLumaMix': 0.1,
+    // One 14 pt blur, the same along and across the bar and at any bar
+    // size, with a faint sharp copy of the page on top (pageShare).
+    'blurSigma': 14.0,
+    'blurSizeRef': 0.0,
+    'blurAspectPower': 0.0,
+    'frostWideMixEdge': 0.0,
+    'frostWideMixCentre': 0.0,
     'ambientLift': 0.0,
     'ambientMix': 0.0,
     'fillSizeDrop': 0.0,
@@ -48,19 +48,19 @@ abstract final class TabBarIos27 {
     ..._glass,
     'fillColor': '#FFFFFF',
     'fillOpacity': 0.4,
-    'saturation': 2.6,
-    'frostWideMixEdge': 0.7,
-    'frostWideMixCentre': 0.7,
+    'pageShare': 0.13,
+    'saturation': 1.55,
+    'toneLumaMix': 0.944,
     'rimIntensity': 0.125,
     'toneKnots': [
-      0.3138,
-      0.389,
-      0.4788,
-      0.5614,
-      0.6457,
-      0.7259,
-      0.8043,
-      0.8984,
+      0.3217,
+      0.4189,
+      0.5043,
+      0.6054,
+      0.6896,
+      0.7551,
+      0.8333,
+      0.9079,
       1.0,
     ],
   };
@@ -70,27 +70,27 @@ abstract final class TabBarIos27 {
     ..._glass,
     'fillColor': '#1E1E1E',
     'fillOpacity': 0.3,
-    'saturation': 2.4,
-    'frostWideMixEdge': 0.6,
-    'frostWideMixCentre': 0.6,
+    'pageShare': 0.1726,
+    'saturation': 1.43,
+    'toneLumaMix': 1.0,
     'rimIntensity': 0.2102,
     'toneKnots': [
-      0.1534,
-      0.313,
-      0.4599,
-      0.5852,
-      0.6925,
-      0.7764,
-      0.8395,
-      0.894,
-      0.9453,
+      0.1655,
+      0.3317,
+      0.4778,
+      0.5902,
+      0.6824,
+      0.7783,
+      0.8452,
+      0.8904,
+      0.9148,
     ],
   };
 
   /// What holding the dark bar adds to each of its tone knots: the whole
   /// bar reads 11/255 lighter, whatever the page. The glow under the
   /// finger is on top of that (see BarGlow).
-  static const double heldLift = 0.0616;
+  static const double heldLift = 0.0655;
 
   /// The bar's shadow, much fainter than iOS 26's. See BarShadow.
   static const double shadowOpacity = 0.015;
