@@ -137,6 +137,9 @@ class RenderGlassLayerSlot extends RenderBox {
     final clients = <Object, _Client>{};
     final inputs = <LayerGroupInput>[];
     for (final box in _layer.clients) {
+      // Left out: the group's next paint in place (once it shows) asks
+      // for this paint again (RenderGlassBackdrop.paint).
+      box.sharedTransform = null;
       if (!box.attached || !box.hasSize || box.child == null) continue;
       final chain = describePaintChain(box, stop);
       if (!chain.painted || chain.opacity <= 0) continue;

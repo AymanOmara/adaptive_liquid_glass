@@ -101,7 +101,8 @@ class RenderGlassBackdrop extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  /// The global transform the shared layer last drew this group with.
+  /// The global transform the shared layer last drew this group with; null
+  /// when its last paint left this group out.
   Matrix4? sharedTransform;
 
   /// Repaints whoever draws the glass.
@@ -241,7 +242,11 @@ class RenderGlassBackdrop extends RenderProxyBox {
       _markInScene(context);
       // The layer paints our glass and composites our content after the
       // route. Moved without a registry change (an ancestor re-laid us
-      // out): refresh the layer one frame late, as RenderGlassMember does.
+      // out), or painted for the first time since the layer last left us
+      // out (we were offstage or faded to nothing when it painted, as
+      // behind a launch screen): refresh the layer one frame late, as
+      // RenderGlassMember does. Nothing else tells the layer that an
+      // ancestor started painting us.
       _clip.layer = null;
       // A group returning from a route snapshot must release its old
       // per-group filter as soon as the shared layer takes over again.
@@ -250,7 +255,7 @@ class RenderGlassBackdrop extends RenderProxyBox {
       _clearFilter();
       assert(child == null || child!.isRepaintBoundary);
       final t = getTransformTo(null);
-      if (sharedTransform != null && sharedTransform != t) {
+      if (sharedTransform != t) {
         layer.markNeedsPaintAfterFrame();
       }
       return;
