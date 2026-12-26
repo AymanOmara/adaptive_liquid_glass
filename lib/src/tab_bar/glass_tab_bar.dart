@@ -1380,6 +1380,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// the bar's bounds, the other tabs and the labels fade, and the
   /// selected icon moves into the circle. A tap on the circle expands it.
   Widget _minimized(double m, Color selected) {
+    _startTabs();
     final width = _rowWidth + TabBarMetrics.inset * 2;
     final height = widget.height;
     final screen = MediaQuery.sizeOf(context).width;
@@ -1491,6 +1492,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   }
 
   Widget _bar(double p, Color selected, Color indicator) {
+    _startTabs();
     // p springs past 0 and 1; the lens shows only while it is above 0,
     // but the pill and lens sizes follow p itself (the pill squashes).
     final t = p.clamp(0.0, 1.0);
@@ -1995,99 +1997,12 @@ class _GlassTabBarState extends State<GlassTabBar>
                   height: _contentHeight,
                   child: _scaled(
                     scale,
-                    Builder(
-                      builder: (context) {
-                        final tint = colorOf(i);
-                        final c = tint ?? _labelColor(context);
-                        // iOS's untinted labels are vibrant: over shader
-                        // glass they keep its hue and take their lightness.
-                        // The selected tint follows the glass too, less
-                        // (only in the plain row: lens copies are filtered).
-                        // Over native glass, which Flutter cannot see,
-                        // native glass draws them as its own content: the
-                        // tint following it as the shader does, the labels
-                        // vibrant. A badge keeps its colours.
-                        final dark =
-                            GlassGroupScope.brightnessOf(context) ==
-                            Brightness.dark;
-                        return GlassContentGlyphs(
-                          enabled:
-                              _nativeBar &&
-                              nativeGlyphs &&
-                              widget.items[i].badge == null,
-                          color: c,
-                          vibrant: tint == null,
-                          gain: tint == null
-                              ? 1
-                              : TabBarMetrics.tintVibrancyGain,
-                          reference: tint == null
-                              ? (dark
-                                    ? TabBarMetrics.nativeLabelVibrancyLevelDark
-                                    : TabBarMetrics.nativeLabelVibrancyLevel)
-                              : dark
-                              ? (TabBarIos27.active
-                                    ? TabBarIos27.tintReferenceDark
-                                    : TabBarMetrics.tintVibrancyReferenceDark)
-                              : TabBarMetrics.tintVibrancyReference,
-                          child: VibrantBlend(
-                            enabled:
-                                _shaderBar && (tint == null || vibrantTint),
-                            kind: tint == null
-                                ? VibrancyKind.label
-                                : VibrancyKind.tint,
-                            dark: dark,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                // The glyph overhangs the bottom of its slot: iOS sets
-                                // the icon and label closer than a 28 pt box allows.
-                                SizedBox(
-                                  height: TabBarMetrics.iconSlot,
-                                  child: OverflowBox(
-                                    maxHeight:
-                                        TabBarMetrics.iconSize +
-                                        TabBarMetrics.iconDrop,
-                                    alignment: Alignment.topCenter,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        top: TabBarMetrics.iconDrop,
-                                      ),
-                                      child: _icon(
-                                        widget.items[i],
-                                        // On iOS 27 it changes with the tint.
-                                        _ios27Lens
-                                            ? tint != null
-                                            : i == widget.selectedIndex,
-                                        c,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: TabBarMetrics.labelGap),
-                                // UIKit sizes a label to whole points and sets
-                                // its text at the start, so the ink sits a little
-                                // towards the start of the tab. Beside the search
-                                // tab it sets them further towards the end.
-                                Transform.translate(
-                                  offset: Offset(labelShift, 0),
-                                  child: IntrinsicWidth(
-                                    stepWidth: 1,
-                                    child: Text(
-                                      widget.items[i].label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.fade,
-                                      softWrap: false,
-                                      style: TabBarMetrics.label.copyWith(
-                                        color: c,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                    _tab(
+                      i,
+                      colorOf(i),
+                      vibrantTint: vibrantTint,
+                      nativeGlyphs: nativeGlyphs,
+                      labelShift: labelShift,
                     ),
                   ),
                 ),
@@ -2106,6 +2021,128 @@ class _GlassTabBarState extends State<GlassTabBar>
       child: row,
     );
     return semantics ? grown : ExcludeSemantics(child: grown);
+  }
+
+  /// Tabs built on earlier frames, by what they were built from (see
+  /// [_tab]); [_tabs] holds this frame's.
+  Map<Object, Widget> _tabs = {};
+  Map<Object, Widget> _lastTabs = {};
+
+  /// Starts a frame's tabs: those not built again are dropped.
+  void _startTabs() {
+    _lastTabs = _tabs;
+    _tabs = {};
+  }
+
+  /// Tab [i]'s glyphs and vibrancy, [tint] null for the tab bar's label
+  /// colour. The same widget as on the last frame while nothing it is built
+  /// from changed, so the frames of a tap rebuild no tab whose look stays
+  /// (only the bar's growth, the lens and the pill move on most of them).
+  /// What it reads from its own context, the glass's brightness and the
+  /// label colour for the backdrop, rebuilds it when either changes (see
+  /// [_TabLook]).
+  Widget _tab(
+    int i,
+    Color? tint, {
+    required bool vibrantTint,
+    required bool nativeGlyphs,
+    required double labelShift,
+  }) {
+    final item = widget.items[i];
+    final key = (
+      item,
+      tint,
+      vibrantTint,
+      nativeGlyphs,
+      labelShift,
+      i == widget.selectedIndex,
+      _nativeBar,
+      _shaderBar,
+      _ios27Lens,
+      TabBarIos27.active,
+      // The badge's red resolves against the bar's own context.
+      item.badge == null
+          ? null
+          : CupertinoDynamicColor.resolve(GlassSystemColors.red, context),
+    );
+    final built = _tabs[key] ?? _lastTabs[key];
+    if (built != null) return _tabs[key] = built;
+    return _tabs[key] = _TabLook(
+      builder: (dark, label) {
+        final c = tint ?? label;
+        // iOS's untinted labels are vibrant: over shader
+        // glass they keep its hue and take their lightness.
+        // The selected tint follows the glass too, less
+        // (only in the plain row: lens copies are filtered).
+        // Over native glass, which Flutter cannot see,
+        // native glass draws them as its own content: the
+        // tint following it as the shader does, the labels
+        // vibrant. A badge keeps its colours.
+        return GlassContentGlyphs(
+          enabled: _nativeBar && nativeGlyphs && widget.items[i].badge == null,
+          color: c,
+          vibrant: tint == null,
+          gain: tint == null ? 1 : TabBarMetrics.tintVibrancyGain,
+          reference: tint == null
+              ? (dark
+                    ? TabBarMetrics.nativeLabelVibrancyLevelDark
+                    : TabBarMetrics.nativeLabelVibrancyLevel)
+              : dark
+              ? (TabBarIos27.active
+                    ? TabBarIos27.tintReferenceDark
+                    : TabBarMetrics.tintVibrancyReferenceDark)
+              : TabBarMetrics.tintVibrancyReference,
+          child: VibrantBlend(
+            enabled: _shaderBar && (tint == null || vibrantTint),
+            kind: tint == null ? VibrancyKind.label : VibrancyKind.tint,
+            dark: dark,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The glyph overhangs the bottom of its slot: iOS sets
+                // the icon and label closer than a 28 pt box allows.
+                SizedBox(
+                  height: TabBarMetrics.iconSlot,
+                  child: OverflowBox(
+                    maxHeight: TabBarMetrics.iconSize + TabBarMetrics.iconDrop,
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        top: TabBarMetrics.iconDrop,
+                      ),
+                      child: _icon(
+                        widget.items[i],
+                        // On iOS 27 it changes with the tint.
+                        _ios27Lens ? tint != null : i == widget.selectedIndex,
+                        c,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: TabBarMetrics.labelGap),
+                // UIKit sizes a label to whole points and sets
+                // its text at the start, so the ink sits a little
+                // towards the start of the tab. Beside the search
+                // tab it sets them further towards the end.
+                Transform.translate(
+                  offset: Offset(labelShift, 0),
+                  child: IntrinsicWidth(
+                    stepWidth: 1,
+                    child: Text(
+                      widget.items[i].label,
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
+                      style: TabBarMetrics.label.copyWith(color: c),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   /// The tabs' scale with the bar's growth, set by [_bar].
@@ -2166,5 +2203,42 @@ class _GlassTabBarState extends State<GlassTabBar>
         ),
       ],
     );
+  }
+}
+
+/// Builds a tab for the glass's brightness and the tab bar's label colour
+/// where it sits, again only when either changes. Both come from scopes
+/// that notify on every frame of a press (the group's constants follow the
+/// bar's light), which rebuilt every tab on every frame.
+class _TabLook extends StatefulWidget {
+  const _TabLook({required this.builder});
+
+  /// Builds the tab for whether the glass is [dark] and the [label] colour.
+  final Widget Function(bool dark, Color label) builder;
+
+  @override
+  State<_TabLook> createState() => _TabLookState();
+}
+
+class _TabLookState extends State<_TabLook> {
+  (bool, Color)? _look;
+  Widget? _built;
+
+  @override
+  void didUpdateWidget(_TabLook old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.builder, widget.builder)) _built = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = (
+      GlassGroupScope.brightnessOf(context) == Brightness.dark,
+      _GlassTabBarState._labelColor(context),
+    );
+    final built = _built;
+    if (built != null && look == _look) return built;
+    _look = look;
+    return _built = widget.builder(look.$1, look.$2);
   }
 }
