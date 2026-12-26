@@ -224,8 +224,8 @@ abstract final class TabBarIos27 {
   );
 
   /// How long a quick tap's lens stays up before it settles, still
-  /// travelling.
-  static const Duration tapHold = Duration(milliseconds: 141);
+  /// travelling: counted from its first frame, so ~141 ms from the touch.
+  static const Duration tapHold = Duration(milliseconds: 130);
 
   /// How far a quick tap's lens lifts once the finger is gone.
   static const double tapLift = 0.64;

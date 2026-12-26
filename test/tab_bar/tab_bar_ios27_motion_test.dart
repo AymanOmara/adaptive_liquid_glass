@@ -197,6 +197,44 @@ void main() {
     expect(tint('Settings'), chosen);
   }, variant: _ios);
 
+  // A page slow to draw holds the bar's frames back while its timers run.
+  for (final (name, liftAfter, slow) in [
+    ('outlasts a quick tap', 0, 200),
+    ('spans the finger lifting', 16, 120),
+  ]) {
+    testWidgets('iOS 27: a slow frame that $name leaves no gap between the '
+        'pill and the lens', (t) async {
+      env(ios: 27);
+      var selected = 0;
+      await t.pumpWidget(
+        StatefulBuilder(
+          builder: (_, setState) => _bar(
+            selected: selected,
+            onSelected: (i) => setState(() => selected = i),
+          ),
+        ),
+      );
+      final g = await t.startGesture(t.getCenter(find.text('Settings')));
+      if (liftAfter == 0) await g.up();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      if (liftAfter > 0) await g.up();
+      final widths = <double>[];
+      for (var i = 0; i < 12; i++) {
+        await t.pump(Duration(milliseconds: i == 0 ? slow : 16));
+        final shown = lens.evaluate().isNotEmpty;
+        if (shown) widths.add(t.getRect(lens).width);
+        if (widths.isEmpty) {
+          expect(pillOpacity(t), greaterThan(.5), reason: 'frame $i');
+        }
+      }
+      // It rises as a smooth tap's does, not just a flicker of a lens.
+      expect(widths.length, greaterThan(4));
+      await t.pumpAndSettle();
+      expect(pillOpacity(t), closeTo(1, .001));
+    }, variant: _ios);
+  }
+
   testWidgets('iOS 27: the lens bends and gets its outline as it lifts', (
     t,
   ) async {

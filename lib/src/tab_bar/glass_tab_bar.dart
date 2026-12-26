@@ -645,6 +645,13 @@ class _GlassTabBarState extends State<GlassTabBar>
       duration: TabBarMetrics.tapPillIn,
     );
     _pillLeave = AnimationController(vsync: this);
+    _hold = AnimationController(vsync: this, duration: TabBarIos27.tapHold)
+      ..addStatusListener((status) {
+        // Once every spring has reached this frame, to settle from there.
+        if (status.isCompleted) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _endHold());
+        }
+      });
     _grow = AnimationController.unbounded(vsync: this);
     _min = AnimationController.unbounded(vsync: this);
     _followTicker = createTicker(_stepFollow);
@@ -722,6 +729,7 @@ class _GlassTabBarState extends State<GlassTabBar>
     _press.dispose();
     _pillIn.dispose();
     _pillLeave.dispose();
+    _hold.dispose();
     super.dispose();
   }
 
@@ -740,13 +748,15 @@ class _GlassTabBarState extends State<GlassTabBar>
     _cancelPendingRelease();
     _cancelRelift();
     _holdTimer?.cancel();
-    final hold = _ios27Lens ? TabBarIos27.tapHold : TabBarMetrics.tapHold;
-    _holdTimer = Timer(hold, () {
-      _holdTimer = null;
-      final settle = _pendingSettle;
-      _pendingSettle = null;
-      if (mounted && !_held) settle?.call();
-    });
+    _holdTimer = null;
+    if (_ios27Lens) {
+      _hold.forward(from: 0);
+    } else {
+      _holdTimer = Timer(TabBarMetrics.tapHold, () {
+        _holdTimer = null;
+        _endHold();
+      });
+    }
     _dragging = false;
     _dragLightTimer?.cancel();
     if (_reduceMotion) {
@@ -820,7 +830,7 @@ class _GlassTabBarState extends State<GlassTabBar>
     _grow.stop();
     _springLight(TabBarMetrics.lightOff, 0);
     // A quick tap's lens magnifies less (iOS: 1.14 on arrival, not 1.22).
-    if (_holdTimer != null && !_reduceMotion) {
+    if (_young && !_reduceMotion) {
       _magnify.animateWith(
         SpringSimulation(
           TabBarMetrics.magnify,
@@ -840,12 +850,12 @@ class _GlassTabBarState extends State<GlassTabBar>
     }
     final travelling = (_x.value - slot).abs() > 0.15;
     _springX(travelling ? _travel : TabBarMetrics.slide, slot.toDouble());
-    if (travelling && !_reduceMotion && _holdTimer == null) {
+    if (travelling && !_reduceMotion && !_young) {
       // iOS keeps a held lens until it arrives, then settles it into the
       // pill. A quick tap's lens settles at tapHold, still travelling.
       _arrival = slot.toDouble();
       _x.addListener(_settleOnArrival);
-    } else if (_holdTimer != null) {
+    } else if (_young) {
       // A quick tap's travelling lens lifts less than a held one.
       final ios27 = _ios27Lens;
       if (travelling && !_reduceMotion) {
@@ -917,8 +927,23 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// the lens has been up that long.
   Timer? _holdTimer;
 
-  /// A quick tap's settle, waiting for [_holdTimer].
+  /// iOS 27's hold (TabBarIos27.tapHold). It runs on the frames the lens
+  /// grows on: a timer would run out during a slow frame (the tapped tab's
+  /// page), and settle a lens that has not shown yet.
+  late final AnimationController _hold;
+
+  /// Whether the lens has been up for less than its hold: a finger lifting
+  /// now makes a quick tap.
+  bool get _young => _holdTimer != null || _hold.isAnimating;
+
+  /// A quick tap's settle, waiting for the hold to end.
   VoidCallback? _pendingSettle;
+
+  void _endHold() {
+    final settle = _pendingSettle;
+    _pendingSettle = null;
+    if (mounted && !_held) settle?.call();
+  }
 
   /// Where a released lens is travelling to; null when not waiting.
   double? _arrival;
@@ -969,7 +994,7 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// Runs [settle] (the lens shrinking into the pill) now, or once the
   /// lens has been up for TabBarMetrics.tapHold.
   void _shrink(VoidCallback settle) {
-    if (_reduceMotion || _holdTimer == null) {
+    if (_reduceMotion || !_young) {
       settle();
     } else {
       _pendingSettle = settle;
