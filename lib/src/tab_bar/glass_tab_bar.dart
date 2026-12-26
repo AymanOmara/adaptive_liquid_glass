@@ -1547,6 +1547,7 @@ class _GlassTabBarState extends State<GlassTabBar>
     // outline, read too dark beside it. iOS 27's is drawn over the lens glass
     // (outside its shape), which would bend the outline into a ring inside it.
     final lensShadow = Positioned.fromRect(
+      key: const ValueKey('lensShadow'),
       rect: lens.shift(const Offset(TabBarMetrics.inset, TabBarMetrics.inset)),
       child: GlassLayerContent(
         enabled: _shaderBar,
@@ -1629,8 +1630,13 @@ class _GlassTabBarState extends State<GlassTabBar>
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
+                            // Keyed: the glow and the lens copy come and go
+                            // on every tap, and must not shift the pill and
+                            // the tabs onto other elements (rebuilding every
+                            // tab, its text and its vibrancy from nothing).
                             if (glow > 0)
                               Positioned(
+                                key: const ValueKey('glow'),
                                 left: -glowInsetX,
                                 top: -glowInsetY,
                                 width: _rowWidth + glowInsetX * 2,
@@ -1666,6 +1672,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                             // The pill grows with the lens (see
                             // _pillOpacity).
                             Positioned.fromRect(
+                              key: const ValueKey('pill'),
                               rect: lens,
                               child: _pill(indicator, _pillOpacity),
                             ),
@@ -1675,9 +1682,14 @@ class _GlassTabBarState extends State<GlassTabBar>
                             // refracts them (bending them at its rim). Native
                             // glass smeared that copy into a blue halo, so a
                             // native lens shows only the sharp copy above it.
-                            if (!lensContent) baseRow,
+                            if (!lensContent)
+                              KeyedSubtree(
+                                key: const ValueKey('row'),
+                                child: baseRow,
+                              ),
                             if (lensShown && !lensContent && _shaderLens)
                               ClipPath(
+                                key: const ValueKey('lensRow'),
                                 // The shader lens bends the whole copy.
                                 clipper: CapsuleClipper(lens),
                                 child: _row(
@@ -1752,8 +1764,11 @@ class _GlassTabBarState extends State<GlassTabBar>
           // With the content shader the tabs lie over the lens glass, which
           // refracts only the bar and the page behind them (iOS's lens never
           // shows the plain tabs).
+          // Keyed, as the lens and its shadow come and go before them on
+          // every tap (see the bar's own stack).
           if (lensContent)
             Positioned(
+              key: const ValueKey('row'),
               left: TabBarMetrics.inset + lean,
               top: TabBarMetrics.inset,
               width: _rowWidth,
@@ -1765,6 +1780,7 @@ class _GlassTabBarState extends State<GlassTabBar>
           // behind them (as iOS does).
           if (lensShown && lensContent)
             Positioned(
+              key: const ValueKey('lensRow'),
               left: TabBarMetrics.inset + lean - _lensPad,
               top: TabBarMetrics.inset - _lensPad,
               width: _rowWidth + _lensPad * 2,
@@ -1802,6 +1818,7 @@ class _GlassTabBarState extends State<GlassTabBar>
           // keeps the middle sharp itself.)
           if (lensShown && !_shaderLens)
             Positioned.fromRect(
+              key: const ValueKey('nativeLensRow'),
               rect: lens.shift(
                 const Offset(TabBarMetrics.inset, TabBarMetrics.inset),
               ),
@@ -2080,9 +2097,14 @@ class _GlassTabBarState extends State<GlassTabBar>
     );
     // The tabs grow with the bar (SwiftUI's `TabView`, iOS 26.4: held,
     // Home and Settings move out 4.4 pt as the bar grows 7 pt a side).
-    final grown = _rowGrow == const Offset(1, 1)
-        ? row
-        : Transform.scale(scaleX: _rowGrow.dx, scaleY: _rowGrow.dy, child: row);
+    // Always a transform (at rest the identity, which paints the row as it
+    // is): adding one as the bar starts to grow rebuilt every tab from
+    // nothing, twice a tap.
+    final grown = Transform.scale(
+      scaleX: _rowGrow.dx,
+      scaleY: _rowGrow.dy,
+      child: row,
+    );
     return semantics ? grown : ExcludeSemantics(child: grown);
   }
 
@@ -2097,10 +2119,10 @@ class _GlassTabBarState extends State<GlassTabBar>
       : TabBarIos27.label.darkColor;
 
   /// iOS magnifies each tab under the lens about its own centre, so a tab
-  /// at the lens's rim stays in view.
-  Widget _scaled(Offset scale, Widget child) => scale == const Offset(1, 1)
-      ? child
-      : Transform.scale(scaleX: scale.dx, scaleY: scale.dy, child: child);
+  /// at the lens's rim stays in view. Always a transform, as for the row's
+  /// growth.
+  Widget _scaled(Offset scale, Widget child) =>
+      Transform.scale(scaleX: scale.dx, scaleY: scale.dy, child: child);
 
   /// The tab's icon, with its badge at the top trailing corner.
   Widget _icon(GlassTabBarItem item, bool isSelected, Color? color) {
