@@ -190,9 +190,9 @@ abstract final class TabBarIos27 {
   /// over greys. In light mode iOS 26's 0.072 still matches a white page.
   static const double nativePillOpacityDark = 0.09;
 
-  /// The held lens over the pill (`TabBarMetrics.lensGrowX`): 114.8 by
+  /// The held lens over the pill (`TabBarMetrics.lensGrowX`): 115.8 by
   /// 72.3 pt, still a plain capsule.
-  static const double lensGrowX = 20.4;
+  static const double lensGrowX = 21.4;
 
   /// See [lensGrowX].
   static const double lensGrowY = 18.2;
@@ -245,37 +245,39 @@ abstract final class TabBarIos27 {
   /// The lens stretches along its way and flattens as it speeds up, then
   /// eases back at a steady speed: this much for each pt/s it is faster than
   /// it has lately been ([squashMemory]), up to [squashMax], on [squash].
-  static const double squashGain = 0.000276;
+  static const double squashGain = 0.00117;
 
   /// The most the lens is asked to stretch, as a share of its width.
-  static const double squashMax = 0.136;
+  static const double squashMax = 0.268;
 
   /// How long, in seconds, the lens takes to get used to a speed.
-  static const double squashMemory = 0.604;
+  static const double squashMemory = 0.054;
 
   /// [squashMemory] while the lens is slower than it has lately been.
-  static const double squashMemorySlowing = 0.296;
+  static const double squashMemorySlowing = 0.034;
 
   /// How much more the lens flattens than it stretches.
-  static const double squashFlatten = 2;
+  static const double squashFlatten = 1.665;
 
   /// The stretch's oscillator; see [squashGain].
   static final SpringDescription squash = swiftUISpring(
-    response: 0.521,
-    dampingFraction: 0.595,
+    response: 0.863,
+    dampingFraction: 0.411,
   );
 
   static const _lens = <String, Object?>{
     // One smooth bend all round: the picture (bar, its edge and the page) seen
-    // from about 4 pt further out, easing off 21 pt in and dying out at the
-    // outline.
+    // from about 4 pt further out, easing off 21 pt in; in the outer 1.5 pt it
+    // turns inward, so the bar's edge shows again along the outline.
     'lensVertical': 0.0,
     'lensEllipse': 0.0,
     'lensBand': 21.1,
     'lensStrength': 0.3,
-    'lensEdge': 15.8,
-    'lensEdgeDecay': 1.89,
+    'lensEdge': 12.7,
+    'lensEdgeDecay': 2.02,
     'lensSpectrum': 3.03,
+    // The bar's own outline.
+    'capsuleEase': 1.0,
     // Its only line is the dark one ([lensOutline]).
     'rimMix': 0.0,
     'rimIntensity': 0.0,

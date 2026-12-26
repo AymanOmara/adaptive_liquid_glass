@@ -161,22 +161,91 @@ void main() {
     }
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
-  testWidgets('the held lens does not fold its inside out at the outline', (
+  testWidgets('the held lens shows the bar as a rainbow along its outline', (
     t,
   ) async {
+    // The bar's bright edge, 5 pt inside a lens that overhangs it.
+    final top = (_size.height - _lens.height) / 2;
+    Widget line(Color color, double height) =>
+        SizedBox(height: height, child: ColoredBox(color: color));
+    final at = await _render(
+      t,
+      ColoredBox(
+        color: const Color(0xFF000000),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: top + 5),
+            line(const Color(0xFF5A5A5A), 1),
+            line(const Color(0xFF232323), _lens.height - 12),
+            line(const Color(0xFF5A5A5A), 1),
+          ],
+        ),
+      ),
+    );
+    // SwiftUI's TabView held over black: the bend turns inward in the outer
+    // 1.5 pt, so the bar shows there, blue outside and red inside, with the
+    // black page between it and the bar itself.
+    for (final (edge, inward) in [(top, 1), (_size.height - top, -1)]) {
+      List<int> row(int px) =>
+          at(_size.width / 2, edge + inward * (px + 0.5) / _dpr);
+      final rim = [for (var i = 0; i < 6; i++) row(i)];
+      // Where a colour's light sits, in px from the outline.
+      double centre(int channel) {
+        var sum = 0.0, at = 0.0;
+        for (final (i, p) in rim.indexed) {
+          sum += p[channel];
+          at += p[channel] * i;
+        }
+        return at / sum;
+      }
+
+      expect(rim.expand((p) => p).reduce(math.max), greaterThan(60));
+      expect(centre(2), lessThan(centre(1)), reason: '$rim');
+      expect(centre(1), lessThan(centre(0) - 0.2), reason: '$rim');
+      expect(rim.any((p) => p[0] > p[2] + 30), isTrue, reason: '$rim');
+      expect(row(8).reduce(math.max), lessThan(25), reason: '$rim');
+    }
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
+  testWidgets('the rainbow of the held lens turns round its corners', (t) async {
+    // The bar 5 pt inside a lens that overhangs it, over a black page.
     final top = (_size.height - _lens.height) / 2;
     final at = await _render(
       t,
       ColoredBox(
         color: const Color(0xFF000000),
         child: Padding(
-          padding: EdgeInsets.only(top: top + 2),
-          child: const ColoredBox(color: Color(0xFFFFFFFF)),
+          padding: EdgeInsets.symmetric(vertical: top + 5),
+          child: const ColoredBox(color: Color(0xFF6E6E6E)),
         ),
       ),
     );
-    // The page right under the outline is black; white starts 2 pt further in.
-    expect(at(_size.width / 2, top + 0.5).reduce(math.max), lessThan(90));
+    final left = (_size.width - _lens.width) / 2;
+    // How far in from the lens's [side] the colour reaches into the black
+    // window between the bar and the outline.
+    double reach(int channel, int side, double y) {
+      final from = side < 0 ? left : _size.width - left;
+      for (var o = _lens.width / 2; o > 0; o -= 1 / _dpr) {
+        if (at(from - side * o, y)[channel] > 15) return o;
+      }
+      return 0;
+    }
+
+    // SwiftUI's TabView: each colour sees the lens 3 pt further along, so the
+    // corners end in red at the top left and the bottom right, in blue at the
+    // other two.
+    for (final (y, turn) in [(top + 3, 1), (_size.height - top - 3, -1)]) {
+      for (final side in [-1, 1]) {
+        final red = reach(0, side, y);
+        final blue = reach(2, side, y);
+        expect(
+          (red - blue) * side * turn,
+          lessThan(-6),
+          reason: '$side $turn: red $red, blue $blue',
+        );
+      }
+    }
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
   testWidgets('the held lens keeps an even page even up to its outline', (

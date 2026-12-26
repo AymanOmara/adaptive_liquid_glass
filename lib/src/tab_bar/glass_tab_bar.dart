@@ -1524,9 +1524,10 @@ class _GlassTabBarState extends State<GlassTabBar>
     final lensGrowX = ios27Lens
         ? TabBarIos27.lensGrowX
         : TabBarMetrics.lensGrowX;
-    final lensGrowY =
-        (ios27Lens ? TabBarIos27.lensGrowY : TabBarMetrics.lensGrowY) -
-        TabBarMetrics.lensDragDropY * dragged;
+    // Only iOS 26's lens is shorter while dragged.
+    final lensGrowY = ios27Lens
+        ? TabBarIos27.lensGrowY
+        : TabBarMetrics.lensGrowY - TabBarMetrics.lensDragDropY * dragged;
     // The iOS 27 lens narrows as it settles but never gets shorter than the
     // pill.
     final growP = ios27Lens ? math.max(p, 0.0) : p;
@@ -2036,7 +2037,10 @@ class _GlassTabBarState extends State<GlassTabBar>
                                       ),
                                       child: _icon(
                                         widget.items[i],
-                                        i == widget.selectedIndex,
+                                        // On iOS 27 it changes with the tint.
+                                        _ios27Lens
+                                            ? tint != null
+                                            : i == widget.selectedIndex,
                                         c,
                                       ),
                                     ),

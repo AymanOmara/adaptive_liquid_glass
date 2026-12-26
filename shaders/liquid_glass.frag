@@ -135,6 +135,21 @@ float shapeOf(vec2 p, vec4 rc, vec4 info, float rs, float zf) {
   return d;
 }
 
+// iOS 27's held lens, a capsule in [rc]: its outward normal (xy) and signed
+// distance (z) at `p`, for its colours, which each see it from elsewhere.
+vec3 pillAt(vec2 p, vec4 rc) {
+  vec2 hs = rc.zw * 0.5;
+  float r = max(min(hs.x, hs.y), 1.0);
+  vec2 o = p - (rc.xy + hs);
+  vec2 q = max(abs(o) - hs + r, 0.0);
+  float l = length(q);
+  vec2 n = l > 1e-3 ? q / l : vec2(0.0, 1.0);
+  float s = clamp((abs(o.x) - hs.x) / r + 1.53, 0.0, 1.0);
+  float room = clamp((hs.x - r) / (0.53 * r), 0.0, 1.0);
+  return vec3(n * vec2(o.x < 0.0 ? -1.0 : 1.0, o.y < 0.0 ? -1.0 : 1.0),
+      l - r + 0.1025 * r * room * s * s * (1.0 - s));
+}
+
 float smin(float a, float b, float k) {
   if (k <= 0.0) return min(a, b);
   float h = max(k - abs(a - b), 0.0) / k;
@@ -454,20 +469,16 @@ void main() {
           lensAmt *= wv;
           dLens *= wv;
         }
-        // iOS 27's held tab lens (measured on SwiftUI's TabView): the bend dies
-        // out at the outline above and below, but not at the sides, and never
-        // turns inward; it is weaker sideways, and the picture is squeezed 4%
-        // towards the middle.
+        // iOS 27's held tab lens (measured on SwiftUI's TabView): above and
+        // below the bend dies out near the outline and turns inward in its
+        // last 1.5 pt, so the bar shows there again; not at the sides. It is
+        // weaker sideways, and the picture is squeezed 4% towards the middle.
         float sg = mix(uSpectrum.x, uSpectrum.y, clearMix);
         vec2 sp = px + nrm * lensAmt;
         if (sg > 0.0) {
           float side = le * (1.0 - abs(nrm.y));
           lensAmt += side;
           dLens -= side / max(I.z, 1e-3);
-          if (lensAmt < 0.0) {
-            lensAmt = 0.0;
-            dLens = 0.0;
-          }
           sp = px + nrm * vec2(0.4, 1.0) * lensAmt;
           sp.x += (px.x - rcB.x - 0.5 * rcB.z) * 0.556 * sg / max(halfMin, 1.0);
         }
@@ -592,27 +603,45 @@ void main() {
           col.b = mix(col.b, sm.b, dw);
           if (A.w < 0.0) col.g = mix(col.g, sm.g, dw);
         }
-        // Its colours: seven copies of the picture side by side, equally far apart
-        // in the outer third; red from one end, green from the middle, blue from
-        // the other, swapping ends between the top and the bottom. Each is two taps
-        // over what the bend squeezes into this pixel. They join up further in: the
-        // lens's middle is plain.
+        // Its colours: seven copies side by side, equally far apart in the outer
+        // third; red from one end, green from the middle, blue from the other,
+        // swapping ends between the top and the bottom. Each sees the whole lens
+        // that much further along, not just the picture, so round the corners the
+        // colours part into arcs: the rainbow around the lens. Past the outline a
+        // copy is not bent. Each is two taps over what the bend squeezes into this
+        // pixel. They join up further in: the lens's middle is plain. The bend also
+        // parts them across the outline, blue the least bent, most where it turns
+        // inward; there they are also half as bright again.
         if (sg > 0.0) {
-          vec2 gap = vec2(-clamp(3.0 * nrm.y, -1.0, 1.0), 0.2 * nrm.x) * sg
+          float gap = -clamp(3.0 * nrm.y, -1.0, 1.0) * sg
               * (1.0 - smoothstep(0.33, 0.55, ldepth / max(halfMin, 1.0)));
-          vec2 foot = nrm * 0.25 * abs(1.0 - dLens);
+          float here = ldepth + pillAt(px, rcB).z;
           vec3 acc = vec3(0.0);
-          for (int i = 0; i < 4; i++) {
-            // Red's and green's share of a copy; blue's mirrors red's.
-            vec2 w = i == 0 ? vec2(0.37, 0.0)
-                : i == 1 ? vec2(0.25, 0.08)
-                : i == 2 ? vec2(0.12, 0.165) : vec2(0.26, 0.255);
-            vec2 o = gap * (3.0 - float(i));
-            vec3 a = tex(inBand(sp - o - foot, bandY, Q4.z)).rgb
-                + tex(inBand(sp - o + foot, bandY, Q4.z)).rgb;
-            vec3 b = tex(inBand(sp + o - foot, bandY, Q4.z)).rgb
-                + tex(inBand(sp + o + foot, bandY, Q4.z)).rgb;
-            acc += 0.5 * vec3(w.x * a.r, w.y * (a.g + b.g), w.x * b.b);
+          for (int i = 0; i < 7; i++) {
+            float k = float(i) - 3.0;
+            float n = abs(k);
+            // A copy's share of its end's colour (red or blue) and of green.
+            vec2 w = n > 2.5 ? vec2(0.37, 0.0)
+                : n > 1.5 ? vec2(0.25, 0.08)
+                : n > 0.5 ? vec2(0.12, 0.165) : vec2(0.26, 0.51);
+            vec2 q = px + vec2(gap * k, 0.0);
+            vec3 pill = pillAt(q, rcB);
+            float dq = here - pill.z;
+            float dc = max(dq, 0.0);
+            float eq = exp(-dc / ls);
+            float vq = max(eq - cut, 0.0) / max(1.0 - cut, 1e-6);
+            float lq = I.y * exp(-dc / max(I.z, 1e-3)) * abs(pill.y);
+            float bend = (lensK * vq - lq) * clamp(dq / (0.33 * uGlobal.y) + 0.5, 0.0, 1.0);
+            float slope = lq / max(I.z, 1e-3)
+                - (vq > 0.0 ? lensK * eq / ls / max(1.0 - cut, 1e-6) : 0.0);
+            bend *= 1.0 - k * (bend < 0.0 ? 0.11 : 0.025);
+            vec2 at = q + pill.xy * vec2(0.4, 1.0) * bend;
+            at.x += (px.x - rcB.x - 0.5 * rcB.z) * 0.556 * sg / max(halfMin, 1.0);
+            vec2 foot = pill.xy * 0.35 * abs(1.0 - slope);
+            vec3 c = 0.5 * (tex(inBand(at - foot, bandY, Q4.z)).rgb
+                + tex(inBand(at + foot, bandY, Q4.z)).rgb);
+            c *= 1.0 + 0.5 * clamp(-bend / uGlobal.y, 0.0, 1.0);
+            acc += c * vec3(k <= 0.0 ? w.x : 0.0, w.y, k >= 0.0 ? w.x : 0.0);
           }
           col = acc;
         }

@@ -187,8 +187,9 @@ void main() {
     final (light, dark) = await lens(t, overhang: 5);
     for (final c in [light, dark]) {
       expect((c.lensVertical, c.lensEllipse), (0, 0));
-      // Measured on SwiftUI's TabView: the bend dies out at the outline and
-      // the page shows from about 4 pt further out over the bar's edge.
+      expect(c.capsuleEase, 1);
+      // Measured on SwiftUI's TabView: the bend turns inward at the outline
+      // and the page shows from about 4 pt further out over the bar's edge.
       expect(shift(c, 0), lessThan(-c.lensSpectrum));
       expect(shift(c, 1.9), closeTo(0, 1));
       expect(shift(c, 5.9), closeTo(4, 0.5));
@@ -244,8 +245,9 @@ void main() {
       final now = BarShadow.lens(dark: dark, ios27: true);
       final before = BarShadow.lens(dark: dark, ios27: false);
       expect(now.outline, greaterThan(0));
-      expect((now.eased, now.outlineSoft), (false, 0));
+      expect((now.eased, now.outlineSoft), (true, 0));
       expect((before.outline, before.outlineEnds), (0, 0));
+      expect(before.eased, isFalse);
       expect(before.opacity, dark ? 0 : TabBarMetrics.lensShadowOpacity);
     }
   });

@@ -65,6 +65,7 @@ class BarShadow extends CustomPainter {
         ? TabBarIos27.lensOutlineDark * lift
         : TabBarIos27.lensOutline * lift,
     outlineEnds: ios27 && !dark ? TabBarIos27.lensOutlineEnds * lift : 0,
+    eased: ios27,
   );
 
   /// The shadow's strength; 0 draws none.
