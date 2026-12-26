@@ -57,7 +57,10 @@ class RenderVibrantBlend extends RenderProxyBox {
   /// See [VibrantBlend.filter].
   ui.ImageFilter? get filter => _filter;
   set filter(ui.ImageFilter? value) {
-    if (value == _filter) return;
+    // By identity: a shader filter equals another of the same shader, and
+    // the tab lens reuses one shader with new uniforms each frame (each new
+    // filter copies them when it is composited).
+    if (identical(value, _filter)) return;
     if ((value == null) != (_filter == null)) markNeedsCompositingBitsUpdate();
     _filter = value;
     markNeedsPaint();
