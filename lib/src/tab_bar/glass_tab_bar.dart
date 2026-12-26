@@ -2048,14 +2048,17 @@ class _GlassTabBarState extends State<GlassTabBar>
     required bool nativeGlyphs,
     required double labelShift,
   }) {
+    // The builder outlives this frame, and a kept item can move to another
+    // position: it must read the item and not its index.
     final item = widget.items[i];
+    final selected = i == widget.selectedIndex;
     final key = (
       item,
       tint,
       vibrantTint,
       nativeGlyphs,
       labelShift,
-      i == widget.selectedIndex,
+      selected,
       _nativeBar,
       _shaderBar,
       _ios27Lens,
@@ -2079,7 +2082,7 @@ class _GlassTabBarState extends State<GlassTabBar>
         // tint following it as the shader does, the labels
         // vibrant. A badge keeps its colours.
         return GlassContentGlyphs(
-          enabled: _nativeBar && nativeGlyphs && widget.items[i].badge == null,
+          enabled: _nativeBar && nativeGlyphs && item.badge == null,
           color: c,
           vibrant: tint == null,
           gain: tint == null ? 1 : TabBarMetrics.tintVibrancyGain,
@@ -2111,9 +2114,9 @@ class _GlassTabBarState extends State<GlassTabBar>
                         top: TabBarMetrics.iconDrop,
                       ),
                       child: _icon(
-                        widget.items[i],
+                        item,
                         // On iOS 27 it changes with the tint.
-                        _ios27Lens ? tint != null : i == widget.selectedIndex,
+                        _ios27Lens ? tint != null : selected,
                         c,
                       ),
                     ),
@@ -2129,7 +2132,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                   child: IntrinsicWidth(
                     stepWidth: 1,
                     child: Text(
-                      widget.items[i].label,
+                      item.label,
                       maxLines: 1,
                       overflow: TextOverflow.fade,
                       softWrap: false,
