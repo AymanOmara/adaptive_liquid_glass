@@ -47,6 +47,12 @@ const int kQuadAt = kScreenAt + 4;
 /// Where the shader's `uTintShade` starts.
 const int kTintShadeAt = kQuadAt + 4 * 4;
 
+/// Where the shader's `uTintLine` starts.
+const int kTintLineAt = kTintShadeAt + 4;
+
+/// Where the shader's `uSpectrum` starts.
+const int kSpectrumAt = kTintLineAt + 2;
+
 /// Everything the shader needs for one frame.
 @immutable
 class GlassFrameUniforms {
@@ -208,7 +214,7 @@ List<GlassShapeUniform> mergeUnions(List<GlassShapeUniform> shapes) {
 }
 
 /// Number of user floats after `uSize`.
-const int kGlassUniformFloats = kTintShadeAt + 4;
+const int kGlassUniformFloats = kSpectrumAt + 2;
 
 /// Packs [u] into the float layout documented in `shaders/liquid_glass.frag`
 /// (N = [kMaxPassShapes] = 24):
@@ -235,6 +241,8 @@ const int kGlassUniformFloats = kTintShadeAt + 4;
 /// |         |                | softness px, then clear's                 |
 /// | 772–787 | uQuad[4]       | regular S, T, then clear S, T             |
 /// | 788–791 | uTintShade     | tint deepen, lighten: regular, then clear |
+/// | 792–793 | uTintLine      | tinted outline: regular, clear            |
+/// | 794–795 | uSpectrum      | colour bands apart, px: regular, clear    |
 ///
 /// Per variant: A = (lens decay px, lens band px, lens strength, dispersion),
 /// B = (rim width px, rim intensity, fillOpacity, dim),
@@ -520,7 +528,7 @@ Float64List _packConstants(
         v.quadLensBandPerHalf,
         v.quadLensShare,
       ]);
-      f[k + 7] = max > 0 ? max * dpr : 1e6;
+      f[k + 7] = (max > 0 ? max * dpr : 1e6) * (v.quadLensRound > 0 ? -1 : 1);
     }
     f[k + 5] = v.outline;
     f[k + 6] = v.outlineSide;
@@ -531,6 +539,16 @@ Float64List _packConstants(
   for (final v in variantSets) {
     f[k++] = v.tintDeepen;
     f[k++] = v.tintLighten;
+  }
+  // The tinted outline per variant.
+  k = kTintLineAt;
+  for (final v in variantSets) {
+    f[k++] = v.tintOutline;
+  }
+  // The lens's colour bands per variant.
+  k = kSpectrumAt;
+  for (final v in variantSets) {
+    f[k++] = v.lensSpectrum * dpr;
   }
   return f;
 }

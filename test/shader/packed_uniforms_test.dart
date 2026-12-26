@@ -14,8 +14,16 @@ void main() {
       'fillSizeDrop': 0.2,
       'blurSigma': 7.0,
       'edgeSoftness': 0.5,
+      'tintOutline': 1.045,
     },
-    'clear': {'fillSizeRef': 0.0},
+    'clear': {
+      'fillSizeRef': 0.0,
+      'quadLensAmountPerHalf': 1.3,
+      'quadLensAmountMax': 60.0,
+      'quadLensBand': 20.0,
+      'quadLensRound': 1.0,
+      'lensSpectrum': 2.7,
+    },
   });
 
   List<GlassShapeUniform> shapes(int n, double at) => [

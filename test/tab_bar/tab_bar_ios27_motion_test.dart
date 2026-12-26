@@ -1,7 +1,9 @@
 import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:adaptive_liquid_glass/src/platform/glass_platform.dart';
 import 'package:adaptive_liquid_glass/src/shader/glass_program.dart';
+import 'package:adaptive_liquid_glass/src/tab_bar/bar_shadow.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';
@@ -119,5 +121,130 @@ void main() {
     }
     final widest = frames.map((r) => r.width).reduce((a, b) => a > b ? a : b);
     expect(widest, lessThan(frames.last.width + 4));
+  }, variant: _ios);
+
+  final pill = find.byWidgetPredicate(
+    (w) =>
+        w is DecoratedBox &&
+        w.decoration is ShapeDecoration &&
+        (w.decoration as ShapeDecoration).shape is StadiumBorder,
+  );
+  double pillOpacity(WidgetTester t) => t
+      .widget<Opacity>(
+        find.ancestor(of: pill, matching: find.byType(Opacity)).first,
+      )
+      .opacity;
+
+  // Presses the selected tab and calls [each] with the time in ms.
+  Future<void> press(WidgetTester t, void Function(int ms) each) async {
+    await t.pumpWidget(_bar());
+    final g = await t.startGesture(t.getCenter(find.text('History')));
+    await t.pump();
+    each(0);
+    for (var ms = 16; ms <= 640; ms += 16) {
+      await t.pump(const Duration(milliseconds: 16));
+      each(ms);
+    }
+    await g.up();
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('iOS 27: a touch does not flash a lens at the pill', (t) async {
+    env(ios: 27);
+    final shown = <int, bool>{};
+    await press(t, (ms) => shown[ms] = lens.evaluate().isNotEmpty);
+    expect(shown[0], isFalse);
+    expect(shown[48], isTrue);
+    expect(shown[640], isTrue);
+  }, variant: _ios);
+
+  testWidgets('iOS 27: a quick tap keeps the tint on the pill until the lens '
+      'shows', (t) async {
+    env(ios: 27);
+    var selected = 0;
+    await t.pumpWidget(
+      StatefulBuilder(
+        builder: (_, setState) => _bar(
+          selected: selected,
+          onSelected: (i) => setState(() => selected = i),
+        ),
+      ),
+    );
+    Color? tint(String label) => t
+        .renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(label).first,
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style!
+        .color;
+    final chosen = tint('History');
+    final plain = tint('Settings');
+    expect(chosen, isNot(plain));
+    await t.tap(find.text('Settings'));
+    var before = 0;
+    for (; before < 20; before++) {
+      await t.pump(Duration(milliseconds: before == 0 ? 0 : 16));
+      if (lens.evaluate().isNotEmpty) break;
+      expect(tint('History'), chosen, reason: 'frame $before');
+      expect(tint('Settings'), plain, reason: 'frame $before');
+    }
+    expect(before, inInclusiveRange(1, 19));
+    await t.pumpAndSettle();
+    expect(tint('History'), plain);
+    expect(tint('Settings'), chosen);
+  }, variant: _ios);
+
+  testWidgets('iOS 27: the lens bends and gets its outline as it lifts', (
+    t,
+  ) async {
+    env(ios: 27);
+    final bend = <double>[];
+    final line = <double>[];
+    await press(t, (_) {
+      if (lens.evaluate().isEmpty) return;
+      final c = LiquidGlassTheme.of(t.element(lens)).constants.clear;
+      bend.add(c.lensStrength);
+      final shadow = t
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((w) => w.painter)
+          .whereType<BarShadow>()
+          .firstWhere((s) => !s.eased);
+      line.add(shadow.outline);
+    });
+    expect(bend.first, lessThan(bend.last * .7));
+    expect(line.first, lessThan(line.last * .7));
+  }, variant: _ios);
+
+  testWidgets('iOS 27: the pill leaves the lens slowly', (t) async {
+    env(ios: 27);
+    final opacity = <int, double>{};
+    await press(t, (ms) => opacity[ms] = pillOpacity(t));
+    expect(opacity[0], 1);
+    expect(opacity[64], closeTo(.5, .15));
+    expect(opacity[144], lessThan(.05));
+  }, variant: _ios);
+
+  testWidgets('iOS 27: a lens held at the first tab sits as far out as '
+      "Apple's", (t) async {
+    final out = <int, double>{};
+    for (final ios in [26, 27]) {
+      env(ios: ios);
+      await t.pumpWidget(_bar());
+      final tab = t.getCenter(find.text('History')).dx;
+      final bar = t.getCenter(find.byType(GlassTabBar)).dx;
+      final g = await t.startGesture(t.getCenter(find.text('History')));
+      for (var i = 0; i < 60; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      out[ios] = (t.getCenter(lens).dx - bar) / (tab - bar);
+      await g.up();
+      await t.pumpAndSettle();
+      await t.pumpWidget(const SizedBox());
+    }
+    expect(out[26], closeTo(1.06, .004));
+    expect(out[27], closeTo(1.037, .004));
   }, variant: _ios);
 }

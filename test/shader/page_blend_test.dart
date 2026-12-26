@@ -103,7 +103,12 @@ void main() {
   test('the nearly sharp copy keeps the glass and covers its share', () {
     final u = _uniforms(
       0,
-      more: {'pageMix': 0.25, 'pageBlendSigma': 0.5, 'outline': 0.2},
+      more: {
+        'pageMix': 0.25,
+        'pageBlendSigma': 0.5,
+        'outline': 0.2,
+        'tintOutline': 1.0,
+      },
     );
     final pass = PageBlend.of(u).single;
     expect(pass.blendMode, BlendMode.srcOver);
@@ -111,7 +116,7 @@ void main() {
     expect(c.pageShare, 0.75);
     expect(c.toneKnots, u.constants.regular.toneKnots);
     expect(c.rimIntensity, u.constants.regular.rimIntensity);
-    expect(c.outline, 0);
+    expect((c.outline, c.tintOutline), (0, 0));
     expect(c.shadowOpacity, 0);
     expect(pass.uniforms.shapes.single.blurSigma, 0.5);
     expect(
@@ -119,6 +124,27 @@ void main() {
       same(pass.uniforms.constants),
       reason: 'not rebuilt every frame',
     );
+  });
+
+  test('the copy is drawn before the page', () {
+    // Lighten and darken overwrite the saved page where the GPU cannot read
+    // its own target, so a copy after them would show the glass again.
+    final passes = PageBlend.of(_uniforms(-0.25, more: {'pageMix': 0.25}));
+    expect(
+      [for (final p in passes) p.blendMode],
+      [BlendMode.srcOver, BlendMode.darken],
+    );
+  });
+
+  test('both passes bend along the curve of the glass', () {
+    for (final share in ['pageBlend', 'pageMix']) {
+      final u = _uniforms(
+        0,
+        more: {share: 0.25, 'quadLensBand': 20.0, 'quadLensRound': 1.0},
+      );
+      final c = PageBlend.of(u).single.uniforms.constants.regular;
+      expect(c.quadLensRound, 1, reason: share);
+    }
   });
 
   test('constants with another blend are not equal', () {

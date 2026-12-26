@@ -29,7 +29,8 @@ abstract final class TabBarIos27 {
 
   static const _glass = <String, Object?>{
     // One 14 pt blur, the same along and across the bar and at any bar
-    // size, with a faint sharp copy of the page on top (pageShare).
+    // size, with a faint, nearly sharp copy of the page on top (pageBlend,
+    // pageMix): bent like the glass, so text folds at the edge as Apple's.
     'blurSigma': 14.0,
     'blurSizeRef': 0.0,
     'blurAspectPower': 0.0,
@@ -56,22 +57,24 @@ abstract final class TabBarIos27 {
     ..._glass,
     'fillColor': '#FFFFFF',
     'fillOpacity': 0.4,
-    'pageShare': 0.098,
+    'pageShare': 0.0,
+    'pageMix': 0.09,
     'pageBlend': 0.371,
+    'pageBlendSigma': 0.6,
     'pageBlendSaturation': 2.081,
-    'saturation': 1.525,
+    'saturation': 1.4,
     'toneLumaMix': 0.944,
     'rimIntensity': 0.147,
     'toneKnots': [
-      0.288,
-      0.387,
-      0.4793,
-      0.5785,
-      0.6616,
-      0.7428,
-      0.8239,
-      0.904,
-      0.9739,
+      0.1944,
+      0.3042,
+      0.4078,
+      0.5177,
+      0.6131,
+      0.7068,
+      0.8003,
+      0.905,
+      0.992,
     ],
   };
 
@@ -81,17 +84,18 @@ abstract final class TabBarIos27 {
     'fillColor': '#1E1E1E',
     'fillOpacity': 0.3,
     'pageShare': 0.0,
-    'pageBlend': -0.337,
+    'pageBlend': -0.28,
+    'pageBlendSigma': 0.5,
     'pageBlendSaturation': 1.272,
-    'saturation': 1.411,
+    'saturation': 1.5,
     'toneLumaMix': 1.0,
     'rimIntensity': 0.31,
     'toneKnots': [
-      0.219,
-      0.3824,
-      0.5183,
-      0.6382,
-      0.7135,
+      0.19,
+      0.33,
+      0.501,
+      0.626,
+      0.7096,
       0.7945,
       0.8754,
       0.944,
@@ -172,10 +176,6 @@ abstract final class TabBarIos27 {
   /// See [pillScale].
   static const double pillLift = -0.192;
 
-  /// How far (sigma, points) the pill softens the glass under it, which
-  /// otherwise shows the page sharp.
-  static const double pillBlur = 2;
-
   /// [pillScale] in dark mode.
   static const double pillScaleDark = 1.208;
 
@@ -190,12 +190,19 @@ abstract final class TabBarIos27 {
   /// over greys. In light mode iOS 26's 0.072 still matches a white page.
   static const double nativePillOpacityDark = 0.09;
 
-  /// The held lens over the pill (`TabBarMetrics.lensGrowX`): 116.6 by 74
-  /// pt, still a plain capsule.
-  static const double lensGrowX = 22.2;
+  /// The held lens over the pill (`TabBarMetrics.lensGrowX`): 114.8 by
+  /// 72.3 pt, still a plain capsule.
+  static const double lensGrowX = 20.4;
 
   /// See [lensGrowX].
-  static const double lensGrowY = 19.9;
+  static const double lensGrowY = 18.2;
+
+  /// How far the lens leads the finger away from the bar's middle
+  /// (`TabBarMetrics.lensGain`).
+  static const double lensGain = 1.037;
+
+  /// How long the pill takes to fade inside the rising lens, evenly.
+  static const Duration pillLeave = Duration(milliseconds: 128);
 
   /// The lens rising from the pill. It rises once and stays up, wherever it
   /// travels; iOS 26's pops, settles and lifts again on arrival.
@@ -259,19 +266,27 @@ abstract final class TabBarIos27 {
   );
 
   static const _lens = <String, Object?>{
-    // The band is as wide at the round ends as above and below the bar.
+    // One smooth bend all round: the picture (bar, its edge and the page) seen
+    // from about 4 pt further out, easing off 21 pt in and dying out at the
+    // outline.
     'lensVertical': 0.0,
     'lensEllipse': 0.0,
-    // A thin light line above and below only (lit from [lightAngle]), inside
-    // the dark one ([lensOutline]).
+    'lensBand': 21.1,
+    'lensStrength': 0.3,
+    'lensEdge': 15.8,
+    'lensEdgeDecay': 1.89,
+    'lensSpectrum': 3.03,
+    // Its only line is the dark one ([lensOutline]).
     'rimMix': 0.0,
-    'rimIntensity': 0.3,
-    'rimBack': 1.0,
-    'rimWidth': 1.6,
-    'dispersion': 0.1,
-    'dispersionTangent': -1.0,
+    'rimIntensity': 0.0,
+    'dispersion': 0.0,
+    'dispersionTangent': 0.0,
     'dim': 0.0,
   };
+
+  /// How far beyond the bar (logical px) the held lens still shows the page:
+  /// all its bend reaches.
+  static const double lensReach = 6;
 
   /// On top of iOS 26's lens (`tabLensLight`).
   static const lensLight = _lens;
@@ -292,5 +307,5 @@ abstract final class TabBarIos27 {
   static const double lensOutlineDark = 0.6;
 
   /// The light lens's shadow (`TabBarMetrics.lensShadowOpacity`).
-  static const double lensShadowOpacity = 0.05;
+  static const double lensShadowOpacity = 0.1;
 }

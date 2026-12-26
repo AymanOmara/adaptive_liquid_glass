@@ -16,9 +16,12 @@ class PageBlend {
   const PageBlend._(this.uniforms, this.blendMode);
 
   /// The passes over the glass of [u], none if none of it asks for one: the
-  /// page where it is darker or lighter than the glass
-  /// (`GlassVariantConstants.pageBlend`), then the nearly sharp copy of the
-  /// glass (`GlassVariantConstants.pageMix`).
+  /// nearly sharp copy of the glass (`GlassVariantConstants.pageMix`), then
+  /// the page where it is darker or lighter than the glass
+  /// (`GlassVariantConstants.pageBlend`).
+  ///
+  /// In that order: where the GPU cannot read its own target, lighten and
+  /// darken overwrite the saved page the copy needs.
   static List<PageBlend> of(GlassFrameUniforms u) {
     if (u.opaqueColor != null) return const [];
     var blend = 0.0;
@@ -29,11 +32,6 @@ class PageBlend {
       if (c.pageMix != 0) mix = true;
     }
     return [
-      if (blend != 0)
-        PageBlend._(
-          _uniforms(u, _pages[u.constants] ??= _each(u.constants, _page)),
-          blend < 0 ? BlendMode.darken : BlendMode.lighten,
-        ),
       if (mix)
         PageBlend._(
           _uniforms(
@@ -42,6 +40,11 @@ class PageBlend {
             copy: true,
           ),
           BlendMode.srcOver,
+        ),
+      if (blend != 0)
+        PageBlend._(
+          _uniforms(u, _pages[u.constants] ??= _each(u.constants, _page)),
+          blend < 0 ? BlendMode.darken : BlendMode.lighten,
         ),
     ];
   }
@@ -149,6 +152,7 @@ class PageBlend {
         quadLensAmountMax: c.quadLensAmountMax,
         quadLensBand: c.quadLensBand,
         quadLensBandPerHalf: c.quadLensBandPerHalf,
+        quadLensRound: c.quadLensRound,
         normalRadiusScale: c.normalRadiusScale,
         edgeSoftness: c.edgeSoftness,
         capsuleEase: c.capsuleEase,
@@ -164,6 +168,7 @@ class PageBlend {
         'quadLensShare': 1,
         'outline': 0,
         'outlineSide': 0,
+        'tintOutline': 0,
         'shadowOpacity': 0,
         'pageShare': 1 - c.pageMix,
       }, c);

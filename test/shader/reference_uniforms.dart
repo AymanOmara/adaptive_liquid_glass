@@ -243,7 +243,7 @@ List<double> packGlassUniformsReference(GlassFrameUniforms u) {
       on ? v.quadLensShare : 0,
       v.outline,
       v.outlineSide,
-      on ? (max > 0 ? max * dpr : 1e6) : 0,
+      on ? (max > 0 ? max * dpr : 1e6) * (v.quadLensRound > 0 ? -1 : 1) : 0,
     ]);
     k += 8;
   }
@@ -252,6 +252,14 @@ List<double> packGlassUniformsReference(GlassFrameUniforms u) {
   for (final v in variantSets) {
     f.setAll(k, [v.tintDeepen, v.tintLighten]);
     k += 2;
+  }
+  // Tinted outline per variant (uTintLine).
+  for (final v in variantSets) {
+    f[k++] = v.tintOutline;
+  }
+  // The lens's colour bands per variant (uSpectrum).
+  for (final v in variantSets) {
+    f[k++] = v.lensSpectrum * dpr;
   }
   return f;
 }

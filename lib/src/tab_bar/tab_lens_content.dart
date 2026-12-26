@@ -77,17 +77,24 @@ class TabLensContent extends StatelessWidget {
             ..setFloat(14, 1)
             ..setFloat(15, tabLensContentBlur)
             ..setFloat(16, motion);
+          // The shader takes its input for [box], but the engine hands it
+          // the content's drawn bounds: a label whose font reports more
+          // than its line (Arabic ones) stretched the lens off its glass.
+          final content = ClipRect(
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox.fromSize(size: box, child: child),
+          );
           return IgnorePointer(
             child: vibrant
                 ? VibrantBlend(
                     kind: VibrancyKind.tint,
                     dark: dark,
                     filter: ui.ImageFilter.shader(shader),
-                    child: SizedBox.fromSize(size: box, child: child),
+                    child: content,
                   )
                 : ImageFiltered(
                     imageFilter: ui.ImageFilter.shader(shader),
-                    child: SizedBox.fromSize(size: box, child: child),
+                    child: content,
                   ),
           );
         },

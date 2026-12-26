@@ -9,10 +9,6 @@ import 'vibrancy_kind.dart';
   required bool dark,
 }) => TabBarIos27.active ? _ios27(kind, dark) : _ios26(kind, dark);
 
-/// `tab_vibrancy.frag`'s uBlur for [kind], in points.
-double vibrancyBlur(VibrancyKind kind) =>
-    TabBarIos27.active && kind == VibrancyKind.pill ? TabBarIos27.pillBlur : 0;
-
 (double, double, double, double) _ios27(VibrancyKind kind, bool dark) =>
     switch (kind) {
       // Kind 3: one lightness moves every channel.

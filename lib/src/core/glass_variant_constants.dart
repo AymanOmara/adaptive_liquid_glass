@@ -62,10 +62,13 @@ class GlassVariantConstants {
     this.quadLensBand = 0,
     this.quadLensBandPerHalf = 0,
     this.quadLensShare = 1,
+    this.quadLensRound = 0,
     this.outline = 0,
     this.outlineSide = 0,
     this.tintDeepen = 0,
     this.tintLighten = 0,
+    this.tintOutline = 0,
+    this.lensSpectrum = 0,
     this.normalRadiusScale = 1,
     this.lensEdge = 0,
     this.lensEdgeDecay = 0.6,
@@ -222,10 +225,13 @@ class GlassVariantConstants {
       base.quadLensBandPerHalf,
     ),
     quadLensShare: GlassJson.number(j, 'quadLensShare', base.quadLensShare),
+    quadLensRound: GlassJson.number(j, 'quadLensRound', base.quadLensRound),
     outline: GlassJson.number(j, 'outline', base.outline),
     outlineSide: GlassJson.number(j, 'outlineSide', base.outlineSide),
     tintDeepen: GlassJson.number(j, 'tintDeepen', base.tintDeepen),
     tintLighten: GlassJson.number(j, 'tintLighten', base.tintLighten),
+    tintOutline: GlassJson.number(j, 'tintOutline', base.tintOutline),
+    lensSpectrum: GlassJson.number(j, 'lensSpectrum', base.lensSpectrum),
     normalRadiusScale: GlassJson.number(
       j,
       'normalRadiusScale',
@@ -511,6 +517,11 @@ class GlassVariantConstants {
   /// laid over it ([pageBlend], [pageMix]) always bends by all of it.
   final double quadLensShare;
 
+  /// Above 0 that lens follows a quarter circle, `1 − √(1 − t²)` with
+  /// `t = 1 − depth / band`, in place of `t²`: iOS 27's clear glass, which
+  /// bends hardest right at the edge.
+  final double quadLensRound;
+
   /// Darkness of the two-pixel line iOS 27 draws right outside the shape
   /// (0..1), where its edge is level.
   final double outline;
@@ -526,6 +537,17 @@ class GlassVariantConstants {
   /// How far a tint moves toward white where the glass under it is light, as
   /// iOS 27's dark glass does (0 = the tint is one flat colour).
   final double tintLighten;
+
+  /// How strongly the line right outside a tinted shape takes a dark shade of
+  /// the tint, as iOS 27's light glass does, × the tint's own opacity (0 = the
+  /// line stays black).
+  final double tintOutline;
+
+  /// Splits the lens's picture into colour bands this far apart (logical px)
+  /// along the outline, as iOS 27's held tab lens does: warm on one side and
+  /// cool on the other, the same at every depth (0 = off). Unlike
+  /// [dispersion], it does not grow with the bend.
+  final double lensSpectrum;
 
   /// Whether the quadratic lens is on.
   bool get hasQuadLens => quadLensBand != 0 || quadLensBandPerHalf != 0;
@@ -695,10 +717,13 @@ class GlassVariantConstants {
     'quadLensBand': quadLensBand,
     'quadLensBandPerHalf': quadLensBandPerHalf,
     'quadLensShare': quadLensShare,
+    'quadLensRound': quadLensRound,
     'outline': outline,
     'outlineSide': outlineSide,
     'tintDeepen': tintDeepen,
     'tintLighten': tintLighten,
+    'tintOutline': tintOutline,
+    'lensSpectrum': lensSpectrum,
     'normalRadiusScale': normalRadiusScale,
     'lensEdge': lensEdge,
     'lensEdgeDecay': lensEdgeDecay,

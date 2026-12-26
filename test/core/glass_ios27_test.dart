@@ -28,6 +28,37 @@ void main() {
     expect(GlassIos27.resolveLight(1, 1, 27), math.pi / 2);
   });
 
+  test('iOS 27 bends clear glass along a quarter circle, iOS 26 does not', () {
+    final c = GlassIos27.resolve(standard, 27);
+    expect((c.clear.quadLensRound, c.clearDark.quadLensRound), (1, 1));
+    expect((c.clear.quadLensBand, c.clear.quadLensAmountMax), (20, 60));
+    expect(standard.clear.quadLensRound, 0);
+    expect(standard.clear.hasQuadLens, isFalse);
+  });
+
+  test(
+    'iOS 27 bends regular glass along a quarter circle, iOS 26 does not',
+    () {
+      final c = GlassIos27.resolve(standard, 27);
+      for (final g in [c.regular, c.regularDark]) {
+        expect(g.quadLensRound, 1);
+        expect((g.quadLensAmount, g.quadLensAmountPerHalf), (0, 1));
+        expect((g.quadLensBand, g.quadLensBandPerHalf), (0, 0.5));
+        expect(g.quadLensAmountMax, 60);
+      }
+      for (final g in [standard.regular, standard.regularDark]) {
+        expect(g.quadLensRound, 0);
+      }
+    },
+  );
+
+  test('iOS 27 outlines tinted light glass in its tint, iOS 26 does not', () {
+    final c = GlassIos27.resolve(standard, 27);
+    expect(c.regular.tintOutline, greaterThan(0));
+    expect((c.regularDark.tintOutline, c.clear.tintOutline), (0, 0));
+    expect(standard.regular.tintOutline, 0);
+  });
+
   test('iOS 27 shades a tint by the page under it, iOS 26 does not', () {
     final c = GlassIos27.resolve(standard, 27);
     expect(c.regular.tintDeepen, greaterThan(0));

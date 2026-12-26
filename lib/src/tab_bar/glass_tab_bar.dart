@@ -216,7 +216,27 @@ class _GlassTabBarState extends State<GlassTabBar>
   /// (see TabBarMetrics.tapPillIn); 1 otherwise.
   late final AnimationController _pillIn;
 
+  /// What is left of the pill inside iOS 27's rising lens (see
+  /// TabBarIos27.pillLeave); 0 otherwise.
+  late final AnimationController _pillLeave;
+
   static const Curve _pillInCurve = Interval(0.48, 1, curve: Curves.easeInOut);
+
+  /// How much of the pill shows: it cross-fades with the bar's light, so the
+  /// young lens reads as bright as the pill, evenly (iOS 26.4: no pill inside
+  /// it, no flash as the light comes). A lens sent across (tap, press on
+  /// another tab) leaves its pill faster, as it grows. iOS 27's pill fades
+  /// on its own time.
+  double get _pillOpacity {
+    final gone = math.max(
+      _light.value.clamp(0.0, 1.0),
+      _press.value.clamp(0.0, 1.0) * _travelling.clamp(0.0, 1.0),
+    );
+    return math.max(
+      (1 - gone) * _pillInCurve.transform(_pillIn.value),
+      _pillLeave.value,
+    );
+  }
 
   /// The bar's growth around a held lens: 0 at rest, 1 grown (see
   /// TabBarMetrics.grow). Frozen when the finger lifts; it goes back once
@@ -429,10 +449,9 @@ class _GlassTabBarState extends State<GlassTabBar>
 
   /// Where the lens heads for a finger at [finger] (visual slots).
   double _lensTarget(double finger) {
-    final reach =
-        TabBarMetrics.lensGain * _middle + TabBarMetrics.lensReach / _itemWidth;
-    return _middle +
-        (TabBarMetrics.lensGain * (finger - _middle)).clamp(-reach, reach);
+    final gain = _ios27Lens ? TabBarIos27.lensGain : TabBarMetrics.lensGain;
+    final reach = gain * _middle + TabBarMetrics.lensReach / _itemWidth;
+    return _middle + (gain * (finger - _middle)).clamp(-reach, reach);
   }
 
   /// Pixels from the row's left edge of visual slot position [slots].
@@ -625,6 +644,7 @@ class _GlassTabBarState extends State<GlassTabBar>
       value: 1,
       duration: TabBarMetrics.tapPillIn,
     );
+    _pillLeave = AnimationController(vsync: this);
     _grow = AnimationController.unbounded(vsync: this);
     _min = AnimationController.unbounded(vsync: this);
     _followTicker = createTicker(_stepFollow);
@@ -701,12 +721,18 @@ class _GlassTabBarState extends State<GlassTabBar>
     _x.dispose();
     _press.dispose();
     _pillIn.dispose();
+    _pillLeave.dispose();
     super.dispose();
   }
 
   void _down(DragDownDetails details) {
     // A lens already up keeps its magnification; a new one starts flat.
     if (!_lensUp && _press.value <= 0.05) _magnify.value = 0;
+    if (_ios27Lens && !_reduceMotion) {
+      final left = _pillOpacity;
+      _pillLeave.value = left;
+      _pillLeave.animateTo(0, duration: TabBarIos27.pillLeave * left);
+    }
     _held = true;
     _lensUp = true;
     _finger = _toSlots(details.localPosition.dx);
@@ -1300,6 +1326,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                 _light,
                 _magnify,
                 _pillIn,
+                _pillLeave,
               ]),
               builder: (context, _) => _bar(_press.value, selected, indicator),
             ),
@@ -1446,7 +1473,10 @@ class _GlassTabBarState extends State<GlassTabBar>
     // drawn: a release spring rebounds a hair above zero, and a hair-thin
     // lens would still refract a ghost of the tabs over the pill.
     // (The release spring's second rebound peaks near 0.016.)
-    final lensShown = _held || _lensUp || p > 0.05;
+    // The iOS 27 lens rises out of the pill: on the touch itself there is
+    // only the pill.
+    final ios27Lens = _ios27Lens;
+    final lensShown = (!ios27Lens && (_held || _lensUp)) || p > 0.05;
     final lensContent =
         _shaderLens && TabLensProgram.instance.program.value != null;
     // Native glass draws a frame or two after Flutter, so the native lens
@@ -1461,7 +1491,6 @@ class _GlassTabBarState extends State<GlassTabBar>
                   _itemWidth);
     // The wobble belongs to the held lens: it fades with it and never
     // reaches the pill.
-    final ios27Lens = _ios27Lens;
     final wobble = ios27Lens ? 0.0 : _wobble.value * t;
     final squash = ios27Lens ? _wobble.value : 0.0;
     // 0 held, 1 dragged (the bar's light goes from 1 to 2).
@@ -1487,6 +1516,21 @@ class _GlassTabBarState extends State<GlassTabBar>
           (_contentHeight + lensGrowY * growP + wobble * 2) /
           (1 + TabBarIos27.squashFlatten * squash),
     );
+    // iOS's light tab lens casts a shadow, and iOS 27's has a dark outline;
+    // UIKit's clear glass has neither, and the shader's shadow, full at the
+    // outline, read too dark beside it. iOS 27's is drawn over the lens glass
+    // (outside its shape), which would bend the outline into a ring inside it.
+    final lensShadow = Positioned.fromRect(
+      rect: lens.shift(const Offset(TabBarMetrics.inset, TabBarMetrics.inset)),
+      child: GlassLayerContent(
+        enabled: _shaderBar,
+        child: IgnorePointer(
+          child: CustomPaint(
+            painter: BarShadow.lens(dark: lensDark, ios27: ios27Lens, lift: t),
+          ),
+        ),
+      ),
+    );
     // The bar grows on its own spring, not the lens's (see _grow).
     final g = _grow.value;
     final lean = TabBarMetrics.growLean * (x - _rowWidth / 2) * g;
@@ -1509,12 +1553,17 @@ class _GlassTabBarState extends State<GlassTabBar>
     final glowPeak = ios27Lens && lensDark
         ? TabBarIos27.darkGlow
         : TabBarMetrics.glow;
+    // Until the iOS 27 lens has risen out of the pill the tint stays with the
+    // pill, though a quick tap has already selected another tab.
+    final tinted = ios27Lens && (_held || _lensUp)
+        ? _slot(_x.value.round().clamp(0, _count - 1))
+        : widget.selectedIndex;
     final baseRow = ClipPath(
       clipper: HoleClipper(lensShown ? lens : null),
       child: _row(
         // Gated like the lens, not on p == 0: the settling spring crosses
         // zero several times and would flicker the tint off and on.
-        (i) => !lensShown && i == widget.selectedIndex ? selected : null,
+        (i) => !lensShown && i == tinted ? selected : null,
         semantics: true,
         vibrantTint: true,
         // The lens's hole is a Flutter clip, which native glass cannot see.
@@ -1588,23 +1637,11 @@ class _GlassTabBarState extends State<GlassTabBar>
                                   ),
                                 ),
                               ),
-                            // The pill grows with the lens and cross-fades
-                            // with the bar's light, so the young lens reads
-                            // as bright as the pill, evenly (iOS 26.4: no
-                            // pill inside it, no flash as the light comes).
-                            // A lens sent across (tap, press on another tab)
-                            // leaves its pill faster, as it grows.
+                            // The pill grows with the lens (see
+                            // _pillOpacity).
                             Positioned.fromRect(
                               rect: lens,
-                              child: _pill(
-                                indicator,
-                                (1 -
-                                        math.max(
-                                          light.clamp(0.0, 1.0),
-                                          t * _travelling.clamp(0.0, 1.0),
-                                        )) *
-                                    _pillInCurve.transform(_pillIn.value),
-                              ),
+                              child: _pill(indicator, _pillOpacity),
                             ),
                             // Under a held lens the row has a hole filled by a
                             // magnified, tinted copy. Without the content
@@ -1632,23 +1669,7 @@ class _GlassTabBarState extends State<GlassTabBar>
               ),
             ),
           ),
-          // iOS's light tab lens casts a shadow, and iOS 27's has a dark
-          // outline; UIKit's clear glass has neither, and the shader's
-          // shadow, full at the outline, read too dark beside it.
-          if (lensShown && (!lensDark || ios27Lens))
-            Positioned.fromRect(
-              rect: lens.shift(
-                const Offset(TabBarMetrics.inset, TabBarMetrics.inset),
-              ),
-              child: GlassLayerContent(
-                enabled: _shaderBar,
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: BarShadow.lens(dark: lensDark, ios27: ios27Lens),
-                  ),
-                ),
-              ),
-            ),
+          if (lensShown && !lensDark && !ios27Lens) lensShadow,
           // The native lens stays mounted, empty while hidden: creating its
           // UIKit view on each press showed the lens frames after iOS's, and
           // cancelled the held touch. The key keeps it when the shadow above
@@ -1671,9 +1692,10 @@ class _GlassTabBarState extends State<GlassTabBar>
               child: _shaderLens
                   ? withTabLens(
                       context,
-                      // iOS keeps a held lens fully glass while it settles
-                      // on arrival and lifts again.
-                      bend: _held ? 1 : t,
+                      // iOS 26 keeps a held lens fully glass while it settles
+                      // on arrival and lifts again; iOS 27's bends as it
+                      // rises.
+                      bend: _held && !ios27Lens ? 1 : t,
                       overhang: -(lens.top + TabBarMetrics.inset),
                       const GlassGroup(
                         mode: GlassRenderMode.shader,
@@ -1700,6 +1722,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                       ),
                     ),
             ),
+          if (lensShown && ios27Lens) lensShadow,
           // With the content shader the tabs lie over the lens glass, which
           // refracts only the bar and the page behind them (iOS's lens never
           // shows the plain tabs).

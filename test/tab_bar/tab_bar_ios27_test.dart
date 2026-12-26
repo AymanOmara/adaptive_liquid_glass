@@ -19,6 +19,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../api/hosts.dart';
+import 'shader_lens_test.dart' as held;
 import 'shader_lens_test.dart' show env;
 
 final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
@@ -78,11 +79,17 @@ void main() {
     env(ios: 27);
     await _pump(t);
     final c = _theme(t).constants;
-    expect(c.regular.pageShare, 0.098);
-    expect(c.regularDark.pageShare, 0);
+    // The page shows only bent and softened, as text at the bar's edge does
+    // on Apple's: never a second, straight and sharp copy of it.
+    for (final glass in [c.regular, c.regularDark]) {
+      expect(glass.pageShare, 0);
+      expect(glass.pageBlendSigma, greaterThanOrEqualTo(0.5));
+    }
+    expect(c.regular.pageMix, 0.09);
+    expect(c.regularDark.pageMix, 0);
     // Light glass takes the page where it is lighter, dark where darker.
     expect(c.regular.pageBlend, 0.371);
-    expect(c.regularDark.pageBlend, -0.337);
+    expect(c.regularDark.pageBlend, -0.28);
     expect(c.regular.fillOpacity, 0.4);
     expect(c.regularDark.fillOpacity, 0.3);
     expect(_theme(t).lightAngle, TabBarIos27.lightAngle);
@@ -96,6 +103,8 @@ void main() {
       expect(c.regular.pageShare, 0);
       expect(c.regular.pageBlend, 0);
       expect(c.regularDark.pageBlend, 0);
+      expect(c.regular.pageMix, 0);
+      expect(c.regularDark.pageMix, 0);
       expect(c.regular.fillOpacity, 0.7);
       expect(c.regularDark.fillOpacity, 0.7);
       expect(_theme(t).lightAngle, const LiquidGlassThemeData().lightAngle);
@@ -116,7 +125,6 @@ void main() {
         2,
       ));
       expect(vibrancyTone(VibrancyKind.tint, dark: true).$4, 1);
-      expect(vibrancyBlur(VibrancyKind.pill), 0);
     }, variant: _ios);
   }
 
@@ -147,6 +155,7 @@ void main() {
   Future<(GlassVariantConstants, GlassVariantConstants)> lens(
     WidgetTester t, {
     double bend = 1,
+    double overhang = 0,
   }) async {
     late GlassConstants found;
     await t.pumpWidget(
@@ -160,31 +169,74 @@ void main() {
             },
           ),
           bend: bend,
+          overhang: overhang,
         ),
       ),
     );
     return (found.clear, found.clearDark);
   }
 
-  testWidgets('iOS 27: the held lens has an even band and a rim', (t) async {
+  /// How far outward (pt) the glass of [c] looks from [depth] pt inside its
+  /// outline.
+  double shift(GlassVariantConstants c, double depth) =>
+      c.lensStrength * math.max(0, c.lensBand - depth) -
+      c.lensEdge * math.exp(-depth / c.lensEdgeDecay);
+
+  testWidgets('iOS 27: the held lens is one smooth bend', (t) async {
     env(ios: 27);
-    final (light, dark) = await lens(t);
+    final (light, dark) = await lens(t, overhang: 5);
     for (final c in [light, dark]) {
-      expect(c.lensVertical, 0);
-      expect(c.lensEllipse, 0);
-      expect(c.rimIntensity, 0.3);
+      expect((c.lensVertical, c.lensEllipse), (0, 0));
+      // Measured on SwiftUI's TabView: the bend dies out at the outline and
+      // the page shows from about 4 pt further out over the bar's edge.
+      expect(shift(c, 0), lessThan(-c.lensSpectrum));
+      expect(shift(c, 1.9), closeTo(0, 1));
+      expect(shift(c, 5.9), closeTo(4, 0.5));
+      // The middle of a 73 pt lens is flat.
+      expect(c.lensBand, closeTo(21, 1));
+      // The bent page may show from that far.
+      expect(c.backdropReach, greaterThanOrEqualTo(5));
+      // Seven fixed colour bands, not a split growing with the bend.
+      expect((c.dispersion, c.dispersionTangent), (0, 0));
+      expect(c.lensSpectrum, closeTo(3, 0.1));
     }
     expect(dark.toneKnots, GlassVariantConstants.identityToneKnots);
-    // The rim goes with the bend as the lens settles.
-    expect((await lens(t, bend: 0)).$1.rimIntensity, 0);
+    // The optics go with the bend as the lens settles.
+    final flat = (await lens(t, bend: 0)).$1;
+    expect((flat.lensEdge, flat.lensSpectrum, flat.rimIntensity), (0, 0, 0));
   }, variant: _ios);
 
   testWidgets('iOS 26 keeps its held lens', (t) async {
     env(ios: 26);
-    final (light, dark) = await lens(t);
+    final (light, dark) = await lens(t, overhang: 5);
     expect(light.lensVertical, tabLensLight.lensVertical);
+    expect((light.backdropReach, light.lensSpectrum), (3, 0));
     expect(light.rimIntensity, tabLensLight.rimIntensity);
     expect(dark.toneKnots, tabLensDark.toneKnots);
+  }, variant: _ios);
+
+  testWidgets('iOS 27: the lens glass does not bend its own outline', (
+    t,
+  ) async {
+    // Painted under the glass, the dark outline came back as a coloured ring
+    // inside the round ends; iOS 26's soft shadow stays under it.
+    for (final (ios, over) in [(27, true), (26, false)]) {
+      env(ios: ios);
+      await t.pumpWidget(held.bar());
+      final g = await held.hold(t);
+      final around = t.getRect(held.lens);
+      final order = [
+        for (final e in t.allElements)
+          if (e.widget case LiquidGlass(glass: Glass.clear))
+            'glass'
+          else if (e.widget case CustomPaint(painter: BarShadow())
+              when t.getRect(find.byWidget(e.widget)) == around)
+            'outline',
+      ];
+      expect(order, over ? ['glass', 'outline'] : ['outline', 'glass']);
+      await g.up();
+      await t.pumpWidget(const SizedBox());
+    }
   }, variant: _ios);
 
   test('only the iOS 27 lens has a dark outline', () {
@@ -306,8 +358,5 @@ void main() {
     );
     expect(kind, 4);
     expect((scale + lightness) * 0.4 + lift, lessThan(0.4));
-    // Only the pill softens the glass under it.
-    expect(vibrancyBlur(VibrancyKind.pill), TabBarIos27.pillBlur);
-    expect(vibrancyBlur(VibrancyKind.tint), 0);
   });
 }

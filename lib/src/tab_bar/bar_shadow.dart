@@ -44,24 +44,28 @@ class BarShadow extends CustomPainter {
     );
   }
 
-  /// The held lens's shadow and, with [ios27], its dark outline.
-  factory BarShadow.lens({required bool dark, required bool ios27}) =>
-      BarShadow(
-        // Only the light lens casts a shadow.
-        opacity: dark
-            ? 0
-            : ios27
-            ? TabBarIos27.lensShadowOpacity
-            : TabBarMetrics.lensShadowOpacity,
-        offset: TabBarMetrics.lensShadowOffset,
-        sigma: TabBarMetrics.lensShadowSigma,
-        outline: !ios27
-            ? 0
-            : dark
-            ? TabBarIos27.lensOutlineDark
-            : TabBarIos27.lensOutline,
-        outlineEnds: ios27 && !dark ? TabBarIos27.lensOutlineEnds : 0,
-      );
+  /// The held lens's shadow and, with [ios27], its dark outline. iOS 27's
+  /// both come with the [lift] of the lens (0-1).
+  factory BarShadow.lens({
+    required bool dark,
+    required bool ios27,
+    double lift = 1,
+  }) => BarShadow(
+    // Only the light lens casts a shadow.
+    opacity: dark
+        ? 0
+        : ios27
+        ? TabBarIos27.lensShadowOpacity * lift
+        : TabBarMetrics.lensShadowOpacity,
+    offset: TabBarMetrics.lensShadowOffset,
+    sigma: TabBarMetrics.lensShadowSigma,
+    outline: !ios27
+        ? 0
+        : dark
+        ? TabBarIos27.lensOutlineDark * lift
+        : TabBarIos27.lensOutline * lift,
+    outlineEnds: ios27 && !dark ? TabBarIos27.lensOutlineEnds * lift : 0,
+  );
 
   /// The shadow's strength; 0 draws none.
   final double opacity;

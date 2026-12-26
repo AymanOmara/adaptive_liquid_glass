@@ -191,13 +191,15 @@ GlassVariantConstants _ios27(
 ) => TabBarIos27.active ? GlassVariantConstants.fromJson(overrides, c) : c;
 
 /// [c] refracting only the bar under a lens overhanging it by [overhang],
-/// and [tabLensBackdropReach] beyond it.
+/// and [tabLensBackdropReach] ([TabBarIos27.lensReach]) beyond it.
 GlassVariantConstants _inset(GlassVariantConstants c, double overhang) =>
     overhang <= 0
     ? c
     : GlassVariantConstants.fromJson({
         'backdropInset': overhang,
-        'backdropReach': tabLensBackdropReach,
+        'backdropReach': TabBarIos27.active
+            ? TabBarIos27.lensReach
+            : tabLensBackdropReach,
       }, c);
 
 GlassVariantConstants _bent(GlassVariantConstants c, double bend) => bend >= 1
@@ -207,6 +209,7 @@ GlassVariantConstants _bent(GlassVariantConstants c, double bend) => bend >= 1
         'lensEdge': c.lensEdge * bend,
         'dispersion': c.dispersion * bend,
         'dispersionTangent': c.dispersionTangent * bend,
+        'lensSpectrum': c.lensSpectrum * bend,
         'rimMix': c.rimMix * bend,
         'rimIntensity': c.rimIntensity * bend,
       }, c);

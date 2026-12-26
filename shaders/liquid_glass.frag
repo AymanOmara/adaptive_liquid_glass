@@ -53,11 +53,17 @@ uniform vec4 uScreen;    // screen width, height px, edge softness px (regular, 
 // Per variant, regular then clear: S = quadratic lens (amount px, amount per
 // half shorter side, band px, band per half shorter side), T = (the glass's
 // share of it, outline alpha, what it gains at upright edges, largest amount
-// px; 0 = the exponential lens).
+// px; 0 = the exponential lens, below 0 = a quarter circle in place of the
+// square).
 uniform vec4 uQuad[4];
 // How a tint follows the glass under it, regular (xy) then clear (zw): how
 // much it deepens over dark glass, how far it lightens over light glass.
 uniform vec4 uTintShade;
+// How strongly the outline of a tinted shape takes a dark shade of the tint,
+// x its opacity: regular, clear.
+uniform vec2 uTintLine;
+// Lens spectrum per variant, regular then clear: px between its colour bands.
+uniform vec2 uSpectrum;
 // uTexture is the backdrop already blurred by ImageFilter.blur (composed
 // before this shader). FlutterFragCoord is screen-global; uSize is the
 // blurred input's size, which may exceed the screen on the right/bottom, so
@@ -351,8 +357,8 @@ void main() {
       float sh = C.y * exp(-(dOut * dOut) / (2.0 * sr * sr));
       // iOS 27's outline: two device pixels at 3x right outside the shape,
       // darker where the edge is upright.
+      float line = clamp(1.27 - 0.53 * d * 3.0 / uGlobal.y, 0.0, 1.0);
       if (T.y + T.z > 0.0) {
-        float line = clamp(1.27 - 0.53 * d * 3.0 / uGlobal.y, 0.0, 1.0);
         if (line > 0.0 && inside < 1.0) {
           vec2 go = vec2(lensField(px + vec2(1.0, 0.0)) - lensField(px - vec2(1.0, 0.0)),
               lensField(px + vec2(0.0, 1.0)) - lensField(px - vec2(0.0, 1.0)));
@@ -360,7 +366,9 @@ void main() {
           sh += ol * (1.0 - sh);
         }
       }
-      vec4 shadow = vec4(0.0, 0.0, 0.0, sh) * (1.0 - inside);
+      // A tinted shape draws it in a dark shade of its tint, over the black.
+      float tl = min(mix(uTintLine.x, uTintLine.y, clearMix) * tint.a, 1.0) * line;
+      vec4 shadow = vec4(tint.rgb * (0.689 * tl), sh * (1.0 - tl) + tl) * (1.0 - inside);
       if (inside <= 0.0) {
         fragColor = shadow * keep;
       } else if (uGlobal.w > 0.5) {
@@ -417,14 +425,19 @@ void main() {
         float lensAmt = lensK * v;
         // d(lensAmt)/d(depth), for the post-lens blur's Jacobian.
         float dLens = v > 0.0 ? -lensK * ex / ls / max(1.0 - cut, 1e-6) : 0.0;
-        // iOS 27's lens: amount x (1 - depth / band)^2, both growing with size.
-        if (T.w > 0.0) {
-          float qa = min(S.x + S.y * halfMin, T.w) * T.x * (1.0 - 0.5 * hc);
+        // iOS 27's lens: amount x t^2 with t = 1 - depth / band, both growing
+        // with size. Clear glass follows a quarter circle, 1 - sqrt(1 - t^2),
+        // whose slope is capped where it turns upright at the edge.
+        float qMax = mix(abs(uQuad[1].w), abs(uQuad[3].w), clearMix);
+        if (qMax > 0.0) {
+          float qRound = mix(step(uQuad[1].w, -0.5), step(uQuad[3].w, -0.5), clearMix);
+          float qa = min(S.x + S.y * halfMin, qMax) * T.x * (1.0 - 0.5 * hc);
           float qb = max(S.z + S.w * halfMin, 1.0);
           float qt = clamp(1.0 - max(ldepth, 0.0) / qb, 0.0, 1.0);
-          v = qt * qt;
+          float qs = sqrt(max(1.0 - qt * qt, 0.0));
+          v = mix(qt * qt, 1.0 - qs, qRound);
           lensAmt = -qa * v;
-          dLens = 2.0 * qa * qt / qb;
+          dLens = qa * qt / qb * mix(2.0, 1.0 / max(qs, 0.05), qRound);
         }
         // Lens edge term (Task 17d, measured: SwiftUI's lens is steeper in the
         // outer 1-2 pt): an extra inward offset I.y x exp(-depth / I.z).
@@ -441,7 +454,23 @@ void main() {
           lensAmt *= wv;
           dLens *= wv;
         }
+        // iOS 27's held tab lens (measured on SwiftUI's TabView): the bend dies
+        // out at the outline above and below, but not at the sides, and never
+        // turns inward; it is weaker sideways, and the picture is squeezed 4%
+        // towards the middle.
+        float sg = mix(uSpectrum.x, uSpectrum.y, clearMix);
         vec2 sp = px + nrm * lensAmt;
+        if (sg > 0.0) {
+          float side = le * (1.0 - abs(nrm.y));
+          lensAmt += side;
+          dLens -= side / max(I.z, 1e-3);
+          if (lensAmt < 0.0) {
+            lensAmt = 0.0;
+            dLens = 0.0;
+          }
+          sp = px + nrm * vec2(0.4, 1.0) * lensAmt;
+          sp.x += (px.x - rcB.x - 0.5 * rcB.z) * 0.556 * sg / max(halfMin, 1.0);
+        }
         // Backdrop inset (Q.z, iOS 26.4's tab lens): the lens refracts the
         // backdrop only between the shape's top and bottom inset by Q.z (the bar
         // under an overhanging lens) and R.x px beyond (the bar's edge, its
@@ -562,6 +591,30 @@ void main() {
           vec3 sm = tex(inBand(sp - disp, bandY, Q4.z)).rgb + coreOff;
           col.b = mix(col.b, sm.b, dw);
           if (A.w < 0.0) col.g = mix(col.g, sm.g, dw);
+        }
+        // Its colours: seven copies of the picture side by side, equally far apart
+        // in the outer third; red from one end, green from the middle, blue from
+        // the other, swapping ends between the top and the bottom. Each is two taps
+        // over what the bend squeezes into this pixel. They join up further in: the
+        // lens's middle is plain.
+        if (sg > 0.0) {
+          vec2 gap = vec2(-clamp(3.0 * nrm.y, -1.0, 1.0), 0.2 * nrm.x) * sg
+              * (1.0 - smoothstep(0.33, 0.55, ldepth / max(halfMin, 1.0)));
+          vec2 foot = nrm * 0.25 * abs(1.0 - dLens);
+          vec3 acc = vec3(0.0);
+          for (int i = 0; i < 4; i++) {
+            // Red's and green's share of a copy; blue's mirrors red's.
+            vec2 w = i == 0 ? vec2(0.37, 0.0)
+                : i == 1 ? vec2(0.25, 0.08)
+                : i == 2 ? vec2(0.12, 0.165) : vec2(0.26, 0.255);
+            vec2 o = gap * (3.0 - float(i));
+            vec3 a = tex(inBand(sp - o - foot, bandY, Q4.z)).rgb
+                + tex(inBand(sp - o + foot, bandY, Q4.z)).rgb;
+            vec3 b = tex(inBand(sp + o - foot, bandY, Q4.z)).rgb
+                + tex(inBand(sp + o + foot, bandY, Q4.z)).rgb;
+            acc += 0.5 * vec3(w.x * a.r, w.y * (a.g + b.g), w.x * b.b);
+          }
+          col = acc;
         }
 
         // Small-shape weight: 1 at a half shorter side of O.y (smallSizeLo), 0
